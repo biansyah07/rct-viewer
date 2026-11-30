@@ -803,5 +803,83 @@
   fetchData();
 })();
 </script>
+
+<!-- RCT LABEL CARD VIEWER (Anti-Login Overlay — Langsung Tampil Saat Scan QR) -->
+<script>
+(function() {
+  function renderLabelCard() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#label=')) return;
+
+    const params = new URLSearchParams(hash.slice(1));
+    const labelCode = params.get('label') || '-';
+    const lokasi = params.get('loc') || '-';
+    const rawItems = params.get('items') || '';
+
+    const items = rawItems
+      .split(',')
+      .filter(Boolean)
+      .map(pair => {
+        const [part, qty] = pair.split(':');
+        return {
+          partNo: decodeURIComponent(part || '-'),
+          qty: Number(decodeURIComponent(qty || 0))
+        };
+      });
+
+    const oldOverlay = document.getElementById('rct-qr-label-overlay');
+    if (oldOverlay) oldOverlay.remove();
+
+    // Kunci di layer paling atas (z-index maksimal) supaya form login rct-viewer tidak muncul
+    const overlay = document.createElement('div');
+    overlay.id = 'rct-qr-label-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#f1f5f9;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;';
+
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:460px;background:#ffffff;border-radius:16px;padding:28px 22px;box-shadow:0 12px 32px rgba(15,23,42,0.12);border:1px solid #e2e8f0;text-align:center;">
+        
+        <div style="font-size:18px;font-weight:800;color:#0f172a;margin-bottom:4px;">
+          Label code :
+        </div>
+        <div style="font-size:clamp(38px, 12vw, 58px);font-weight:900;color:#000000;line-height:1.05;letter-spacing:-1px;margin-bottom:16px;word-break:break-all;">
+          ${labelCode}
+        </div>
+
+        <hr style="border:0;border-top:2px solid #cbd5e1;margin:0 auto 18px auto;" />
+
+        <div style="max-width:360px;margin:0 auto 22px auto;">
+          <div style="display:flex;justify-content:space-between;padding:0 12px 8px 12px;font-size:16px;font-weight:800;color:#0f172a;">
+            <span>Part NO :</span>
+            <span>Quantity :</span>
+          </div>
+
+          ${items.length > 0 ? items.map(it => `
+            <div style="display:flex;justify-content:space-between;align-items:center;border:1.5px solid #334155;border-radius:6px;padding:10px 14px;margin-bottom:8px;background:#ffffff;font-size:21px;font-weight:800;color:#000000;">
+              <span style="font-family:Consolas,monospace;">${it.partNo}</span>
+              <span>${it.qty.toLocaleString('id-ID')} pc</span>
+            </div>
+          `).join('') : `
+            <div style="border:1.5px solid #cbd5e1;border-radius:6px;padding:12px;color:#64748b;font-size:14px;">
+              Tidak ada detail item
+            </div>
+          `}
+        </div>
+
+        <div style="font-size:26px;font-weight:900;color:#000000;padding-top:4px;">
+          Lokasi : ${lokasi}
+        </div>
+
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+  }
+
+  renderLabelCard();
+  window.addEventListener('DOMContentLoaded', renderLabelCard);
+  window.addEventListener('load', renderLabelCard);
+  window.addEventListener('hashchange', renderLabelCard);
+})();
+</script>
 </body>
 </html>
