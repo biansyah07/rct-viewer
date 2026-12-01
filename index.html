@@ -8,24 +8,29 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #0f172a; color: #0f172a; min-height: 100vh; }
+
   .app-header { background: linear-gradient(135deg, #0a2540 0%, #1e3a8a 100%); color: white; padding: 12px 14px 10px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
   .app-title { font-size: 15px; font-weight: 800; letter-spacing: 0.5px; }
   .app-sub { font-size: 10px; opacity: 0.85; margin-top: 2px; }
   .app-sync-info { font-size: 10px; opacity: 0.85; margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .app-sync-info button { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 3px 8px; border-radius: 4px; font-size: 10px; cursor: pointer; font-weight: 700; }
+
   .header-search { display: none; margin-top: 10px; gap: 6px; align-items: center; }
   .header-search.show { display: flex; }
   .header-search input { flex: 1; border: none; border-radius: 8px; padding: 10px 12px; font-size: 13px; font-weight: 700; font-family: Consolas, monospace; text-transform: uppercase; outline: none; color: #0f172a; }
   .header-search input::placeholder { text-transform: none; font-weight: 500; font-family: -apple-system, sans-serif; color: #94a3b8; font-size: 12px; }
   .header-search button { background: #ea580c; color: white; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer; white-space: nowrap; }
   .header-search button:active { transform: scale(0.97); }
+
   .content { padding: 12px; padding-bottom: 40px; }
   .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; color: white; text-align: center; }
   .spinner { width: 48px; height: 48px; border: 5px solid rgba(255,255,255,0.2); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 16px; }
   @keyframes spin { to { transform: rotate(360deg); } }
+
   .error-box { background: #fee2e2; color: #991b1b; padding: 20px; border-radius: 12px; text-align: center; margin: 20px 0; }
   .result-card { background: white; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.3); margin-bottom: 12px; animation: slideUp 0.3s ease; }
   @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
   .result-header { padding: 18px 16px; text-align: center; color: white; }
   .result-header.rack { background: linear-gradient(135deg, #059669 0%, #047857 100%); }
   .result-header.sub { background: linear-gradient(135deg, #0891b2 0%, #0369a1 100%); }
@@ -35,12 +40,15 @@
   .result-icon { font-size: 36px; margin-bottom: 4px; }
   .result-title { font-size: 28px; font-weight: 900; letter-spacing: 1px; line-height: 1.1; }
   .result-sub { font-size: 11px; opacity: 0.9; margin-top: 6px; }
+
   .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; background: #f8fafc; }
   .stat-item { background: white; padding: 10px 6px; border-radius: 8px; text-align: center; border-left: 3px solid #0891b2; }
   .stat-val { font-size: 18px; font-weight: 900; color: #0a2540; }
   .stat-lbl { font-size: 9px; color: #64748b; text-transform: uppercase; font-weight: 700; margin-top: 3px; }
+
   .hint-box { background: #eff6ff; color: #1e40af; padding: 10px 12px; font-size: 11px; text-align: center; border-radius: 6px; margin: 8px 12px; }
   .case-list, .rack-list { padding: 8px 12px 12px; }
+
   .case-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 8px; display: grid; grid-template-columns: 1fr auto; gap: 8px; border-left: 4px solid #10b981; position: relative; cursor: pointer; transition: all 0.15s ease; }
   .case-card:hover { border-color: #cbd5e1; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
   .case-card:active { transform: scale(0.98); background: #f1f5f9; }
@@ -48,7 +56,8 @@
   .case-card.old { border-left-color: #f59e0b; background: #fffbeb; }
   .case-card.feeder { border-left-color: #ea580c; background: #fff7ed; }
   .case-card::after { content: "🔍 Cek Model"; position: absolute; top: 10px; right: 10px; font-size: 9px; font-weight: 800; color: #0284c7; background: #e0f2fe; padding: 3px 8px; border-radius: 6px; border: 1px solid #bae6fd; }
-  .case-label { font-family: Consolas, monospace; font-weight: 800; color: #0a2540; font-size: 14px; margin-top: 2px; }
+  
+  .case-label { font-family: Consolas, monospace; font-weight: 800; color: #0a2540; font-size: 14px; margin-top: 2px;}
   .case-item { font-family: Consolas, monospace; font-weight: 700; color: #7c3aed; font-size: 12px; margin-top: 2px; }
   .case-name { font-size: 11px; color: #64748b; margin-top: 3px; padding-right: 70px; line-height: 1.3; }
   .case-meta { font-size: 10px; color: #94a3b8; margin-top: 4px; }
@@ -56,23 +65,33 @@
   .case-meta-addr.feeder-tag { background: #ea580c; color: #fff; }
   .case-qty { font-family: Consolas, monospace; font-weight: 800; font-size: 18px; color: #0a2540; text-align: right; margin-top: 18px; }
   .case-qty-lbl { font-size: 10px; color: #64748b; text-align: right; }
+
+  /* Section Header Feeder */
   .section-divider { font-size: 11px; font-weight: 800; color: #c2410c; background: #ffedd5; padding: 8px 12px; border-radius: 6px; margin: 14px 0 8px; border-left: 3px solid #ea580c; display: flex; align-items: center; justify-content: space-between; }
+
   .rack-item { background: white; border-radius: 10px; padding: 12px 14px; margin-bottom: 6px; border-left: 4px solid; display: grid; grid-template-columns: 90px 1fr 60px; gap: 8px; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
   .rack-item.full { border-color: #10b981; }
+  .rack-item.warn { border-color: #f59e0b; }
+  .rack-item.low { border-color: #dc2626; }
+  .rack-item.empty { border-color: #cbd5e1; opacity: 0.7; }
   .ri-addr { font-family: Consolas, monospace; font-weight: 900; font-size: 15px; color: #0a2540; }
   .ri-info { font-size: 11px; color: #475569; }
   .ri-fill { text-align: right; font-weight: 800; font-size: 14px; }
+
   .navigate-btn { display: block; text-decoration: none; color: white; padding: 14px; border-radius: 10px; text-align: center; font-weight: 700; font-size: 13px; margin-top: 8px; background: linear-gradient(135deg, #0a2540 0%, #1e3a8a 100%); border: none; cursor: pointer; width: 100%; }
   .navigate-btn.zone { background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%); }
   .navigate-btn.sub { background: linear-gradient(135deg, #0891b2 0%, #0369a1 100%); }
+  
+  /* TOMBOL EXPORT (PDF & EXCEL) */
   .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 12px 0; }
   .navigate-btn.pdf { background: linear-gradient(135deg, #059669 0%, #047857 100%); margin: 0; }
   .navigate-btn.excel { background: linear-gradient(135deg, #0f766e 0%, #115e59 100%); margin: 0; }
+
   .empty-state { text-align: center; padding: 40px 20px; color: #64748b; }
   .empty-icon { font-size: 48px; margin-bottom: 10px; opacity: 0.5; }
 
   /* === MODAL BOM === */
-  .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.75); backdrop-filter: blur(5px); z-index: 10000; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; padding: 0; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.75); backdrop-filter: blur(5px); z-index: 999; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; padding: 0; }
   .modal-overlay.active { opacity: 1; pointer-events: auto; }
   .modal-content { background: #f8fafc; border-radius: 20px 20px 0 0; width: 100%; max-width: 640px; height: min(92vh, 780px); max-height: 92vh; margin: 0 auto; display: flex; flex-direction: column; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.2, 1); box-shadow: 0 -12px 40px rgba(0,0,0,0.35); overflow: hidden; padding-bottom: env(safe-area-inset-bottom, 0); }
   .modal-overlay.active .modal-content { transform: translateY(0); }
@@ -83,228 +102,52 @@
   .target-box { background: rgba(0,0,0,0.22); padding: 10px 12px; border-radius: 10px; margin-top: 12px; border-left: 3px solid #38bdf8; }
   .target-code { font-family: Consolas, monospace; font-size: 14px; font-weight: 900; color: #38bdf8; }
   .target-name { font-size: 11px; margin-top: 3px; opacity: 0.9; line-height: 1.3; }
+
+  /* BOM TABLE */
   .bom-count { font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 6px; }
   .bom-table-wrap { overflow: auto; border: 1px solid #e2e8f0; border-radius: 10px; max-height: 55vh; }
   .bom-table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  .bom-table th { background: #f1f5f9; font-size: 9px; font-weight: 800; padding: 8px 10px; text-align: left; position: sticky; top: 0; z-index: 2; }
+  .bom-table th { background: #f1f5f9; font-size: 9px; font-weight: 800; padding: 8px 10px; text-align: left; position: sticky; top: 0; z-index: 2;}
   .bom-table td { padding: 6px 10px; border-bottom: 1px solid #f1f5f9; }
   .bom-td-code { font-family: Consolas, monospace; font-weight: 800; font-size: 12px; color: #0a2540; }
   .bom-td-name { font-size: 10px; color: #64748b; margin-top: 2px; }
   .bom-td-qty { text-align: right; font-weight: 800; font-family: Consolas, monospace; }
   .bom-pill { display: inline-block; font-size: 8px; font-weight: 800; padding: 3px 5px; border-radius: 4px; background: #dbeafe; color: #1e40af; }
   .bom-pill.comp { background: #fce7f3; color: #9d174d; }
-
-  /* === QR LABEL SCAN VIEWER OVERLAY (VALEO STYLE) === */
-  #rct-qr-label-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 5000;
-    background: #e2e8f0;
-    overflow-y: auto;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-  }
-  .qrl-sync-top {
-    background: #dcfce7;
-    color: #15803d;
-    border: 1px solid #86efac;
-    padding: 6px 14px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 800;
-    margin-bottom: 14px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
-  }
-  .valeo-card {
-    width: 100%;
-    max-width: 680px;
-    background: #ffffff;
-    border-radius: 12px;
-    box-shadow: 0 10px 28px rgba(15,23,42,0.12);
-    border: 1px solid #cbd5e1;
-    overflow: hidden;
-    padding: 24px 28px;
-  }
-  .valeo-card-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-bottom: 14px;
-    border-bottom: 2px solid #0f172a;
-    gap: 12px;
-  }
-  .valeo-brand-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .valeo-logo-text {
-    font-size: 26px;
-    font-weight: 900;
-    letter-spacing: -0.5px;
-    color: #0284c7;
-  }
-  .valeo-logo-text span {
-    color: #ea580c;
-  }
-  .valeo-company-name {
-    font-size: 13px;
-    font-weight: 900;
-    color: #0f172a;
-    letter-spacing: 0.2px;
-    border-left: 2px solid #334155;
-    padding-left: 12px;
-    line-height: 1.2;
-  }
-  .valeo-badge-box {
-    background: #0a192f;
-    color: white;
-    border-radius: 8px;
-    padding: 6px 16px;
-    text-align: center;
-    min-width: 190px;
-  }
-  .valeo-badge-title {
-    font-size: 9.5px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    opacity: 0.9;
-  }
-  .valeo-badge-code {
-    font-family: Consolas, monospace;
-    font-size: 24px;
-    font-weight: 900;
-    line-height: 1.1;
-    margin-top: 2px;
-  }
-  .valeo-info-section {
-    margin: 18px 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .valeo-info-row {
-    font-size: 14px;
-    font-weight: 900;
-    color: #0f172a;
-    display: flex;
-    gap: 8px;
-  }
-  .valeo-info-lbl {
-    width: 140px;
-    color: #0f172a;
-    flex-shrink: 0;
-  }
-  .valeo-info-val {
-    font-family: Consolas, monospace;
-    font-size: 16px;
-    color: #0a2540;
-  }
-  .valeo-info-val.model-val {
-    font-family: -apple-system, sans-serif;
-    font-size: 14px;
-    color: #0284c7;
-    font-weight: 900;
-  }
-
-  /* VALEO QR TABLE (MODEL COLUMN REMOVED) */
-  .valeo-table-wrap {
-    width: 100%;
-    border: 1.5px solid #0f172a;
-    border-radius: 4px;
-    overflow: hidden;
-    margin-bottom: 20px;
-  }
-  .valeo-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12px;
-  }
-  .valeo-table th {
-    background: #0a192f;
-    color: white;
-    font-weight: 800;
-    font-size: 10.5px;
-    letter-spacing: 0.5px;
-    padding: 8px 10px;
-    text-align: center;
-    border: 1px solid #0a192f;
-  }
-  .valeo-table td {
-    padding: 10px 12px;
-    border: 1px solid #cbd5e1;
-    font-size: 12px;
-    vertical-align: middle;
-  }
-  .valeo-decor-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 10px;
-    padding-top: 10px;
-  }
-  .valeo-stripes {
-    display: flex;
-    gap: 4px;
-  }
-  .valeo-stripe {
-    width: 22px;
-    height: 7px;
-    transform: skewX(-25deg);
-  }
-  .valeo-stripe.blue { background: #0284c7; }
-  .valeo-stripe.green { background: #22c55e; }
-  .valeo-slogan {
-    font-size: 10.5px;
-    font-weight: 900;
-    font-style: italic;
-    color: #0a2540;
-    letter-spacing: 0.5px;
-  }
-
-  /* BUTTONS BELOW QR CARD (HANYA 2 TOMBOL) */
-  .valeo-btn-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    width: 100%;
-    max-width: 680px;
-    margin-top: 14px;
-  }
-  .valeo-btn-row button {
-    padding: 12px;
-    border: none;
-    border-radius: 8px;
-    font-weight: 800;
-    font-size: 13px;
-    cursor: pointer;
-    color: white;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-  }
-  .btn-refresh-loc { background: #0284c7; }
-  .btn-menu-wms { background: #0a192f; }
-  .btn-refresh-loc:active, .btn-menu-wms:active { transform: scale(0.98); }
+  .bom-pill.fing { background: #d1fae5; color: #065f46; }
 
   @media (min-width: 640px) {
     body { max-width: 640px; margin: 0 auto; }
     .modal-overlay { justify-content: center; padding: 20px; }
     .modal-content { border-radius: 16px; }
   }
+
+  /* === SETTINGAN KHUSUS PRINT PDF === */
   #print-area { display: none; }
+  @media print {
+    @page { size: A4; margin: 15mm 10mm; }
+    body { background: white; color: black; font-family: 'Segoe UI', Arial, sans-serif; padding: 0; margin: 0; }
+    body > *:not(#print-area) { display: none !important; }
+    #print-area { display: block !important; width: 100%; }
+    
+    .print-header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #0a2540; padding-bottom: 15px; }
+    .print-header h2 { margin: 0 0 8px 0; font-size: 18px; font-weight: 900; color: #0a2540; text-transform: uppercase; }
+    .print-header p { margin: 0; font-size: 11px; color: #475569; }
+    
+    .print-table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-bottom: 20px; }
+    .print-table th, .print-table td { border: 1px solid #cbd5e1; padding: 7px 6px; vertical-align: middle; }
+    .print-table th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; font-weight: 800; color: #0a2540; text-transform: uppercase; text-align: center; font-size: 9.5px;}
+    .print-table td { color: #0f172a; }
+    .print-table tr.feeder-row td { background-color: #fff7ed !important; -webkit-print-color-adjust: exact; }
+    .print-table td.qty { text-align: right; font-weight: bold; font-family: Consolas, monospace; font-size: 11px; }
+    .print-table td.center { text-align: center; }
+    
+    .print-footer { text-align: right; font-size: 11.5px; font-weight: bold; color: #0a2540; border-top: 2px solid #0a2540; padding-top: 10px; line-height: 1.6; }
+  }
 </style>
 </head>
 <body>
+
 <div class="app-header">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
     <div>
@@ -317,6 +160,7 @@
     </div>
   </div>
   <div class="app-sync-info" id="sync-info"><span>⏳ Loading...</span></div>
+
   <form class="header-search" id="header-search" onsubmit="event.preventDefault(); window.doSearch();">
     <input type="text" id="global-search" placeholder="🔍 Cari Item / Label / Rak..." autocomplete="off" enterkeyhint="search">
     <button type="submit">CARI</button>
@@ -327,24 +171,14 @@
   <div class="loading"><div class="spinner"></div><div style="font-weight:700;color:#fff" id="loading-hint">Memuat data...</div></div>
 </div>
 
-<!-- OVERLAY HASIL SCAN QR LABEL RESMI -->
-<div id="rct-qr-label-overlay">
-  <div class="qrl-sync-top" id="qrl-sync-tag">🟢 REAL-TIME WMS • Sync: Memuat...</div>
-  <div class="valeo-card" id="qrl-card-inner"></div>
-  <div class="valeo-btn-row">
-    <button type="button" class="btn-refresh-loc" onclick="window.forceReload()">🔄 Refresh Lokasi</button>
-    <button type="button" class="btn-menu-wms" onclick="location.hash=''">🔒 Menu WMS</button>
-  </div>
-</div>
-
-<!-- PRINT CONTAINER -->
+<!-- CONTAINER KHUSUS UNTUK PRINT PDF -->
 <div id="print-area"></div>
 
 <!-- MODAL BOM REVERSE VIEW -->
-<div class="modal-overlay" id="bom-modal" onclick="window.closeModal('bom-modal', event)">
+<div class="modal-overlay" id="bom-modal" onclick="closeModal('bom-modal', event)">
   <div class="modal-content" onclick="event.stopPropagation()">
-    <div class="modal-header">
-      <button class="close-btn" type="button" onclick="window.closeModal('bom-modal')">✕</button>
+    <div class="modal-header bg-dark">
+      <button class="close-btn" type="button" onclick="closeModal('bom-modal')">✕</button>
       <div class="modal-title">🛠️ BOM Reverse View</div>
       <div class="target-box">
         <div class="target-code" id="bom-target-code">-</div>
@@ -358,59 +192,18 @@
 <script>
 (function () {
   'use strict';
+
   var GIST_ID = '4cddce2de821366b213ff96299c01b9f';
   var DATA_URL = 'https://gist.githubusercontent.com/biansyah07/' + GIST_ID + '/raw/rct-data.json';
   var FETCH_TIMEOUT_MS = 25000;
+  
   var allData = [];
   var syncInfo = null;
   var bomData = {};
-  var dataLoaded = false;
-
-  function escapeHtml(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  /* Ekstrak huruf/kode depan model dari nama parent BOM */
-  function extractShortModel(parentNm, parentCd) {
-    var s = String(parentNm || '').trim().toUpperCase();
-    if (!s || s === '-') return '';
-    s = s.replace(/\s*-\s*/g, '-').replace(/^[^A-Z0-9]+/, '');
-    var frontCode = s.match(/^([A-Z]{1,6}-\d+[A-Z0-9]*)/);
-    if (frontCode) return frontCode[1];
-    var frontAlphaNum = s.match(/^([A-Z]{1,5}\d{2,4}[A-Z0-9]*)\b/);
-    if (frontAlphaNum) return frontAlphaNum[1];
-    var anywhereCode = s.match(/\b([A-Z]{2,6}-\d+[A-Z0-9]*)\b/);
-    if (anywhereCode && !/^(TYPE|SIZE|REV|VER|PART|NO|ID)-/.test(anywhereCode[1])) {
-      return anywhereCode[1];
-    }
-    var firstWord = s.split(/[\s,;|()\/]+/).filter(Boolean)[0] || '';
-    if (firstWord && !/^(COVER|DISC|CLUTCH|ASSY|SUB|BEARING|PLATE|SPRING|FACING|HUB)$/.test(firstWord)) {
-      return firstWord;
-    }
-    return String(parentCd || '').trim().toUpperCase();
-  }
-
-  /* Cari daftar BOM dengan toleransi prefix ID */
-  function getBomList(itemCd) {
-    var raw = String(itemCd || '').trim();
-    if (!raw || raw === '-') return [];
-    var upper = raw.toUpperCase();
-    var cleanNo = upper.replace(/^ID(?=\d)/i, '');
-    var withId = 'ID' + cleanNo;
-    return bomData[raw] ||
-           bomData[upper] ||
-           bomData[cleanNo] ||
-           bomData[withId] ||
-           bomData[raw.toLowerCase()] ||
-           bomData[raw.replace(/\s+/g, '')] ||
-           [];
-  }
+  var selectedCase = null;
 
   function isLoggedIn() { return !!localStorage.getItem('rct_user_id'); }
+
   function getTodayString() {
     var d = new Date();
     d.setHours(d.getHours() + 7);
@@ -423,8 +216,10 @@
     var loginAt = Number(localStorage.getItem('rct_login_at') || 0);
     var today = getTodayString();
     var maxMs = 14 * 60 * 60 * 1000;
+    
     if (loginDate && loginDate !== today) { window.logout(true); return false; }
     if (loginAt && (Date.now() - loginAt > maxMs)) { window.logout(true); return false; }
+
     if (!loginDate) {
       localStorage.setItem('rct_login_date', today);
       localStorage.setItem('rct_login_at', String(Date.now()));
@@ -454,9 +249,11 @@
     localStorage.removeItem('rct_user_id');
     localStorage.removeItem('rct_login_date');
     localStorage.removeItem('rct_login_at');
+    
     var s = document.getElementById('global-search');
     if (s) s.value = '';
     if ((location.hash || '').toUpperCase().indexOf('SEARCH:') === 0) location.hash = '';
+
     updateUserHeader();
     setSearchVisible(false);
     route();
@@ -474,21 +271,22 @@
   };
 
   function fetchWithTimeout(url, ms) {
-    return new Promise(function (resolve, reject) {
+    return new Promise(function(resolve, reject) {
       var done = false;
-      var timer = setTimeout(function () {
+      var timer = setTimeout(function() {
         if (done) return;
         done = true;
         reject(new Error('Timeout ' + (ms / 1000) + 's — Jaringan bermasalah'));
       }, ms);
+
       fetch(url, { cache: 'no-store', mode: 'cors' })
-        .then(function (res) {
+        .then(function(res) {
           if (done) return;
           done = true;
           clearTimeout(timer);
           resolve(res);
         })
-        .catch(function (err) {
+        .catch(function(err) {
           if (done) return;
           done = true;
           clearTimeout(timer);
@@ -503,21 +301,21 @@
       if (hint) hint.textContent = 'Menghubungi Server...';
       var res = await fetchWithTimeout(DATA_URL + '?t=' + Date.now(), FETCH_TIMEOUT_MS);
       if (!res.ok) throw new Error('HTTP ' + res.status);
+      
       if (hint) hint.textContent = 'Memproses Data...';
       var json = JSON.parse(await res.text());
+      
       allData = Array.isArray(json.data) ? json.data : [];
       bomData = (json.bom && typeof json.bom === 'object') ? json.bom : {};
       syncInfo = { syncedAt: json.syncedAt, syncedAtLocal: json.syncedAtLocal, stats: json.stats || {} };
-      dataLoaded = true;
+      
       updateSyncInfo();
       updateUserHeader();
       route();
     } catch (e) {
-      dataLoaded = true;
       document.getElementById('content').innerHTML =
         '<div class="error-box"><div style="font-weight:800;margin-bottom:8px">Gagal memuat data</div>' +
-        escapeHtml(e.message || e) + '<br><br>' +
-        '<button onclick="location.reload()" style="padding:10px 16px;border:none;border-radius:8px;background:#0a2540;color:#fff;font-weight:700">Coba Lagi</button></div>';
+        (e.message || e) + '<br><br><button onclick="location.reload()" style="padding:10px 16px;border:none;border-radius:8px;background:#0a2540;color:#fff;font-weight:700">Coba Lagi</button></div>';
     }
   }
 
@@ -526,434 +324,13 @@
     if (!el || !syncInfo) return;
     var bomN = Object.keys(bomData || {}).length;
     el.innerHTML =
-      '<span>✅ Update: <b>' + escapeHtml(syncInfo.syncedAtLocal || '-') + '</b>' +
+      '<span>✅ Update: <b>' + (syncInfo.syncedAtLocal || '-') + '</b>' +
       (bomN ? ' · BOM ' + bomN : '') + '</span>' +
       '<button type="button" onclick="window.forceReload()">🔄 Refresh</button>';
   }
 
-  /* MODAL BOM CONTROLLER */
-  window.openBomModal = function (itemCd, itemNm) {
-    var modal = document.getElementById('bom-modal');
-    var codeEl = document.getElementById('bom-target-code');
-    var nameEl = document.getElementById('bom-target-name');
-    var body = document.getElementById('bom-list-container');
-    if (!modal || !body) return;
-
-    codeEl.textContent = itemCd || '-';
-    nameEl.textContent = itemNm || '-';
-
-    var list = getBomList(itemCd);
-    if (!list || !list.length) {
-      body.innerHTML = '<div class="empty-state"><div class="empty-icon">📂</div><div>Tidak ada data model induk (BOM) untuk item ini.</div></div>';
-    } else {
-      var rowsHtml = list.map(function (b, idx) {
-        var short = extractShortModel(b.prntItemNm, b.prntItemCd);
-        return '<tr>' +
-          '<td style="text-align:center;color:#64748b;font-weight:bold;">' + (idx + 1) + '</td>' +
-          '<td>' +
-            '<div class="bom-td-code">' + escapeHtml(b.prntItemCd || '-') + '</div>' +
-            '<div class="bom-td-name">' + escapeHtml(b.prntItemNm || '-') + '</div>' +
-            (short ? '<div style="margin-top:3px;"><span class="bom-pill comp">' + escapeHtml(short) + '</span></div>' : '') +
-          '</td>' +
-          '<td class="bom-td-qty">' + Number(b.baseQty || 1).toLocaleString() + '</td>' +
-        '</tr>';
-      }).join('');
-
-      body.innerHTML =
-        '<div class="bom-count">Digunakan di ' + list.length + ' Model / Induk:</div>' +
-        '<div class="bom-table-wrap">' +
-          '<table class="bom-table">' +
-            '<thead><tr><th style="width:32px;text-align:center;">No</th><th>Model / Parent Item</th><th style="width:70px;text-align:right;">Usage</th></tr></thead>' +
-            '<tbody>' + rowsHtml + '</tbody>' +
-          '</table>' +
-        '</div>';
-    }
-    modal.classList.add('active');
-  };
-
-  window.closeModal = function (id, event) {
-    if (event && event.target && event.target.id !== id && !event.target.classList.contains('close-btn')) return;
-    var el = document.getElementById(id);
-    if (el) el.classList.remove('active');
-  };
-
-  function sortFifoByLabel(arr) {
-    return (arr || []).slice().sort(function (a, b) {
-      var da = String(a.inDate || a.arrivalNo || '');
-      var db = String(b.inDate || b.arrivalNo || '');
-      if (da < db) return -1;
-      if (da > db) return 1;
-      return 0;
-    });
-  }
-
-  function isFeederLocation(addr) {
-    if (!addr) return false;
-    var u = String(addr).toUpperCase().trim();
-    return u === 'I200' || u.indexOf('FEEDER') !== -1 || u.indexOf('TROLLEY') !== -1 || u.indexOf('PROD') !== -1;
-  }
-
-  function isValidCase(r) {
-    if (!r || !r.isActive) return false;
-    var qty = Number(r.actualRemain) || 0;
-    if (qty <= 0) return false;
-    var arrNo = String(r.arrivalNo || '').trim();
-    var hasArrivalNo = (arrNo && arrNo !== '-' && arrNo !== 'null' && arrNo !== 'undefined');
-    if (isFeederLocation(r.address)) {
-      return hasArrivalNo;
-    }
-    return hasArrivalNo || (r.address && /^[A-Z]\d+/i.test(r.address));
-  }
-
-  /* ═══ RENDER HASIL SCAN QR LABEL (SESUAI REQUEST) ═══ */
-  function renderLabelCard() {
-    var overlay = document.getElementById('rct-qr-label-overlay');
-    var inner = document.getElementById('qrl-card-inner');
-    var syncTag = document.getElementById('qrl-sync-tag');
-    if (!overlay || !inner) return;
-
-    var hash = (location.hash || '').replace(/^#/, '').trim();
-    var labelMatch = hash.match(/label=([^&]+)/i);
-    var labelCode = labelMatch ? decodeURIComponent(labelMatch[1]).trim().toUpperCase() : '';
-
-    if (!labelCode) {
-      overlay.style.display = 'none';
-      return;
-    }
-
-    if (syncTag && syncInfo) {
-      syncTag.textContent = '🟢 REAL-TIME WMS • Sync: ' + (syncInfo.syncedAtLocal || '-');
-    }
-
-    // Cari case berdasarkan label
-    var cases = allData.filter(function (r) {
-      return isValidCase(r) && String(r.arrivalNo || '').toUpperCase() === labelCode;
-    });
-
-    var locationStr = cases.length ? (cases[0].address || '-') : '-';
-    var partNo = cases.length ? cases[0].itemCd : '';
-    var partName = cases.length ? cases[0].engItemNm : '';
-    var partQty = cases.length ? Number(cases[0].actualRemain || 0) : 0;
-
-    // Fallback parsing jika parameter p=part:qty disertakan
-    var pMatch = hash.match(/p=([^&]+)/i);
-    if ((!cases.length || !partNo) && pMatch) {
-      var pVal = decodeURIComponent(pMatch[1]).split(':');
-      if (!partNo) partNo = pVal[0] ? ('ID' + pVal[0].replace(/^ID/i, '')) : '-';
-      if (!partQty && pVal[1]) partQty = Number(pVal[1]) || 0;
-    }
-
-    // Ambil Model BOM untuk ditampilkan di kolom MODEL bagian ATAS
-    var boms = getBomList(partNo);
-    var bomModelList = [];
-    boms.forEach(function (b) {
-      var short = extractShortModel(b.prntItemNm, b.prntItemCd);
-      if (short && bomModelList.indexOf(short) === -1) {
-        bomModelList.push(short);
-      } else if (b.prntItemNm && bomModelList.indexOf(b.prntItemNm) === -1 && bomModelList.length < 3) {
-        bomModelList.push(b.prntItemNm);
-      }
-    });
-
-    var modelTopDisplay = bomModelList.length ? bomModelList.join(' / ') : (partName || '-');
-
-    // RENDER TABEL (KOLOM MODEL DI BAWAH SUDAH DIHAPUS)
-    var tableRows = '';
-    if (cases.length > 0) {
-      cases.forEach(function (c, idx) {
-        tableRows +=
-          '<tr onclick="window.openBomModal(\'' + escapeHtml(c.itemCd || '').replace(/'/g, "\\'") + '\', \'' + escapeHtml(c.engItemNm || '').replace(/'/g, "\\'") + '\')" style="cursor:pointer;">' +
-            '<td style="text-align:center;font-weight:bold;">' + (idx + 1) + '</td>' +
-            '<td style="font-family:Consolas,monospace;font-weight:900;color:#0a2540;">' + escapeHtml(c.itemCd || '-') + '</td>' +
-            '<td style="font-weight:700;color:#334155;">' + escapeHtml(c.engItemNm || '-') + '</td>' +
-            '<td style="font-family:Consolas,monospace;font-weight:900;text-align:right;color:#0a2540;font-size:14px;">' + Number(c.actualRemain || 0).toLocaleString() + '</td>' +
-          '</tr>';
-      });
-    } else {
-      tableRows =
-        '<tr>' +
-          '<td style="text-align:center;font-weight:bold;">1</td>' +
-          '<td style="font-family:Consolas,monospace;font-weight:900;color:#0a2540;">' + escapeHtml(partNo || '-') + '</td>' +
-          '<td style="font-weight:700;color:#334155;">' + escapeHtml(partName || '-') + '</td>' +
-          '<td style="font-family:Consolas,monospace;font-weight:900;text-align:right;color:#0a2540;font-size:14px;">' + partQty.toLocaleString() + '</td>' +
-        '</tr>';
-    }
-
-    inner.innerHTML =
-      '<div class="valeo-card-head">' +
-        '<div class="valeo-brand-left">' +
-          '<div class="valeo-logo-text"><span>phc</span>Valeo</div>' +
-          '<div class="valeo-company-name">PT. VALEO PYEONGHWA</div>' +
-        '</div>' +
-        '<div class="valeo-badge-box">' +
-          '<div class="valeo-badge-title">LABEL CODE</div>' +
-          '<div class="valeo-badge-code">' + escapeHtml(labelCode) + '</div>' +
-        '</div>' +
-      '</div>' +
-      '<div class="valeo-info-section">' +
-        '<div class="valeo-info-row">' +
-          '<span class="valeo-info-lbl">CASE LOCATION:</span>' +
-          '<span class="valeo-info-val">' + escapeHtml(locationStr) + '</span>' +
-        '</div>' +
-        '<div class="valeo-info-row">' +
-          '<span class="valeo-info-lbl">MODEL</span>' +
-          '<span class="valeo-info-val model-val">: ' + escapeHtml(modelTopDisplay) + '</span>' +
-        '</div>' +
-      '</div>' +
-      '<div class="valeo-table-wrap">' +
-        '<table class="valeo-table">' +
-          '<thead>' +
-            '<tr>' +
-              '<th style="width:48px;">LABEL</th>' +
-              '<th style="width:130px;">PART NO</th>' +
-              '<th>PART NAME</th>' +
-              '<th style="width:90px;text-align:right;">QTY</th>' +
-            '</tr>' +
-          '</thead>' +
-          '<tbody>' + tableRows + '</tbody>' +
-        '</table>' +
-      '</div>' +
-      '<div class="valeo-decor-bar">' +
-        '<div class="valeo-stripes">' +
-          '<div class="valeo-stripe blue"></div>' +
-          '<div class="valeo-stripe green"></div>' +
-          '<div class="valeo-stripe green"></div>' +
-        '</div>' +
-        '<div class="valeo-slogan">DRIVING A BETTER TOMORROW</div>' +
-      '</div>';
-
-    overlay.style.display = 'flex';
-  }
-
-  /* RENDER CASE CARD */
-  function buildCaseCardHtml(c) {
-    var qty = Number(c.actualRemain) || 0;
-    var isFdr = isFeederLocation(c.address);
-    var isLow = qty < 50;
-    var isOld = (Number(c.remainMonth) || 0) >= 3;
-    var cls = 'case-card';
-    if (isFdr) cls += ' feeder';
-    else if (isLow) cls += ' low';
-    else if (isOld) cls += ' old';
-
-    var clickAction = 'window.openBomModal(\'' + escapeHtml(c.itemCd || '').replace(/'/g, "\\'") + '\', \'' + escapeHtml(c.engItemNm || '').replace(/'/g, "\\'") + '\')';
-
-    return '<div class="' + cls + '" onclick="' + clickAction + '">' +
-      '<div>' +
-        '<div class="case-label">' + escapeHtml(c.arrivalNo || '-') + '</div>' +
-        '<div class="case-item">' + escapeHtml(c.itemCd || '-') + '</div>' +
-        '<div class="case-name">' + escapeHtml(c.engItemNm || '-') + '</div>' +
-        '<div class="case-meta">' +
-          '<span class="case-meta-addr' + (isFdr ? ' feeder-tag' : '') + '">' + escapeHtml(c.address || '-') + '</span> ' +
-          '<span>Inv: ' + escapeHtml(c.invNo || '-') + '</span> · ' +
-          '<span>Masuk: ' + escapeHtml(c.inDate || '-') + '</span>' +
-        '</div>' +
-      '</div>' +
-      '<div>' +
-        '<div class="case-qty">' + qty.toLocaleString() + '</div>' +
-        '<div class="case-qty-lbl">' + escapeHtml(c.unit || 'PC') + '</div>' +
-      '</div>' +
-    '</div>';
-  }
-
-  function renderSearch(query) {
-    query = String(query || '').toUpperCase().trim();
-    var sInput = document.getElementById('global-search');
-    if (sInput && sInput.value !== query) sInput.value = query;
-
-    var cases = allData.filter(function (r) {
-      if (!isValidCase(r)) return false;
-      var blob = [r.itemCd, r.arrivalNo, r.address, r.engItemNm, r.invNo].join(' ').toUpperCase();
-      return blob.indexOf(query) !== -1;
-    });
-
-    if (query.length >= 3) {
-      var exactMatches = cases.filter(function (r) {
-        var ic = String(r.itemCd || '').toUpperCase();
-        var ar = String(r.arrivalNo || '').toUpperCase();
-        var ad = String(r.address || '').toUpperCase();
-        return ic === query || ic === 'ID' + query || ar === query || ad === query;
-      });
-      if (exactMatches.length > 0) cases = exactMatches;
-    }
-
-    if (!cases.length) {
-      document.getElementById('content').innerHTML =
-        '<div class="result-card">' +
-          '<div class="result-header notfound">' +
-            '<div class="result-icon">🔍</div>' +
-            '<div class="result-title" style="font-size:22px">TIDAK DITEMUKAN</div>' +
-            '<div class="result-sub">Kata kunci: "' + escapeHtml(query) + '"</div>' +
-          '</div>' +
-          '<div class="empty-state">' +
-            '<div class="empty-icon">❌</div>' +
-            '<div>Tidak ada stok fisik aktif atau saldo valid dengan kata kunci ini.</div>' +
-            '<a class="navigate-btn" style="margin-top:16px" href="#">🏠 KEMBALI KE HOME</a>' +
-          '</div>' +
-        '</div>';
-      return;
-    }
-
-    var whCases = sortFifoByLabel(cases.filter(function (c) { return !isFeederLocation(c.address); }));
-    var feederCases = sortFifoByLabel(cases.filter(function (c) { return isFeederLocation(c.address); }));
-
-    var whQty = whCases.reduce(function (sum, c) { return sum + (Number(c.actualRemain) || 0); }, 0);
-    var feederQty = feederCases.reduce(function (sum, c) { return sum + (Number(c.actualRemain) || 0); }, 0);
-    var totalQty = whQty + feederQty;
-
-    var html =
-      '<div class="result-card">' +
-        '<div class="result-header search">' +
-          '<div class="result-icon">🔎</div>' +
-          '<div class="result-title">' + escapeHtml(query) + '</div>' +
-          '<div class="result-sub">Ditemukan ' + cases.length + ' label/case aktif</div>' +
-        '</div>' +
-        '<div class="stats-grid">' +
-          '<div class="stat-item"><div class="stat-val">' + whQty.toLocaleString() + '</div><div class="stat-lbl">Gudang</div></div>' +
-          '<div class="stat-item"><div class="stat-val">' + feederQty.toLocaleString() + '</div><div class="stat-lbl">Feeder</div></div>' +
-          '<div class="stat-item"><div class="stat-val">' + totalQty.toLocaleString() + '</div><div class="stat-lbl">Total Qty</div></div>' +
-        '</div>' +
-        '<div class="hint-box">💡 Klik kartu untuk melihat daftar model pemakai (BOM Reverse View)</div>' +
-        '<div class="case-list">';
-
-    if (whCases.length > 0) {
-      html += '<div style="font-size:11px;font-weight:800;color:#0a2540;margin:8px 0;">📦 AREA GUDANG (' + whCases.length + ' Case)</div>';
-      whCases.forEach(function (c) { html += buildCaseCardHtml(c); });
-    }
-
-    if (feederCases.length > 0) {
-      html += '<div class="section-divider"><span>🚨 AREA FEEDER / PRODUKSI</span><span>' + feederCases.length + ' Case</span></div>';
-      feederCases.forEach(function (c) { html += buildCaseCardHtml(c); });
-    }
-
-    html += '</div></div>';
-    document.getElementById('content').innerHTML = html;
-  }
-
-  function renderRack(rackAddr) {
-    rackAddr = String(rackAddr || '').toUpperCase().trim();
-    var cases = allData.filter(function (r) {
-      return isValidCase(r) && String(r.address || '').toUpperCase() === rackAddr;
-    });
-    cases = sortFifoByLabel(cases);
-    var totalQty = cases.reduce(function (sum, c) { return sum + (Number(c.actualRemain) || 0); }, 0);
-    var sub = rackAddr.split('-')[0] || '';
-
-    var html =
-      '<div class="result-card">' +
-        '<div class="result-header rack">' +
-          '<div class="result-icon">📍</div>' +
-          '<div class="result-title">' + escapeHtml(rackAddr) + '</div>' +
-          '<div class="result-sub">Lokasi Rak Penyimpanan Gudang</div>' +
-        '</div>' +
-        '<div class="stats-grid">' +
-          '<div class="stat-item"><div class="stat-val">' + cases.length + '</div><div class="stat-lbl">Cases</div></div>' +
-          '<div class="stat-item"><div class="stat-val">' + totalQty.toLocaleString() + '</div><div class="stat-lbl">Total Qty</div></div>' +
-          '<div class="stat-item"><div class="stat-val">' + (cases.length ? 'TERISI' : 'KOSONG') + '</div><div class="stat-lbl">Status</div></div>' +
-        '</div>' +
-        '<div class="case-list">';
-
-    if (!cases.length) {
-      html += '<div class="empty-state"><div class="empty-icon">📭</div><div>Rak kosong / tidak ada stok tercatat.</div></div>';
-    } else {
-      cases.forEach(function (c) { html += buildCaseCardHtml(c); });
-    }
-
-    if (sub) {
-      html += '<a class="navigate-btn sub" href="#' + escapeHtml(sub) + '">⬅️ KEMBALI KE ' + escapeHtml(sub) + '</a>';
-    }
-    html += '</div></div>';
-    document.getElementById('content').innerHTML = html;
-  }
-
-  function renderSubZone(subZone) {
-    subZone = String(subZone || '').toUpperCase().trim();
-    var racksMap = {};
-    allData.forEach(function (r) {
-      if (!isValidCase(r)) return;
-      var addr = String(r.address || '').toUpperCase();
-      if (addr.indexOf(subZone + '-') === 0) {
-        if (!racksMap[addr]) racksMap[addr] = { count: 0, qty: 0 };
-        racksMap[addr].count++;
-        racksMap[addr].qty += Number(r.actualRemain) || 0;
-      }
-    });
-
-    var rackKeys = Object.keys(racksMap).sort();
-    var zone = subZone.charAt(0);
-
-    var html =
-      '<div class="result-card">' +
-        '<div class="result-header sub">' +
-          '<div class="result-icon">🗄️</div>' +
-          '<div class="result-title">' + escapeHtml(subZone) + '</div>' +
-          '<div class="result-sub">Area Sub-Zone Rak</div>' +
-        '</div>' +
-        '<div class="rack-list">' +
-          '<div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:8px">DAFTAR RAK TERISI:</div>';
-
-    if (!rackKeys.length) {
-      html += '<div class="empty-state"><div class="empty-icon">📭</div><div>Tidak ada rak yang terisi di sub-zone ini.</div></div>';
-    } else {
-      rackKeys.forEach(function (k) {
-        var info = racksMap[k];
-        html +=
-          '<a href="#' + escapeHtml(k) + '" style="text-decoration:none;">' +
-            '<div class="rack-item full">' +
-              '<div class="ri-addr">' + escapeHtml(k) + '</div>' +
-              '<div class="ri-info">' + info.count + ' Case Terisi</div>' +
-              '<div class="ri-fill">' + info.qty.toLocaleString() + '</div>' +
-            '</div>' +
-          '</a>';
-      });
-    }
-
-    if (zone) {
-      html += '<a class="navigate-btn zone" href="#' + escapeHtml(zone) + '">⬅️ KEMBALI KE ZONE ' + escapeHtml(zone) + '</a>';
-    }
-    html += '</div></div>';
-    document.getElementById('content').innerHTML = html;
-  }
-
-  function renderZone(zone) {
-    zone = String(zone || '').toUpperCase().trim();
-    var subMap = {};
-    allData.forEach(function (r) {
-      if (!isValidCase(r)) return;
-      var addr = String(r.address || '').toUpperCase();
-      if (addr.charAt(0) === zone && addr.indexOf('-') !== -1) {
-        var sub = addr.split('-')[0];
-        if (!subMap[sub]) subMap[sub] = 0;
-        subMap[sub]++;
-      }
-    });
-
-    var subKeys = Object.keys(subMap).sort();
-    var html =
-      '<div class="result-card">' +
-        '<div class="result-header zone">' +
-          '<div class="result-icon">📍</div>' +
-          '<div class="result-title">ZONE ' + escapeHtml(zone) + '</div>' +
-          '<div class="result-sub">Pilih Lorong / Sub-Zone</div>' +
-        '</div>' +
-        '<div class="rack-list">' +
-          '<div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:8px">DAFTAR SUB-ZONE:</div>';
-
-    if (!subKeys.length) {
-      html += '<div class="empty-state"><div class="empty-icon">📭</div><div>Tidak ada aktivitas stok pada Zone ' + escapeHtml(zone) + '.</div></div>';
-    } else {
-      subKeys.forEach(function (s) {
-        html += '<a class="navigate-btn sub" style="margin-top:6px" href="#' + escapeHtml(s) + '">📂 SUB-ZONE ' + escapeHtml(s) + ' (' + subMap[s] + ' Rak/Case)</a>';
-      });
-    }
-
-    html += '<a class="navigate-btn" style="margin-top:12px" href="#">🏠 KEMBALI KE HOME</a></div></div>';
-    document.getElementById('content').innerHTML = html;
-  }
-
   function route() {
     try {
-      renderLabelCard();
       if (!isLoggedIn() || !checkSession()) {
         setSearchVisible(false);
         renderLogin();
@@ -965,7 +342,7 @@
       var hash = (location.hash || '').replace(/^#/, '').trim();
       var upper = hash.toUpperCase();
 
-      if (!hash || upper.indexOf('LABEL=') === 0) { renderHome(); return; }
+      if (!hash) { renderHome(); return; }
       if (upper.indexOf('SEARCH:') === 0) { renderSearch(decodeURIComponent(hash.slice(7))); return; }
       if (/^[A-Za-z]\d+-\d+$/.test(hash)) { renderRack(upper); return; }
       if (/^[A-Za-z]\d+$/.test(hash)) { renderSubZone(upper); return; }
@@ -973,15 +350,15 @@
       renderHome();
     } catch (err) {
       console.error(err);
-      document.getElementById('content').innerHTML = '<div class="error-box">Error Tampilan: ' + escapeHtml(err.message) + '</div>';
+      document.getElementById('content').innerHTML = '<div class="error-box">Error Tampilan: ' + err.message + '</div>';
     }
   }
-
   window.addEventListener('hashchange', route);
 
   function renderLogin() {
     var s = document.getElementById('global-search');
     if (s) s.value = '';
+
     document.getElementById('content').innerHTML =
       '<div class="result-card" style="max-width:420px;margin:24px auto">' +
         '<div class="result-header zone" style="background:linear-gradient(135deg,#0a2540,#1e3a8a)">' +
@@ -1029,12 +406,7 @@
     var stats = (syncInfo && syncInfo.stats) || {};
     var zones = [];
     var seen = {};
-    allData.forEach(function (r) {
-      if (r.zone && !seen[r.zone]) {
-        seen[r.zone] = 1;
-        zones.push(r.zone);
-      }
-    });
+    allData.forEach(function (r) { if (r.zone && !seen[r.zone]) { seen[r.zone] = 1; zones.push(r.zone); } });
     zones.sort();
 
     document.getElementById('content').innerHTML =
@@ -1057,7 +429,456 @@
       '</div>';
   }
 
+  // ═══ FILTER CERDAS: PROTEKSI DARI SALDO GAIB (35 JUTA DIBUANG) ═══
+  function isFeederLocation(addr) {
+    if (!addr) return false;
+    var u = String(addr).toUpperCase().trim();
+    return u === 'I200' || u.indexOf('FEEDER') !== -1 || u.indexOf('TROLLEY') !== -1 || u.indexOf('PROD') !== -1;
+  }
+
+  function isValidCase(r) {
+    if (!r || !r.isActive) return false;
+    var qty = Number(r.actualRemain) || 0;
+    if (qty <= 0) return false;
+    
+    var arrNo = String(r.arrivalNo || '').trim();
+    var hasArrivalNo = (arrNo && arrNo !== '-' && arrNo !== 'null' && arrNo !== 'undefined');
+
+    // DI FEEDER / I200: HANYA DIAKUI JIKA MEMILIKI LABEL FISIK!
+    // Saldo virtual tanpa label (seperti 35 juta) otomatis dibuang (return false).
+    if (isFeederLocation(r.address)) {
+      return hasArrivalNo; 
+    }
+
+    // Untuk Rak Gudang Biasa:
+    return hasArrivalNo || (r.address && /^[A-Z]\d+/i.test(r.address));
+  }
+
+  // ═══ PRINT & EXPORT EXCEL ═══
+  window.printPDF = function() {
+    window.print();
+  };
+
+  window.exportExcelSearch = function(query) {
+    query = String(query || '').toUpperCase().trim();
+    if (!query) return alert('Tidak ada pencarian.');
+
+    var cases = allData.filter(function (r) {
+      if (!isValidCase(r)) return false;
+      var blob = [r.itemCd, r.arrivalNo, r.address, r.engItemNm, r.invNo].join(' ').toUpperCase();
+      return blob.indexOf(query) !== -1;
+    });
+
+    if (query.length >= 3) {
+      var exactMatches = cases.filter(function(r) {
+        var ic = String(r.itemCd || '').toUpperCase();
+        var ar = String(r.arrivalNo || '').toUpperCase();
+        var ad = String(r.address || '').toUpperCase();
+        return ic === query || ic === 'ID' + query || ar === query || ad === query;
+      });
+      if (exactMatches.length > 0) cases = exactMatches;
+    }
+
+    if (!cases.length) return alert('Tidak ada data untuk di-export.');
+
+    var whCases = sortFifoByLabel(cases.filter(function(c) { return !isFeederLocation(c.address); }));
+    var feederCases = sortFifoByLabel(cases.filter(function(c) { return isFeederLocation(c.address); }));
+
+    function cell(v) {
+      var s = String(v == null ? '' : v);
+      if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    }
+
+    var whQty = 0;
+    var feederQty = 0;
+    var lines = [];
+    lines.push(['No', 'Location Type', 'Address', 'Item Code', 'Item Name', 'Arrival No', 'Invoice', 'In Date', 'Age (mo)', 'Actual Qty', 'Unit'].join(','));
+
+    var no = 1;
+    whCases.forEach(function (c) {
+      var qty = Number(c.actualRemain) || 0;
+      whQty += qty;
+      lines.push([
+        no++, cell('WAREHOUSE RACK'), cell(c.address), cell(c.itemCd), cell(c.engItemNm),
+        cell(c.arrivalNo), cell(c.invNo), cell(c.inDt), cell(c.ageMonths != null ? c.ageMonths : ''),
+        qty, cell(c.unt || 'PCS')
+      ].join(','));
+    });
+
+    feederCases.forEach(function (c) {
+      var qty = Number(c.actualRemain) || 0;
+      feederQty += qty;
+      lines.push([
+        no++, cell('FEEDER / TROLLEY (BELUM CONSUME)'), cell(c.address || 'I200'), cell(c.itemCd), cell(c.engItemNm),
+        cell(c.arrivalNo || '-'), cell(c.invNo), cell(c.inDt), cell(c.ageMonths != null ? c.ageMonths : ''),
+        qty, cell(c.unt || 'PCS')
+      ].join(','));
+    });
+
+    var totalQty = whQty + feederQty;
+
+    lines.push('');
+    lines.push(['', '', '', '', '', '', '', 'STOK RAK GUDANG', whQty, 'PCS'].join(','));
+    if (feederQty > 0) {
+      lines.push(['', '', '', '', '', '', '', 'STOK FEEDER / TROLLEY (BELUM CONSUME)', feederQty, 'PCS'].join(','));
+    }
+    lines.push(['', '', '', '', '', '', '', 'TOTAL KESELURUHAN', totalQty, 'PCS'].join(','));
+    lines.push(['', '', '', '', '', '', '', 'TOTAL LABEL', cases.length, 'LABEL'].join(','));
+    lines.push(['', '', '', '', '', '', '', 'Keyword', cell(query), ''].join(','));
+    lines.push(['', '', '', '', '', '', '', 'Exported At', cell(new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })), ''].join(','));
+
+    var csv = '\uFEFF' + lines.join('\r\n'); 
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var safeName = query.replace(/[^A-Z0-9_-]+/gi, '_').slice(0, 40);
+    
+    a.href = url;
+    a.download = 'Stock_' + safeName + '_' + getTodayString() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  };
+
+  // ═══ FIFO SORT (OLDEST FIRST) ═══
+  function fifoTime(c) {
+    var d = String(c.inDt || '').trim();
+    var m;
+    m = d.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+    if (m) {
+      var y1 = +m[3];
+      if (y1 < 100) y1 += 2000;
+      return new Date(y1, +m[2] - 1, +m[1]).getTime();
+    }
+    m = d.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+
+    var a = String(c.arrivalNo || '').trim();
+    m = a.match(/^(\d{2})(\d{2})(\d{2})/);
+    if (m) {
+      var dd = +m[1], mm = +m[2], yy = +m[3];
+      return new Date(2000 + yy, mm - 1, dd).getTime();
+    }
+    return Number.MAX_SAFE_INTEGER; 
+  }
+
+  function sortFifoByLabel(cases) {
+    return (cases || []).slice().sort(function (a, b) {
+      var ta = fifoTime(a), tb = fifoTime(b);
+      if (ta !== tb) return ta - tb;
+      return String(a.arrivalNo || '').localeCompare(String(b.arrivalNo || ''), undefined, { numeric: true });
+    });
+  }
+
+  // ═══ SMART SEARCH ═══
+  function renderSearch(query) {
+    query = String(query || '').toUpperCase().trim();
+    var input = document.getElementById('global-search');
+    if (input && !input.value) input.value = query;
+
+    var cases = allData.filter(function (r) {
+      if (!isValidCase(r)) return false;
+      var blob = [r.itemCd, r.arrivalNo, r.address, r.engItemNm, r.invNo].join(' ').toUpperCase();
+      return blob.indexOf(query) !== -1;
+    });
+
+    if (query.length >= 3) {
+      var exactMatches = cases.filter(function(r) {
+        var ic = String(r.itemCd || '').toUpperCase();
+        var ar = String(r.arrivalNo || '').toUpperCase();
+        var ad = String(r.address || '').toUpperCase();
+        return ic === query || ic === 'ID' + query || ar === query || ad === query;
+      });
+      if (exactMatches.length > 0) cases = exactMatches; 
+    }
+
+    var whCases = sortFifoByLabel(cases.filter(function(c) { return !isFeederLocation(c.address); }));
+    var feederCases = sortFifoByLabel(cases.filter(function(c) { return isFeederLocation(c.address); }));
+
+    var whQty = whCases.reduce(function(acc, c) { return acc + (Number(c.actualRemain) || 0); }, 0);
+    var feederQty = feederCases.reduce(function(acc, c) { return acc + (Number(c.actualRemain) || 0); }, 0);
+    var totalQty = whQty + feederQty;
+
+    var subTitleText = '<b>' + query + '</b> · ' + cases.length + ' label total';
+    if (feederCases.length > 0) {
+      subTitleText = '<b>' + query + '</b> · Gudang: ' + whCases.length + ' label (' + whQty.toLocaleString() + ' PCS) | Feeder: ' + feederQty.toLocaleString() + ' PCS';
+    }
+
+    var html = '<div class="result-card"><div class="result-header search">' +
+      '<div class="result-icon">🔍</div><div class="result-title" style="font-size:22px">HASIL CARI</div>' +
+      '<div class="result-sub">' + subTitleText + '</div></div>';
+
+    if (!cases.length) {
+      html += '<div class="empty-state"><div class="empty-icon">📭</div><div style="font-weight:700">Tidak ketemu</div></div>';
+      document.getElementById('print-area').innerHTML = ''; 
+    } else {
+      html += '<div class="export-row">' +
+        '<button type="button" onclick="window.printPDF()" class="navigate-btn pdf">🖨️ PDF / Cetak</button>' +
+        '<button type="button" onclick="window.exportExcelSearch(\'' + String(query).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')" class="navigate-btn excel">📊 Excel</button>' +
+      '</div>';
+      
+      html += '<div class="case-list">';
+      
+      // Bagian 1: Stok Rak Gudang Murni
+      whCases.forEach(function (c) { html += caseCardHtml(c, true); });
+
+      // Bagian 2: Stok Feeder / Trolley Belum Terconsume (Jika ada fisik labelnya)
+      if (feederCases.length > 0) {
+        html += '<div class="section-divider"><span>🛒 STOK FEEDER / TROLLEY (BELUM TERCONSUME PROD)</span><span>' + feederQty.toLocaleString() + ' PCS</span></div>';
+        feederCases.forEach(function (c) { html += caseCardHtml(c, true); });
+      }
+
+      html += '</div>';
+
+      // CETAK PDF
+      var dateNow = new Date().toLocaleString('id-ID', {timeZone: 'Asia/Jakarta'});
+      var printHtml = 
+        '<div class="print-header">' +
+          '<h2>LAPORAN AKTUAL STOCK WAREHOUSE</h2>' +
+          '<p>Keyword Pencarian: <b>' + query + '</b> &nbsp; | &nbsp; Tanggal Tarik: ' + dateNow + '</p>' +
+        '</div>' +
+        '<table class="print-table">' +
+          '<thead><tr><th style="width:5%;">No</th><th style="width:18%;">Location</th><th style="width:16%;">Item Code</th><th style="width:28%;">Item Name</th><th style="width:15%;">Arrival No</th><th style="width:18%;">Actual Qty</th></tr></thead>' +
+          '<tbody>';
+      
+      var rowNo = 1;
+      whCases.forEach(function (c) {
+        printHtml += '<tr><td class="center">' + (rowNo++) + '</td><td><b>' + (c.address || '-') + '</b></td><td>' + (c.itemCd || '-') + '</td><td>' + (c.engItemNm || '-') + '</td><td>' + (c.arrivalNo || '-') + '</td><td class="qty">' + Number(c.actualRemain || 0).toLocaleString() + ' ' + (c.unt || 'PCS') + '</td></tr>';
+      });
+
+      feederCases.forEach(function (c) {
+        printHtml += '<tr class="feeder-row"><td class="center">' + (rowNo++) + '</td><td><b style="color:#c2410c;">🛒 ' + (c.address || 'I200') + ' (FEEDER)</b></td><td>' + (c.itemCd || '-') + '</td><td>' + (c.engItemNm || '-') + '</td><td>' + (c.arrivalNo || '-') + '</td><td class="qty" style="color:#c2410c;">' + Number(c.actualRemain || 0).toLocaleString() + ' ' + (c.unt || 'PCS') + '</td></tr>';
+      });
+
+      var summaryFoot = 'Total Stok Rak Gudang: ' + whQty.toLocaleString() + ' PCS (' + whCases.length + ' Label)';
+      if (feederCases.length > 0) {
+        summaryFoot += '<br><span style="color:#c2410c;">Total Sisa Feeder / Trolley: ' + feederQty.toLocaleString() + ' PCS (Belum Terconsume Prod)</span>';
+        summaryFoot += '<br><span style="font-size:13px;color:#0a2540;">TOTAL KESELURUHAN: ' + totalQty.toLocaleString() + ' PCS</span>';
+      } else {
+        summaryFoot += '<br>Total Quantity: ' + totalQty.toLocaleString() + ' PCS';
+      }
+
+      printHtml += '</tbody></table><div class="print-footer">' + summaryFoot + '</div>';
+      document.getElementById('print-area').innerHTML = printHtml;
+    }
+    
+    html += '<div style="padding:0 12px 12px"><a href="#" class="navigate-btn">🏠 Beranda</a></div></div>';
+    document.getElementById('content').innerHTML = html;
+  }
+
+  function caseCardHtml(c, showAddr) {
+    var safe = String(c.arrivalNo || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    var isFeeder = isFeederLocation(c.address);
+    var cls = isFeeder ? 'feeder' : (c.status === 'LOW' ? 'low' : (c.isOld ? 'old' : ''));
+    var addrTag = '';
+    
+    if (showAddr) {
+      if (isFeeder) {
+        addrTag = '<span class="case-meta-addr feeder-tag">🛒 ' + (c.address || 'I200') + ' (FEEDER - BELUM CONSUME)</span> ';
+      } else {
+        addrTag = '<span class="case-meta-addr">📍 ' + (c.address || '-') + '</span> ';
+      }
+    }
+
+    return '<div class="case-card ' + cls + '" onclick="window.openBOMByLabel(\'' + safe + '\')">' +
+      '<div>' +
+        '<div class="case-label">' + (c.arrivalNo || '-') + '</div>' +
+        '<div class="case-item">' + (c.itemCd || '-') + '</div>' +
+        '<div class="case-name">' + (c.engItemNm || '-') + '</div>' +
+        '<div class="case-meta">' + addrTag + 'In: ' + (c.inDt || '-') + '</div>' +
+      '</div>' +
+      '<div><div class="case-qty">' + (Number(c.actualRemain) || 0).toLocaleString() + '</div><div class="case-qty-lbl">' + (c.unt || 'PCS') + '</div></div>' +
+    '</div>';
+  }
+
+  function renderRack(rackAddr) {
+    var cases = allData.filter(function (r) { return r.address === rackAddr && isValidCase(r); });
+    if (!allData.some(function (r) { return r.address === rackAddr; })) {
+      document.getElementById('content').innerHTML = '<div class="result-card"><div class="result-header notfound"><div class="result-title">' + rackAddr + '</div><div class="result-sub">Tidak ditemukan</div></div><div style="padding:16px"><a href="#" class="navigate-btn">🏠 Beranda</a></div></div>'; return;
+    }
+    var m = rackAddr.match(/^([A-Z]\d+)/);
+    var sub = m ? m[1] : '';
+    var zone = rackAddr.charAt(0);
+    
+    cases = sortFifoByLabel(cases);
+    
+    var total = cases.reduce(function (s, c) { return s + (Number(c.actualRemain) || 0); }, 0);
+    var skus = {}; cases.forEach(function (c) { if (c.itemCd) skus[c.itemCd] = 1; });
+
+    var html = '<div class="result-card"><div class="result-header rack"><div class="result-icon">📍</div><div class="result-title">' + rackAddr + '</div><div class="result-sub">Detail Rak</div></div>' +
+      '<div class="stats-grid"><div class="stat-item"><div class="stat-val">' + cases.length + '</div><div class="stat-lbl">Cases</div></div><div class="stat-item"><div class="stat-val">' + Object.keys(skus).length + '</div><div class="stat-lbl">Items</div></div><div class="stat-item"><div class="stat-val">' + total.toLocaleString() + '</div><div class="stat-lbl">Pcs</div></div></div>';
+
+    if (!cases.length) html += '<div class="empty-state">Rak kosong</div>';
+    else {
+      html += '<div class="hint-box">Tap label untuk lihat Model (BOM Reverse)</div><div class="case-list">';
+      cases.forEach(function (c) { html += caseCardHtml(c, false); });
+      html += '</div>';
+    }
+    if (sub) html += '<div style="padding:0 12px 8px"><a class="navigate-btn sub" href="#' + sub + '">🔷 Sub ' + sub + '</a></div>';
+    html += '<div style="padding:0 12px 12px"><a class="navigate-btn zone" href="#' + zone + '">🏢 Zone ' + zone + '</a></div></div>';
+    document.getElementById('content').innerHTML = html;
+  }
+
+  function renderSubZone(subId) {
+    var map = {};
+    allData.forEach(function (r) {
+      if (!r.address || r.address.indexOf(subId + '-') !== 0) return;
+      if (!map[r.address]) map[r.address] = { address: r.address, n: 0, pcs: 0 };
+      if (isValidCase(r)) { map[r.address].n++; map[r.address].pcs += Number(r.actualRemain) || 0; }
+    });
+    var racks = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return a.address.localeCompare(b.address, undefined, { numeric: true }); });
+    if (!racks.length) { renderHome(); return; }
+    var zone = subId.charAt(0);
+    var html = '<div class="result-card"><div class="result-header sub"><div class="result-icon">🔷</div><div class="result-title">' + subId + '</div></div><div class="rack-list">';
+    racks.forEach(function (r) {
+      var cls = r.n ? 'full' : 'empty';
+      html += '<a href="#' + r.address + '" style="text-decoration:none;color:inherit"><div class="rack-item ' + cls + '"><div class="ri-addr">' + r.address + '</div><div class="ri-info">' + (r.n ? ('<b>' + r.n + '</b>c · <b>' + r.pcs.toLocaleString() + '</b> pcs') : 'Kosong') + '</div><div class="ri-fill">' + (r.n || '—') + '</div></div></a>';
+    });
+    html += '<a class="navigate-btn zone" href="#' + zone + '">🏢 Zone ' + zone + '</a></div></div>';
+    document.getElementById('content').innerHTML = html;
+  }
+
+  function renderZone(zone) {
+    var map = {};
+    allData.forEach(function (r) {
+      if (r.zone !== zone) return;
+      var m = (r.address || '').match(/^([A-Z]\d+)/);
+      if (!m) return;
+      var sub = m[1];
+      if (!map[sub]) map[sub] = { pcs: 0, n: 0 };
+      if (isValidCase(r)) { map[sub].pcs += Number(r.actualRemain) || 0; map[sub].n++; }
+    });
+    var keys = Object.keys(map).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
+    var html = '<div class="result-card"><div class="result-header zone"><div class="result-icon">🏢</div><div class="result-title">ZONE ' + zone + '</div></div><div class="rack-list">';
+    keys.forEach(function (sub) {
+      html += '<a href="#' + sub + '" style="text-decoration:none;color:inherit"><div class="rack-item ' + (map[sub].n ? 'full' : 'empty') + '"><div class="ri-addr">' + sub + '</div><div class="ri-info"><b>' + map[sub].pcs.toLocaleString() + '</b> pcs</div><div class="ri-fill">' + map[sub].n + '</div></div></a>';
+    });
+    html += '<a href="#" class="navigate-btn" style="margin-top:12px">🏠 Beranda</a></div></div>';
+    document.getElementById('content').innerHTML = html;
+  }
+
+  window.closeModal = function (id, e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    var m = document.getElementById(id);
+    if (m) m.classList.remove('active');
+    document.body.style.overflow = '';
+  };
+
+  window.openBOMByLabel = function (arrivalNo) {
+    selectedCase = allData.find(function(c) { return c.arrivalNo === arrivalNo; });
+    if (!selectedCase) return;
+    showBOM(selectedCase.itemCd);
+  };
+
+  function showBOM(itemCd) {
+    var raw = String(itemCd || '').trim();
+    document.getElementById('bom-target-code').textContent = raw;
+    document.getElementById('bom-target-name').textContent = selectedCase ? (selectedCase.engItemNm || '-') : '-';
+
+    var list = bomData[raw] || bomData[raw.toUpperCase()] || bomData[raw.toLowerCase()] || bomData[raw.replace(/\s+/g, '')] || [];
+    var box = document.getElementById('bom-list-container');
+
+    if (!list.length) {
+      box.innerHTML = '<div style="text-align:center;padding:40px 10px;color:#64748b;"><div style="font-size:40px;margin-bottom:10px;opacity:0.6">📋</div><div style="font-weight:800;font-size:14px;color:#0a2540">Belum ada mapping BOM</div><div style="font-size:11px;margin-top:6px">Silakan Sync ulang dari PC Control Tower</div></div>';
+    } else {
+      var rows = list.map(function (bom) {
+        var type = String(bom.type || 'COMP').toUpperCase();
+        var pill = type === 'COMP' ? 'comp' : (type === 'FING' ? 'fing' : '');
+        return '<tr><td><span class="bom-pill ' + pill + '">' + type + '</span></td>' +
+          '<td><div class="bom-td-code">' + (bom.parentCd || '-') + '</div><div class="bom-td-name">' + (bom.parentNm || '-') + '</div></td>' +
+          '<td class="bom-td-qty">' + (bom.qty != null ? bom.qty : 1) + '</td></tr>';
+      }).join('');
+      box.innerHTML = '<div class="bom-count">🧩 Digunakan di ' + list.length + ' Model</div>' +
+        '<div class="bom-table-wrap"><table class="bom-table">' +
+        '<thead><tr><th style="width:40px">Type</th><th>Model</th><th style="text-align:right;width:30px">Qty</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table></div>';
+    }
+    document.getElementById('bom-modal').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  console.log('[RCT Viewer] Booting with Smart Search, FIFO, & Export Functions...');
   fetchData();
+})();
+</script>
+
+<!-- RCT LABEL CARD VIEWER (Anti-Login Overlay — Langsung Tampil Saat Scan QR) -->
+<script>
+(function() {
+  function renderLabelCard() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#label=')) return;
+
+    const params = new URLSearchParams(hash.slice(1));
+    const labelCode = params.get('label') || '-';
+    const lokasi = params.get('loc') || '-';
+    const rawItems = params.get('items') || '';
+
+    const items = rawItems
+      .split(',')
+      .filter(Boolean)
+      .map(pair => {
+        const [part, qty] = pair.split(':');
+        return {
+          partNo: decodeURIComponent(part || '-'),
+          qty: Number(decodeURIComponent(qty || 0))
+        };
+      });
+
+    const oldOverlay = document.getElementById('rct-qr-label-overlay');
+    if (oldOverlay) oldOverlay.remove();
+
+    // Kunci di layer paling atas (z-index maksimal) supaya form login rct-viewer tidak muncul
+    const overlay = document.createElement('div');
+    overlay.id = 'rct-qr-label-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#f1f5f9;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;';
+
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:460px;background:#ffffff;border-radius:16px;padding:28px 22px;box-shadow:0 12px 32px rgba(15,23,42,0.12);border:1px solid #e2e8f0;text-align:center;">
+        
+        <div style="font-size:18px;font-weight:800;color:#0f172a;margin-bottom:4px;">
+          Label code :
+        </div>
+        <div style="font-size:clamp(38px, 12vw, 58px);font-weight:900;color:#000000;line-height:1.05;letter-spacing:-1px;margin-bottom:16px;word-break:break-all;">
+          ${labelCode}
+        </div>
+
+        <hr style="border:0;border-top:2px solid #cbd5e1;margin:0 auto 18px auto;" />
+
+        <div style="max-width:360px;margin:0 auto 22px auto;">
+          <div style="display:flex;justify-content:space-between;padding:0 12px 8px 12px;font-size:16px;font-weight:800;color:#0f172a;">
+            <span>Part NO :</span>
+            <span>Quantity :</span>
+          </div>
+
+          ${items.length > 0 ? items.map(it => `
+            <div style="display:flex;justify-content:space-between;align-items:center;border:1.5px solid #334155;border-radius:6px;padding:10px 14px;margin-bottom:8px;background:#ffffff;font-size:21px;font-weight:800;color:#000000;">
+              <span style="font-family:Consolas,monospace;">${it.partNo}</span>
+              <span>${it.qty.toLocaleString('id-ID')} pc</span>
+            </div>
+          `).join('') : `
+            <div style="border:1.5px solid #cbd5e1;border-radius:6px;padding:12px;color:#64748b;font-size:14px;">
+              Tidak ada detail item
+            </div>
+          `}
+        </div>
+
+        <div style="font-size:26px;font-weight:900;color:#000000;padding-top:4px;">
+          Lokasi : ${lokasi}
+        </div>
+
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+  }
+
+  renderLabelCard();
+  window.addEventListener('DOMContentLoaded', renderLabelCard);
+  window.addEventListener('load', renderLabelCard);
+  window.addEventListener('hashchange', renderLabelCard);
 })();
 </script>
 </body>
