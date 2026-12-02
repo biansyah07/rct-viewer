@@ -724,6 +724,7 @@
  }
  function caseCardHtml(c, showAddr) {
  var safe = String(c.arrivalNo || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+ var safeItem = String(c.itemCd || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
  var isFeeder = isFeederLocation(c.address);
  var cls = isFeeder ? 'feeder' : (c.status === 'LOW' ? 'low' : (c.isOld ? 'old' : ''));
  var addrTag = '';
@@ -734,7 +735,7 @@
  addrTag = '<span class="case-meta-addr">📍 ' + (c.address || '-') + '</span> ';
  }
  }
- return '<div class="case-card ' + cls + '" onclick="window.openBOMByLabel(\'' + safe + '\')">' +
+ return '<div class="case-card ' + cls + '" onclick="window.openBOMByLabel(\'' + safe + '\', \'' + safeItem + '\')">' +
  '<div>' +
  '<div class="case-label">' + (c.arrivalNo || '-') + '</div>' +
  '<div class="case-item">' + (c.itemCd || '-') + '</div>' +
@@ -810,8 +811,15 @@
  if (m) m.classList.remove('active');
  document.body.style.overflow = '';
  };
- window.openBOMByLabel = function (arrivalNo) {
- selectedCase = allData.find(function(c) { return c.arrivalNo === arrivalNo; });
+ window.openBOMByLabel = function (arrivalNo, itemCd) {
+ selectedCase = allData.find(function(c) {
+ return itemCd
+ ? (String(c.arrivalNo || '') === arrivalNo && String(c.itemCd || '') === itemCd)
+ : (c.arrivalNo === arrivalNo);
+ });
+ if (!selectedCase && itemCd) {
+ selectedCase = allData.find(function(c) { return String(c.itemCd || '') === itemCd; });
+ }
  if (!selectedCase) return;
  showBOM(selectedCase.itemCd);
  };
