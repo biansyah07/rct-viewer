@@ -862,16 +862,27 @@
  .replace(/>/g, '>')
  .replace(/"/g, '"');
  }
- /* Ekstrak kode Model dari Part Name VPHA (contoh: CU/P-HT/PI PB-K1.2L -> K1.2L) */
+ /* Buang semua teks di dalam kurung (...) agar hanya teks di luar kurung yang tampil */
+ function stripParens(str) {
+ var s = String(str || '');
+ while (/\([^()]*\)/.test(s)) {
+ s = s.replace(/\([^()]*\)/g, ' ');
+ }
+ while (/（[^（）]*）/.test(s)) {
+ s = s.replace(/（[^（）]*）/g, ' ');
+ }
+ s = s.replace(/\([^()]*$/g, ' ').replace(/（[^（）]*$/g, ' ');
+ return s.replace(/[()（）]/g, ' ').replace(/\s+/g, ' ').trim();
+ }
+ /* Ekstrak kode Model dari Part Name VPHA tanpa isi dalam kurung (...) */
  function extractModel(partName) {
- var s = String(partName || '').trim();
+ var s = stripParens(partName);
  if (!s || s === '-') return '-';
- var cleaned = s.replace(
- /^(?:CU\/P(?:-HT\/PI)?|COV\/P|COVER\s*ASS'?Y|CLUTCH\s*COVER|CLUTCH\s*DISC|DISC\s*KIT\s*ASS'?Y|DISC\s*ASS'?Y|D\/A|FACING|DIAPHRAGM(?:\s*SPRING)?|PRESSURE\s*PLATE|RELEASE\s*BEARING|SUB\s*ASS\s*'?Y|ASS'?Y)[\s\/\-]*(?:SUB\s*ASS\s*'?Y|ASS'?Y|HT\/PI)*\s*/i,
- ''
- ).trim();
+ var prefixRe = /^(?:CU\/P(?:-HT\/PI)?|COV\/P|COVER\s*ASS'?Y|CLUTCH\s*COVER|CLUTCH\s*DISC|DISC\s*KIT\s*ASS'?Y|DISC\s*ASS'?Y|D\/A|FACING|DIAPHRAGM(?:\s*SPRING)?|PRESSURE\s*PLATE|RELEASE\s*BEARING|SUB\s*ASS\s*'?Y|ASS'?Y)[\s\/\-]*(?:SUB\s*ASS\s*'?Y|ASS'?Y|HT\/PI)*\s*/i;
+ var hasPrefix = prefixRe.test(s);
+ var cleaned = s.replace(prefixRe, '').trim();
  cleaned = cleaned.replace(/^PB-/i, '').replace(/\s+NN$/i, '').trim();
- if (cleaned && cleaned.length <= 24) return cleaned;
+ if (cleaned && (hasPrefix || cleaned.length <= 24)) return cleaned;
  var tokens = s.replace(/\s+NN$/i, '').trim().split(/\s+/);
  return tokens.slice(-2).join(' ') || s;
  }
@@ -1005,7 +1016,7 @@
  bannerText = '⚠️ Gagal terhubung ke Cloud — Cek sinyal internet HP';
  }
 
- /* ═══ TARIK MODEL BOM REVERSE OTOMATIS (Bukan Model Item) ═══ */
+ /* ═══ TARIK MODEL BOM REVERSE OTOMATIS (Tanpa Isi Kurung & Pemisah "|") ═══ */
  var liveBom = window.__RCT_VIEWER_BOM__ || {};
  var allBomModels = [];
  if (items.length > 0) {
@@ -1018,9 +1029,9 @@
  var m = '';
  if (b.parentNm) {
  m = extractModel(b.parentNm);
- if (!m || m === '-') m = b.parentNm;
+ if (!m || m === '-') m = stripParens(b.parentNm);
  } else if (b.parentCd) {
- m = b.parentCd;
+ m = stripParens(b.parentCd);
  }
  if (m && m !== '-' && allBomModels.indexOf(m) === -1) {
  allBomModels.push(m);
@@ -1034,7 +1045,7 @@
  }
  });
  }
- var headerModel = allBomModels.length > 0 ? allBomModels.join(', ') : '-';
+ var headerModel = allBomModels.length > 0 ? allBomModels.join(' | ') : '-';
 
  var rowsHtml = items.length > 0
  ? items.map(function (it, idx) {
