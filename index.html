@@ -1140,5 +1140,616 @@
  window.addEventListener('hashchange', renderLabelCard);
 })();
 </script>
+<!-- ═════════════════════════════════════════════════════════════════════
+     ADD-ON KHUSUS MODE PACKING BOX (#label=...&mode=packbox)
+     100% Terisolasi — Tidak mengubah QR Pallet standar, Login, atau Search
+     ═════════════════════════════════════════════════════════════════════ -->
+<style>
+  .vc-code-pill.pbv-pill {
+    background: #6d28d9;
+    color: #ffffff;
+    display: inline-block;
+  }
+  .pbv-loc-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pbv-loc-sum {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #6ee7b7;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pbv-moved-note {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 800;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .pbv-partname {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #1e293b;
+    line-height: 1.25;
+  }
+  .pbv-fifo-row td {
+    background: #f0fdf4;
+  }
+  .pbv-fifo-tag {
+    display: inline-block;
+    background: #16a34a;
+    color: #ffffff;
+    font-size: 9.5px;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 5px;
+    letter-spacing: 0.3px;
+    vertical-align: middle;
+  }
+  .pbv-new-tag {
+    display: inline-block;
+    background: #0284c7;
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 5px;
+    border-radius: 4px;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
+  .pbv-gone-row td {
+    background: #f8fafc;
+    color: #94a3b8 !important;
+    font-weight: 700 !important;
+  }
+  .pbv-strike {
+    text-decoration: line-through;
+  }
+  .pbv-gone-tag {
+    display: inline-block;
+    background: #fee2e2;
+    color: #991b1b;
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .pbv-move-tag {
+    display: inline-block;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .pbv-tfoot td {
+    background: #f1f5f9;
+    font-weight: 900 !important;
+    border-top: 2px solid #0f172a !important;
+  }
+</style>
+<script>
+(function () {
+  'use strict';
+
+  function safeDecode(val) {
+    var s = String(val == null ? '' : val);
+    try { return decodeURIComponent(s); } catch (e) { return s; }
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&')
+      .replace(/</g, '<')
+      .replace(/>/g, '>')
+      .replace(/"/g, '"');
+  }
+
+  function normPartKey(cd) {
+    return String(cd || '').trim().toUpperCase().replace(/^ID(?=\d)/i, '');
+  }
+
+  function displayPartNo(cd) {
+    var s = String(cd || '').trim().toUpperCase();
+    if (!s || s === '-') return '-';
+    if (/^\d+$/.test(s)) return 'ID' + s;
+    return s;
+  }
+
+  function stripParens(str) {
+    var s = String(str || '');
+    while (/\([^()]*\)/.test(s)) s = s.replace(/\([^()]*\)/g, ' ');
+    while (/（[^（）]*）/.test(s)) s = s.replace(/（[^（）]*）/g, ' ');
+    s = s.replace(/\([^()]*$/g, ' ').replace(/（[^（）]*$/g, ' ');
+    return s.replace(/[()（）]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function extractModel(partName) {
+    var s = stripParens(partName);
+    if (!s || s === '-') return '-';
+    var prefixRe = /^(?:CU\/P(?:-HT\/PI)?|COV\/P|COVER\s*ASS'?Y|CLUTCH\s*COVER|CLUTCH\s*DISC|DISC\s*KIT\s*ASS'?Y|DISC\s*ASS'?Y|D\/A|FACING|DIAPHRAGM(?:\s*SPRING)?|PRESSURE\s*PLATE|RELEASE\s*BEARING|SUB\s*ASS\s*'?Y|ASS'?Y)[\s\/\-]*(?:SUB\s*ASS\s*'?Y|ASS'?Y|HT\/PI)*\s*/i;
+    var hasPrefix = prefixRe.test(s);
+    var cleaned = s.replace(prefixRe, '').trim();
+    cleaned = cleaned.replace(/^PB-/i, '').replace(/\s+NN$/i, '').trim();
+    if (cleaned && (hasPrefix || cleaned.length <= 24)) return cleaned;
+    var tokens = s.replace(/\s+NN$/i, '').trim().split(/\s+/);
+    return tokens.slice(-2).join(' ') || s;
+  }
+
+  function parseFifoTime(inDt, labelCode) {
+    var d = String(inDt || '').trim();
+    var m = d.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+    if (m) {
+      var y1 = +m[3];
+      if (y1 < 100) y1 += 2000;
+      return new Date(y1, +m[2] - 1, +m[1]).getTime();
+    }
+    m = d.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+    var a = String(labelCode || '').trim();
+    m = a.match(/^(\d{2})(\d{2})(\d{2})/);
+    if (m) return new Date(2000 + (+m[3]), (+m[2]) - 1, +m[1]).getTime();
+    return Number.MAX_SAFE_INTEGER;
+  }
+
+  function inferDateFromLabel(labelCode) {
+    var m = String(labelCode || '').trim().match(/^(\d{2})(\d{2})(\d{2})/);
+    if (!m) return '-';
+    return m[1] + '/' + m[2] + '/20' + m[3];
+  }
+
+  function isLabelOlderThanToday(qrLabels) {
+    var nowWib = new Date(Date.now() + 7 * 3600 * 1000);
+    var todayMidnight = Date.UTC(nowWib.getUTCFullYear(), nowWib.getUTCMonth(), nowWib.getUTCDate());
+    for (var i = 0; i < qrLabels.length; i++) {
+      var m = String(qrLabels[i] || '').trim().match(/^(\d{2})(\d{2})(\d{2})/);
+      if (m) {
+        var lblUtc = Date.UTC(2000 + (+m[3]), (+m[2]) - 1, +m[1]);
+        if (lblUtc < todayMidnight) return true;
+      }
+    }
+    return false;
+  }
+
+  var PHC_VALEO_SVG =
+    '<svg class="vc-logo-svg" viewBox="0 0 256 68" xmlns="http://www.w3.org/2000/svg" aria-label="PHC Valeo">' +
+    '<path fill="#EA4405" fill-rule="evenodd" d="M2,31 C2,20 10,14 20,14 C31,14 38,21 38,31 C38,41 31,48 21,48 C16,48 13.5,46.5 12,44.5 L12,60 L2,60 Z M19.5,23 C15,23 12,26.3 12,31 C12,35.7 15,39 19.5,39 C24,39 27.5,35.7 27.5,31 C27.5,26.3 24,23 19.5,23 Z"/>' +
+    '<path fill="#EA4405" d="M41,14 H51 V26.5 H61 V14 H71 V48 H61 V35.5 H51 V48 H41 Z"/>' +
+    '<path fill="#EA4405" d="M105.5,23.5 L97,27.5 C95.6,24.6 93,23 89.8,23 C85,23 81.8,26.4 81.8,31 C81.8,35.6 85,39 89.8,39 C93,39 95.6,37.4 97,34.5 L105.5,38.5 C102.6,44.4 96.9,48 89.8,48 C79.2,48 71.8,40.8 71.8,31 C71.8,21.2 79.2,14 89.8,14 C96.9,14 102.6,17.6 105.5,23.5 Z"/>' +
+    '<text x="116" y="45" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="40" letter-spacing="-1.2" fill="#82BE00">Valeo</text>' +
+    '<path fill="#4A6578" d="M107,45 L134,55.5 Q188,50 252,53 Q188,53.5 129.5,65 Z"/>' +
+    '</svg>';
+
+  /* Deteksi HANYA jika URL #label=... memiliki parameter mode=packbox */
+  function getPackBoxParams() {
+    var h = String(window.location.hash || '').replace(/^#/, '').trim();
+    var raw = '';
+    if (/^label=/i.test(h)) raw = h;
+    else {
+      var dec = safeDecode(h);
+      if (/^label=/i.test(dec)) raw = dec;
+    }
+    if (!raw) return null;
+    var params = new URLSearchParams(raw);
+    if (String(params.get('mode') || '').toLowerCase() !== 'packbox') return null;
+    return params;
+  }
+
+  function renderPackBoxCard() {
+    var params = getPackBoxParams();
+    if (!params) return false;
+
+    document.body.classList.add('qr-card-mode');
+
+    var primaryLabel = String(params.get('label') || '-').trim();
+    var urlLoc = String(params.get('loc') || '').trim();
+    var rawLabels = String(params.get('labels') || '').trim();
+    var rawPairs = params.get('p') || params.get('items') || '';
+
+    var qrLabels = [];
+    var qrLabelSet = {};
+    function pushQrLabel(code) {
+      var c = String(code || '').trim();
+      if (!c || c === '-') return;
+      var u = c.toUpperCase();
+      if (!qrLabelSet[u]) {
+        qrLabelSet[u] = c;
+        qrLabels.push(c);
+      }
+    }
+    pushQrLabel(primaryLabel);
+    if (rawLabels) rawLabels.split(',').forEach(pushQrLabel);
+
+    var urlParts = [];
+    var targetPartKeyMap = {};
+    if (rawPairs) {
+      rawPairs.split(',').filter(Boolean).forEach(function (pair) {
+        var kv = pair.split(':');
+        var pNo = displayPartNo(safeDecode(kv[0] || ''));
+        var qty = Number(safeDecode(kv[1] || '0')) || 0;
+        if (pNo && pNo !== '-') {
+          var nk = normPartKey(pNo);
+          if (!targetPartKeyMap[nk]) {
+            targetPartKeyMap[nk] = pNo;
+            urlParts.push({ partNo: pNo, normKey: nk, qty: qty });
+          } else {
+            urlParts.forEach(function (up) { if (up.normKey === nk) up.qty += qty; });
+          }
+        }
+      });
+    }
+
+    var syncState = window.__RCT_SYNC_STATE__ || 'loading';
+    var syncTime = (window.__RCT_VIEWER_SYNC__ && window.__RCT_VIEWER_SYNC__.syncedAtLocal) || '';
+    var liveData = window.__RCT_VIEWER_DATA__;
+
+    var bannerClass = 'loading';
+    var bannerText = '⏳ Menarik daftar Label Code & stok Packing Box real-time...';
+    var lokasi = (syncState === 'loading') ? 'Memuat...' : (urlLoc || '-');
+    var movedFromLoc = '';
+    var isConsumed = false;
+    var activeLabelRows = [];
+    var inactiveLabelRows = [];
+    var partNamesSet = [];
+
+    if (syncState === 'loaded' && Array.isArray(liveData)) {
+      if (Object.keys(targetPartKeyMap).length === 0) {
+        liveData.forEach(function (r) {
+          if (!r || !r.itemCd) return;
+          var arrU = String(r.arrivalNo || '').trim().toUpperCase();
+          if (qrLabelSet[arrU]) {
+            var disp = displayPartNo(r.itemCd);
+            targetPartKeyMap[normPartKey(disp)] = disp;
+          }
+        });
+      }
+
+      var hasTargetParts = Object.keys(targetPartKeyMap).length > 0;
+      var matchesPart = function (itemCd) {
+        if (!hasTargetParts) return true;
+        return !!targetPartKeyMap[normPartKey(itemCd)];
+      };
+
+      var activeAll = liveData.filter(function (r) {
+        return r && r.isActive && (Number(r.actualRemain) || 0) > 0;
+      });
+
+      var urlLocU = urlLoc.toUpperCase();
+      var atUrlLoc = urlLocU ? activeAll.filter(function (r) {
+        return String(r.address || '').trim().toUpperCase() === urlLocU && matchesPart(r.itemCd);
+      }) : [];
+
+      var qrActiveAnywhere = activeAll.filter(function (r) {
+        var arrU = String(r.arrivalNo || '').trim().toUpperCase();
+        return !!qrLabelSet[arrU] && matchesPart(r.itemCd);
+      });
+
+      var chosenRows = [];
+      if (atUrlLoc.length > 0) {
+        lokasi = urlLocU;
+        chosenRows = atUrlLoc;
+      } else if (qrActiveAnywhere.length > 0) {
+        var newAddrs = [];
+        qrActiveAnywhere.forEach(function (r) {
+          var a = String(r.address || '').trim().toUpperCase();
+          if (a && newAddrs.indexOf(a) === -1) newAddrs.push(a);
+        });
+        if (newAddrs.length === 1) {
+          lokasi = newAddrs[0];
+          if (urlLocU && urlLocU !== lokasi) movedFromLoc = urlLocU;
+          chosenRows = activeAll.filter(function (r) {
+            return String(r.address || '').trim().toUpperCase() === lokasi && matchesPart(r.itemCd);
+          });
+        } else {
+          lokasi = newAddrs.join(', ') || '-';
+          chosenRows = qrActiveAnywhere;
+        }
+      }
+
+      /* Ambil referensi Part Name dari liveData */
+      Object.keys(targetPartKeyMap).forEach(function (nk) {
+        var ref = liveData.find(function (r) {
+          return r && r.engItemNm && normPartKey(r.itemCd) === nk;
+        });
+        if (ref && ref.engItemNm && partNamesSet.indexOf(ref.engItemNm.trim()) === -1) {
+          partNamesSet.push(ref.engItemNm.trim());
+        }
+      });
+
+      if (chosenRows.length > 0) {
+        var grouped = {};
+        var activeLblSeen = {};
+        chosenRows.forEach(function (r) {
+          var lbl = String(r.arrivalNo || '-').trim();
+          var lblU = lbl.toUpperCase();
+          var pDisp = displayPartNo(r.itemCd);
+          var key = lblU + '||' + pDisp;
+          activeLblSeen[lblU] = true;
+          if (r.engItemNm && partNamesSet.indexOf(r.engItemNm.trim()) === -1) {
+            partNamesSet.push(r.engItemNm.trim());
+          }
+          if (!grouped[key]) {
+            grouped[key] = {
+              labelCode: lbl,
+              partNo: pDisp,
+              inDt: String(r.inDt || '').trim() || inferDateFromLabel(lbl),
+              qty: Number(r.actualRemain) || 0,
+              isFromQr: !!qrLabelSet[lblU]
+            };
+          } else {
+            grouped[key].qty += (Number(r.actualRemain) || 0);
+          }
+        });
+
+        activeLabelRows = Object.keys(grouped).map(function (k) { return grouped[k]; });
+        activeLabelRows.sort(function (a, b) {
+          var ta = parseFifoTime(a.inDt, a.labelCode);
+          var tb = parseFifoTime(b.inDt, b.labelCode);
+          if (ta !== tb) return ta - tb;
+          return a.labelCode.localeCompare(b.labelCode, undefined, { numeric: true });
+        });
+
+        /* Cek apakah ada Label Code yang tercetak di kertas tapi sudah habis / pindah rak */
+        qrLabels.forEach(function (qLbl) {
+          var qU = qLbl.toUpperCase();
+          if (activeLblSeen[qU]) return;
+          var movedMatches = qrActiveAnywhere.filter(function (r) {
+            return String(r.arrivalNo || '').trim().toUpperCase() === qU;
+          });
+          if (movedMatches.length > 0) {
+            var mAddr = String(movedMatches[0].address || '-').trim();
+            var mQty = movedMatches.reduce(function (s, r) { return s + (Number(r.actualRemain) || 0); }, 0);
+            inactiveLabelRows.push({ labelCode: qLbl, type: 'moved', otherLoc: mAddr, qty: mQty });
+          } else {
+            inactiveLabelRows.push({ labelCode: qLbl, type: 'consumed', qty: 0 });
+          }
+        });
+
+        bannerClass = 'live';
+        bannerText = '🟢 REAL-TIME PACKING BOX · Sync: ' + (syncTime || 'Terbaru');
+      } else {
+        /* Tidak ada stok aktif sama sekali */
+        var histMatches = liveData.filter(function (r) {
+          var arrU = String(r.arrivalNo || '').trim().toUpperCase();
+          return r && !!qrLabelSet[arrU];
+        });
+
+        if (histMatches.length > 0 || isLabelOlderThanToday(qrLabels)) {
+          isConsumed = true;
+          lokasi = 'HABIS / SUDAH CONSUME' + (urlLoc ? ' (' + urlLoc + ')' : '');
+          qrLabels.forEach(function (qLbl) {
+            inactiveLabelRows.push({ labelCode: qLbl, type: 'consumed', qty: 0 });
+          });
+          bannerClass = 'empty';
+          bannerText = '🔴 STOK PACKING BOX INI SUDAH HABIS / TERCONSUME';
+        } else {
+          lokasi = urlLoc || 'MENUNGGU SYNC PC';
+          bannerClass = 'wait';
+          bannerText = '🟡 Box baru belum masuk Sync — Klik tombol Sync di PC WMS';
+        }
+      }
+    } else if (syncState === 'error') {
+      bannerClass = 'wait';
+      bannerText = '⚠️ Gagal terhubung ke Cloud — Cek sinyal internet HP';
+    }
+
+    var displayPartsList = Object.keys(targetPartKeyMap).map(function (k) { return targetPartKeyMap[k]; });
+    if (!displayPartsList.length) {
+      activeLabelRows.forEach(function (r) {
+        if (r.partNo && displayPartsList.indexOf(r.partNo) === -1) displayPartsList.push(r.partNo);
+      });
+    }
+    var prominentPartText = displayPartsList.length > 0 ? displayPartsList.join(' | ') : '-';
+    var isMultiPart = displayPartsList.length > 1;
+
+    /* Tarik Model BOM Reverse untuk Part NO tersebut */
+    var liveBom = window.__RCT_VIEWER_BOM__ || {};
+    var allBomModels = [];
+    displayPartsList.forEach(function (pNo) {
+      var raw = String(pNo || '').trim();
+      var noId = raw.replace(/^ID(?=\d)/i, '');
+      var list = liveBom[raw] || liveBom[raw.toUpperCase()] || liveBom[raw.toLowerCase()] || liveBom[noId] || liveBom['ID' + noId] || [];
+      if (list && list.length > 0) {
+        list.forEach(function (b) {
+          var m = b.parentNm ? extractModel(b.parentNm) : (b.parentCd ? stripParens(b.parentCd) : '');
+          if ((!m || m === '-') && b.parentNm) m = stripParens(b.parentNm);
+          if (m && m !== '-' && allBomModels.indexOf(m) === -1) allBomModels.push(m);
+        });
+      }
+    });
+    if (!allBomModels.length && partNamesSet.length > 0) {
+      partNamesSet.forEach(function (pn) {
+        var fb = extractModel(pn);
+        if (fb && fb !== '-' && allBomModels.indexOf(fb) === -1) allBomModels.push(fb);
+      });
+    }
+    var headerModel = allBomModels.length > 0 ? allBomModels.join(' | ') : '-';
+    var headerPartName = partNamesSet.length > 0 ? partNamesSet.join(' | ') : '-';
+
+    var totalActiveQty = activeLabelRows.reduce(function (s, r) { return s + (Number(r.qty) || 0); }, 0);
+    var fallbackTotalQty = urlParts.reduce(function (s, p) { return s + (Number(p.qty) || 0); }, 0);
+
+    /* Render Baris Tabel Label Code */
+    var colSpanAll = isMultiPart ? 5 : 4;
+    var rowsHtml = '';
+
+    if (activeLabelRows.length > 0) {
+      activeLabelRows.forEach(function (row, idx) {
+        var isFifoFirst = (idx === 0 && activeLabelRows.length > 1);
+        var fifoBadge = isFifoFirst ? '<span class="pbv-fifo-tag">⚡ AMBIL DULU</span>' : '';
+        var newBadge = (!row.isFromQr && qrLabels.length > 0) ? '<span class="pbv-new-tag">+BARU</span>' : '';
+        rowsHtml +=
+          '<tr class="' + (isFifoFirst ? 'pbv-fifo-row' : '') + '">' +
+            '<td class="vc-td-center">' + (idx + 1) + '</td>' +
+            '<td class="vc-td-part">' + escapeHtml(row.labelCode) + newBadge + '</td>' +
+            (isMultiPart ? '<td class="vc-td-center">' + escapeHtml(row.partNo) + '</td>' : '') +
+            '<td class="vc-td-center">' + escapeHtml(row.inDt || '-') + fifoBadge + '</td>' +
+            '<td class="vc-td-qty">' + Number(row.qty || 0).toLocaleString('en-US') + '</td>' +
+          '</tr>';
+      });
+    } else if (syncState === 'loading' || bannerClass === 'wait') {
+      qrLabels.forEach(function (qLbl, idx) {
+        var qTxt = (syncState === 'loading') ? '...' : (qrLabels.length === 1 && fallbackTotalQty > 0 ? fallbackTotalQty.toLocaleString('en-US') : '-');
+        rowsHtml +=
+          '<tr>' +
+            '<td class="vc-td-center">' + (idx + 1) + '</td>' +
+            '<td class="vc-td-part">' + escapeHtml(qLbl) + '</td>' +
+            (isMultiPart ? '<td class="vc-td-center">' + escapeHtml(prominentPartText) + '</td>' : '') +
+            '<td class="vc-td-center">' + escapeHtml(inferDateFromLabel(qLbl)) + '</td>' +
+            '<td class="vc-td-qty">' + qTxt + '</td>' +
+          '</tr>';
+      });
+    }
+
+    inactiveLabelRows.forEach(function (ir) {
+      var badgeHtml = ir.type === 'moved'
+        ? '<span class="pbv-move-tag">PINDAH → ' + escapeHtml(ir.otherLoc) + '</span>'
+        : '<span class="pbv-gone-tag">HABIS / CONSUME</span>';
+      var qtyTxt = ir.type === 'moved' ? ('(' + Number(ir.qty || 0).toLocaleString('en-US') + ')') : '0';
+      rowsHtml +=
+        '<tr class="pbv-gone-row">' +
+          '<td class="vc-td-center">—</td>' +
+          '<td class="vc-td-part pbv-strike">' + escapeHtml(ir.labelCode) + '</td>' +
+          (isMultiPart ? '<td class="vc-td-center">—</td>' : '') +
+          '<td class="vc-td-center">' + badgeHtml + '</td>' +
+          '<td class="vc-td-qty">' + qtyTxt + '</td>' +
+        '</tr>';
+    });
+
+    if (!rowsHtml) {
+      rowsHtml = '<tr><td colspan="' + colSpanAll + '" class="vc-td-center" style="padding:18px;color:#64748b;">Tidak ada rincian label tersedia</td></tr>';
+    }
+
+    var tfootHtml = '';
+    if (activeLabelRows.length > 0) {
+      tfootHtml =
+        '<tfoot class="pbv-tfoot"><tr>' +
+          '<td colspan="' + (colSpanAll - 1) + '" style="text-align:right;padding-right:10px;">TOTAL AKTIF (' + activeLabelRows.length + ' BOX)</td>' +
+          '<td class="vc-td-qty">' + totalActiveQty.toLocaleString('en-US') + '</td>' +
+        '</tr></tfoot>';
+    } else if (bannerClass === 'wait' && fallbackTotalQty > 0) {
+      tfootHtml =
+        '<tfoot class="pbv-tfoot"><tr>' +
+          '<td colspan="' + (colSpanAll - 1) + '" style="text-align:right;padding-right:10px;">ESTIMASI QTY QR (' + qrLabels.length + ' BOX)</td>' +
+          '<td class="vc-td-qty">' + fallbackTotalQty.toLocaleString('en-US') + '</td>' +
+        '</tr></tfoot>';
+    }
+
+    var locExtraHtml = '';
+    if (activeLabelRows.length > 0) {
+      locExtraHtml += '<span class="pbv-loc-sum">' + activeLabelRows.length + ' BOX · ' + totalActiveQty.toLocaleString('en-US') + ' PCS</span>';
+    }
+    if (movedFromLoc) {
+      locExtraHtml += '<span class="pbv-moved-note">Pindah dari ' + escapeHtml(movedFromLoc) + '</span>';
+    }
+
+    var partFontCss = prominentPartText.length > 18 ? 'font-size:clamp(18px,4.8vw,24px);' : '';
+
+    var existing = document.getElementById('rct-qr-label-overlay');
+    if (existing) existing.remove();
+
+    var overlay = document.createElement('div');
+    overlay.id = 'rct-qr-label-overlay';
+    overlay.innerHTML =
+      '<div class="vc-sync-banner ' + bannerClass + '">' +
+        '<span>' + escapeHtml(bannerText) + '</span>' +
+      '</div>' +
+      '<div class="valeo-card">' +
+        '<div class="vc-top">' +
+          '<div class="vc-brand">' +
+            PHC_VALEO_SVG +
+            '<div class="vc-brand-divider"></div>' +
+            '<div class="vc-company">PT. VALEO PYEONGHWA</div>' +
+          '</div>' +
+          '<div class="vc-code-box">' +
+            '<div class="vc-code-pill pbv-pill">📦 PACKING BOX · PART NO</div>' +
+            '<div class="vc-code-val" style="' + partFontCss + '">' + escapeHtml(prominentPartText) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="vc-info">' +
+          '<div>BOX LOCATION</div><div>:</div>' +
+          '<div class="pbv-loc-wrap"><span class="vc-info-loc' + (isConsumed ? ' is-empty' : '') + '">' + escapeHtml(lokasi) + '</span>' + locExtraHtml + '</div>' +
+          '<div>PART NAME</div><div>:</div><div class="pbv-partname">' + escapeHtml(headerPartName) + '</div>' +
+          '<div>MODEL</div><div>:</div><div class="vc-info-model">' + escapeHtml(headerModel) + '</div>' +
+        '</div>' +
+        '<div class="vc-table-wrap">' +
+          '<table class="vc-table">' +
+            '<thead>' +
+              '<tr>' +
+                '<th style="width:10%">NO</th>' +
+                '<th style="width:' + (isMultiPart ? '28%' : '36%') + '">LABEL CODE</th>' +
+                (isMultiPart ? '<th style="width:20%">PART NO</th>' : '') +
+                '<th style="width:' + (isMultiPart ? '24%' : '34%') + '">IN DATE / FIFO</th>' +
+                '<th style="width:18%">QTY</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+            tfootHtml +
+          '</table>' +
+        '</div>' +
+        '<div class="vc-footer">' +
+          '<div class="vc-footer-bar">' +
+            '<div class="vc-bar-navy-left"></div>' +
+            '<div class="vc-bar-green"></div>' +
+            '<div class="vc-bar-green"></div>' +
+            '<div class="vc-bar-navy-line"></div>' +
+          '</div>' +
+          '<div class="vc-tagline">DRIVING A BETTER TOMORROW</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="vc-actions">' +
+        '<button type="button" class="vc-btn refresh" id="vc-refresh-btn">🔄 Refresh Lokasi</button>' +
+        '<button type="button" class="vc-btn print" onclick="window.print()">🖨️ Print A4</button>' +
+        '<button type="button" class="vc-btn portal" id="vc-portal-btn">🔐 Menu WMS</button>' +
+      '</div>';
+
+    document.body.appendChild(overlay);
+
+    document.getElementById('vc-refresh-btn').onclick = function () {
+      if (typeof window.__reloadLiveGistData === 'function') window.__reloadLiveGistData();
+    };
+
+    /* Klik Menu WMS langsung cari Part NO tersebut di seluruh gudang (tetap wajib Login ID Karyawan) */
+    var searchTarget = (displayPartsList[0] && displayPartsList[0] !== '-') ? displayPartsList[0] : primaryLabel;
+    document.getElementById('vc-portal-btn').onclick = function () {
+      window.location.hash = 'SEARCH:' + encodeURIComponent(searchTarget);
+    };
+
+    return true;
+  }
+
+  /* Hook aman: hanya ambil alih jika URL mengandung mode=packbox */
+  var origRefreshCard = window.__refreshValeoLabelCard;
+  window.__refreshValeoLabelCard = function () {
+    if (getPackBoxParams()) {
+      renderPackBoxCard();
+    } else if (typeof origRefreshCard === 'function') {
+      origRefreshCard();
+    }
+  };
+
+  function checkAndRenderPackBox() {
+    if (getPackBoxParams()) renderPackBoxCard();
+  }
+
+  checkAndRenderPackBox();
+  window.addEventListener('DOMContentLoaded', checkAndRenderPackBox);
+  window.addEventListener('load', checkAndRenderPackBox);
+  window.addEventListener('hashchange', checkAndRenderPackBox);
+})();
+</script>
 </body>
 </html>
