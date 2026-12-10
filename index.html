@@ -1751,5 +1751,1748 @@
   window.addEventListener('hashchange', checkAndRenderPackBox);
 })();
 </script>
+
+<!-- ═════════════════════════════════════════════════════════════════════
+     ADD-ON SCAN VERIFY & STO LIVE CAMERA (iOS SAFARI & ANDROID READY)
+     100% Terisolasi — Hanya tampil setelah Login ID Karyawan
+     ═════════════════════════════════════════════════════════════════════ -->
+<style>
+  .rv-sto-launch-btn {
+    width: 100%;
+    padding: 13px 14px;
+    border: none;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 13px;
+    color: #ffffff;
+    background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
+    box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .rv-sto-launch-btn:active { transform: scale(0.98); }
+  #rv-hdr-sto-btn {
+    background: #7c3aed;
+    border: 1px solid #c4b5fd;
+    color: #ffffff;
+    padding: 3px 9px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  #rv-sto-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    background: #f1f5f9;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #rv-sto-modal.open { display: flex; }
+  @media (min-width: 640px) {
+    #rv-sto-modal {
+      max-width: 640px;
+      margin: 0 auto;
+      box-shadow: 0 0 40px rgba(0,0,0,0.5);
+    }
+  }
+  .rvs-header {
+    background: linear-gradient(135deg, #5b21b6 0%, #3b0764 100%);
+    color: #fff;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .rvs-title { font-size: 15px; font-weight: 900; letter-spacing: 0.3px; }
+  .rvs-sub { font-size: 10px; opacity: 0.85; margin-top: 2px; }
+  .rvs-hdr-Group { display: flex; align-items: center; gap: 6px; }
+  .rvs-icon-btn {
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .rvs-icon-btn.voice-on { background: #10b981; border-color: #6ee7b7; }
+  .rvs-icon-btn.close { background: #dc2626; border-color: #fca5a5; }
+
+  .rvs-body {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 12px 36px;
+  }
+  .rvs-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .rvs-tab {
+    background: #fff;
+    border: 2px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    font-weight: 800;
+    font-size: 12.5px;
+    color: #334155;
+  }
+  .rvs-tab.active {
+    background: #7c3aed;
+    border-color: #7c3aed;
+    color: #fff;
+  }
+  .rvs-tab small {
+    display: block;
+    font-size: 9.5px;
+    font-weight: 600;
+    opacity: 0.85;
+    margin-top: 2px;
+  }
+
+  /* Kamera Panel */
+  .rvs-cam-box {
+    background: #0f172a;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 10px;
+    border: 2px solid #0891b2;
+    display: none;
+  }
+  .rvs-cam-box.open { display: block; }
+  .rvs-cam-box.hit-ok { border-color: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,0.35); }
+  .rvs-cam-box.hit-warn { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,0.35); }
+  .rvs-cam-box.hit-err { border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,0.35); }
+  .rvs-cam-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    background: #020617;
+    color: #38bdf8;
+    font-size: 11px;
+    font-weight: 800;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .rvs-cam-ctrls { display: flex; gap: 5px; }
+  .rvs-cbtn {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 6px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .rvs-cbtn.on { background: #fbbf24; color: #0f172a; border-color: #fbbf24; }
+  .rvs-cbtn.stop { background: #dc2626; border-color: #ef4444; }
+  .rvs-cam-stage {
+    position: relative;
+    width: 100%;
+    height: 205px;
+    background: #000;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .rvs-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .rvs-reticle {
+    position: absolute;
+    width: 68%;
+    max-width: 220px;
+    height: 130px;
+    border: 2.5px solid rgba(56,189,248,0.9);
+    border-radius: 12px;
+    box-shadow: 0 0 0 999px rgba(2,6,23,0.38);
+    pointer-events: none;
+  }
+  .rvs-laser {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    top: 50%;
+    height: 2px;
+    background: #ef4444;
+    box-shadow: 0 0 8px #ef4444;
+    animation: rvsLaser 1.7s ease-in-out infinite;
+  }
+  @keyframes rvsLaser {
+    0%, 100% { transform: translateY(-42px); opacity: 0.55; }
+    50% { transform: translateY(42px); opacity: 1; }
+  }
+  .rvs-cam-pill {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    right: 10px;
+    background: rgba(15,23,42,0.88);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 6px 10px;
+    border-radius: 999px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+  .rvs-cam-pill.ok { background: rgba(5,150,105,0.95); }
+  .rvs-cam-pill.warn { background: rgba(217,119,6,0.95); }
+  .rvs-cam-pill.err { background: rgba(220,38,38,0.95); }
+
+  /* Card & Input */
+  .rvs-card {
+    background: #fff;
+    border-radius: 11px;
+    padding: 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 4px rgba(15,23,42,0.07);
+    border: 1px solid #e2e8f0;
+  }
+  .rvs-sec-lbl {
+    font-size: 10.5px;
+    font-weight: 900;
+    color: #0a2540;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .rvs-scan-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .rvs-scan-row input {
+    flex: 1 1 170px;
+    padding: 11px 12px;
+    border: 2px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 15px;
+    font-family: Consolas, monospace;
+    font-weight: 800;
+    text-transform: uppercase;
+    outline: none;
+    color: #0f172a;
+  }
+  .rvs-scan-row input:focus { border-color: #7c3aed; }
+  .rvs-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 13px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    cursor: pointer;
+    background: #7c3aed;
+    white-space: nowrap;
+  }
+  .rvs-btn.cam { background: #0891b2; }
+  .rvs-btn.cam.active { background: #ea580c; }
+  .rvs-btn.danger { background: #dc2626; }
+  .rvs-btn.success { background: #059669; }
+  .rvs-btn.navy { background: #0a2540; }
+
+  /* Zone & Rack Selector */
+  .rvs-zgrid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .rvs-zbtn {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 7px 2px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .rvs-zbtn.active { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+  .rvs-zbtn b { display: block; font-size: 15px; font-weight: 900; }
+  .rvs-zbtn span { font-size: 9px; opacity: 0.8; font-weight: 700; }
+
+  .rvs-banner {
+    background: linear-gradient(135deg, #0a2540 0%, #1e3a8a 100%);
+    color: #fff;
+    padding: 14px;
+    border-radius: 11px;
+    margin-bottom: 10px;
+  }
+  .rvs-b-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .rvs-b-name { font-size: 28px; font-weight: 900; line-height: 1.05; }
+  .rvs-b-meta { font-size: 11px; opacity: 0.9; margin-top: 3px; }
+  .rvs-pbar {
+    height: 10px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .rvs-pfill {
+    height: 100%;
+    background: linear-gradient(90deg, #34d399, #10b981);
+    transition: width 0.25s ease;
+  }
+
+  .rvs-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .rvs-kpi {
+    background: #fff;
+    border-radius: 9px;
+    padding: 9px 4px;
+    text-align: center;
+    border-bottom: 3px solid #cbd5e1;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .rvs-kpi b { display: block; font-size: 19px; font-weight: 900; }
+  .rvs-kpi span { font-size: 8.5px; font-weight: 800; text-transform: uppercase; color: #64748b; }
+  .rvs-kpi.ok { border-color: #10b981; } .rvs-kpi.ok b { color: #059669; }
+  .rvs-kpi.miss { border-color: #ef4444; } .rvs-kpi.miss b { color: #dc2626; }
+  .rvs-kpi.wrong { border-color: #f59e0b; } .rvs-kpi.wrong b { color: #d97706; }
+  .rvs-kpi.unk { border-color: #8b5cf6; } .rvs-kpi.unk b { color: #7c3aed; }
+
+  .rvs-rack-row {
+    padding: 9px 10px;
+    border-radius: 8px;
+    margin-bottom: 5px;
+    border-left: 4px solid #94a3b8;
+    background: #f8fafc;
+    cursor: pointer;
+  }
+  .rvs-rack-row.done { border-color: #10b981; background: #f0fdf4; }
+  .rvs-rack-row.part { border-color: #f59e0b; background: #fffbeb; }
+  .rvs-rack-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    font-weight: 800;
+  }
+  .rvs-rack-cases {
+    display: none;
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed #cbd5e1;
+    font-size: 11px;
+  }
+  .rvs-rack-row.exp .rvs-rack-cases { display: block; }
+  .rvs-case-line {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 2px;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    gap: 6px;
+  }
+  .rvs-case-line.scn { color: #166534; font-weight: 800; }
+
+  .rvs-toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 200000;
+    padding: 10px 18px;
+    border-radius: 999px;
+    color: #fff;
+    font-weight: 900;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    white-space: nowrap;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+  @media print {
+    #rv-sto-modal { display: none !important; }
+  }
+</style>
+
+<div id="rv-sto-modal">
+  <div class="rvs-header">
+    <div>
+      <div class="rvs-title">🎯 SCAN VERIFY &amp; STO</div>
+      <div class="rvs-sub" id="rvs-sync-sub">Live Kamera iPhone / Android</div>
+    </div>
+    <div class="rvs-hdr-Group">
+      <button type="button" class="rvs-icon-btn" id="rvs-btn-sync" title="Tarik data Sync terbaru">🔄</button>
+      <button type="button" class="rvs-icon-btn voice-on" id="rvs-btn-voice">🔊</button>
+      <button type="button" class="rvs-icon-btn close" id="rvs-btn-close">✕</button>
+    </div>
+  </div>
+
+  <div class="rvs-body">
+    <div class="rvs-tabs">
+      <div class="rvs-tab active" id="rvs-tab-sto">📋 STO MODE<small>Verify Zone / Sub / Rak</small></div>
+      <div class="rvs-tab" id="rvs-tab-cari">🔍 CARI BARANG<small>Scan Case → Lokasi WMS</small></div>
+    </div>
+
+    <!-- PANEL KAMERA LIVE -->
+    <div class="rvs-cam-box" id="rvs-cam-box">
+      <div class="rvs-cam-bar">
+        <span>📷 LIVE SCANNER</span>
+        <div class="rvs-cam-ctrls">
+          <button type="button" class="rvs-cbtn" id="rvs-cam-torch" style="display:none">🔦</button>
+          <button type="button" class="rvs-cbtn" id="rvs-cam-zoom" style="display:none">1x</button>
+          <button type="button" class="rvs-cbtn" id="rvs-cam-flip">🔄</button>
+          <button type="button" class="rvs-cbtn stop" id="rvs-cam-stop">⏹️ Tutup</button>
+        </div>
+      </div>
+      <div class="rvs-cam-stage">
+        <video class="rvs-video" id="rvs-video" playsinline webkit-playsinline muted autoplay></video>
+        <div class="rvs-reticle"><div class="rvs-laser"></div></div>
+        <div class="rvs-cam-pill" id="rvs-cam-pill">⏳ Membuka kamera belakang...</div>
+      </div>
+    </div>
+
+    <!-- INPUT SCAN / TOMBOL KAMERA -->
+    <div class="rvs-card">
+      <div class="rvs-scan-row">
+        <button type="button" class="rvs-btn cam" id="rvs-btn-cam-toggle">📷 Buka Kamera</button>
+        <input type="text" id="rvs-scan-input" placeholder="Ketik / Scan Label..." autocomplete="off" enterkeyhint="done">
+        <button type="button" class="rvs-btn navy" id="rvs-btn-go">OK</button>
+      </div>
+    </div>
+
+    <!-- AREA KONTEN DINAMIS (STO / CARI) -->
+    <div id="rvs-view-sto"></div>
+    <div id="rvs-view-cari" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_STO_KEY = 'RCT_VIEWER_STO_V1';
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var audioCtx = null;
+
+  var st = {
+    open: false,
+    mode: 'sto',
+    voiceOn: true,
+    selectedVoice: null,
+    pickerOpen: true,
+    cariList: [],
+    stoScope: '',
+    stoTarget: '',
+    stoExpected: [],
+    stoScanned: {},
+    stoStartAt: 0,
+    expandedRacks: {},
+    camOpen: false,
+    facing: 'environment',
+    stream: null,
+    track: null,
+    torch: false,
+    zooms: [1],
+    zoomIdx: 0,
+    detector: null,
+    zxingReader: null,
+    libsLoading: false,
+    scanTimer: null,
+    busy: false,
+    frameTick: 0,
+    cooldown: {}
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function isUserAuthenticated() {
+    return !!localStorage.getItem('rct_user_id') && !document.body.classList.contains('qr-card-mode');
+  }
+
+  function getLiveData() {
+    return Array.isArray(window.__RCT_VIEWER_DATA__) ? window.__RCT_VIEWER_DATA__ : [];
+  }
+
+  function isFeederAddr(addr) {
+    var u = String(addr || '').toUpperCase().trim();
+    return !u || u === 'I200' || u.indexOf('FEEDER') !== -1 || u.indexOf('TROLLEY') !== -1 || u.indexOf('PROD') !== -1;
+  }
+
+  function isActiveWhRow(r) {
+    if (!r || !r.isActive) return false;
+    if ((Number(r.actualRemain) || 0) <= 0) return false;
+    if (isFeederAddr(r.address)) return false;
+    var arr = String(r.arrivalNo || '').trim();
+    return !!(arr && arr !== '-' && arr !== 'null' && arr !== 'undefined');
+  }
+
+  /* ═══ AUDIO & VOICE (UNLOCKED FOR iOS SAFARI) ═══ */
+  function unlockAudioAndVoice() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !audioCtx) audioCtx = new AC();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis && st.voiceOn) {
+        var u = new SpeechSynthesisUtterance('');
+        u.volume = 0;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  }
+
+  function beep(times, freq, dur) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      for (var i = 0; i < times; i++) {
+        (function (idx) {
+          setTimeout(function () {
+            try {
+              var osc = audioCtx.createOscillator();
+              var g = audioCtx.createGain();
+              osc.connect(g);
+              g.connect(audioCtx.destination);
+              osc.frequency.value = freq || 850;
+              g.gain.setValueAtTime(0.22, audioCtx.currentTime);
+              g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + (dur || 0.14));
+              osc.start();
+              osc.stop(audioCtx.currentTime + (dur || 0.14));
+            } catch (e) {}
+          }, idx * ((dur || 0.14) * 1000 + 55));
+        })(i);
+      }
+    } catch (e) {}
+  }
+
+  function pickIndoVoice() {
+    if (!window.speechSynthesis) return;
+    var vs = window.speechSynthesis.getVoices() || [];
+    st.selectedVoice =
+      vs.find(function (v) { return /damayanti|gadis/i.test(v.name); }) ||
+      vs.find(function (v) { return /^id/i.test(v.lang); }) ||
+      vs.find(function (v) { return /^ms/i.test(v.lang); }) ||
+      null;
+  }
+  if (window.speechSynthesis) {
+    pickIndoVoice();
+    window.speechSynthesis.onvoiceschanged = pickIndoVoice;
+  }
+
+  var vQueue = [];
+  var vBusy = false;
+
+  function drainVoice() {
+    if (!st.voiceOn || !window.speechSynthesis || !vQueue.length) {
+      vBusy = false;
+      return;
+    }
+    vBusy = true;
+    var txt = vQueue.shift();
+    try {
+      if (!st.selectedVoice) pickIndoVoice();
+      var u = new SpeechSynthesisUtterance(txt);
+      u.lang = 'id-ID';
+      u.rate = isIOS ? 1.24 : 1.68;
+      u.pitch = 1.05;
+      u.volume = 1.0;
+      if (st.selectedVoice) u.voice = st.selectedVoice;
+      u.onend = function () { setTimeout(drainVoice, 20); };
+      u.onerror = function () { setTimeout(drainVoice, 20); };
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      vBusy = false;
+    }
+  }
+
+  function speakList(arr) {
+    if (!st.voiceOn || !window.speechSynthesis) return;
+    vQueue = [];
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    vBusy = false;
+    (arr || []).forEach(function (t) { if (t) vQueue.push(t); });
+    setTimeout(drainVoice, 25);
+  }
+
+  function numWords(n) {
+    n = Math.abs(Math.floor(Number(n) || 0));
+    var s = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan'];
+    var b = ['sepuluh', 'sebelas', 'dua belas', 'tiga belas', 'empat belas', 'lima belas', 'enam belas', 'tujuh belas', 'delapan belas', 'sembilan belas'];
+    if (n === 0) return 'nol';
+    if (n < 10) return s[n];
+    if (n < 20) return b[n - 10];
+    if (n < 100) return s[Math.floor(n / 10)] + ' puluh' + (n % 10 ? ' ' + s[n % 10] : '');
+    if (n < 200) return 'seratus' + (n - 100 ? ' ' + numWords(n - 100) : '');
+    if (n < 1000) return s[Math.floor(n / 100)] + ' ratus' + (n % 100 ? ' ' + numWords(n % 100) : '');
+    if (n < 2000) return 'seribu' + (n - 1000 ? ' ' + numWords(n - 1000) : '');
+    if (n < 1000000) return numWords(Math.floor(n / 1000)) + ' ribu' + (n % 1000 ? ' ' + numWords(n % 1000) : '');
+    return String(n);
+  }
+
+  function spellRack(r) {
+    var m = String(r || '').trim().toUpperCase().match(/^([A-Z]+)(\d+)(?:-(\d+))?$/);
+    if (!m) return String(r || '');
+    return m[1].split('').join(' ') + ' ' + numWords(+m[2]) + (m[3] ? ' ' + numWords(+m[3]) : '');
+  }
+
+  function spellPart(p) {
+    var c = String(p || '').trim().toUpperCase().replace(/^ID(?=\d)/i, '').replace(/[^A-Z0-9]/g, '');
+    var mp = { '0':'nol','1':'satu','2':'dua','3':'tiga','4':'empat','5':'lima','6':'enam','7':'tujuh','8':'delapan','9':'sembilan' };
+    return c.split('').map(function (ch) { return mp[ch] || ch; }).join(' ');
+  }
+
+  function showToast(msg, bg) {
+    var old = document.getElementById('rvs-float-toast');
+    if (old) old.remove();
+    var d = document.createElement('div');
+    d.id = 'rvs-float-toast';
+    d.className = 'rvs-toast';
+    d.style.background = bg || '#059669';
+    d.textContent = msg;
+    document.body.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.remove(); }, 2100);
+  }
+
+  function flashCam(cls, pillText) {
+    var box = document.getElementById('rvs-cam-box');
+    var pill = document.getElementById('rvs-cam-pill');
+    if (box) {
+      box.classList.remove('hit-ok', 'hit-warn', 'hit-err');
+      if (cls) box.classList.add('hit-' + cls);
+      setTimeout(function () { box.classList.remove('hit-ok', 'hit-warn', 'hit-err'); }, 700);
+    }
+    if (pill && pillText) {
+      pill.textContent = pillText;
+      pill.className = 'rvs-cam-pill ' + (cls || '');
+      setTimeout(function () {
+        if (st.camOpen && pill) {
+          pill.className = 'rvs-cam-pill';
+          pill.textContent = '🎯 Arahkan kamera ke QR / Barcode berikutnya...';
+        }
+      }, 1500);
+    }
+  }
+
+  /* ═══ PARSER QR (STANDAR, MANGOTREE, PACKING BOX, & QR RAK) ═══ */
+  function parseScannedPayload(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return null;
+    var dec = s;
+    try { dec = decodeURIComponent(s); } catch (e) { dec = s.replace(/%2C/gi, ','); }
+
+    var rMatch = dec.match(/#rct-rack=([A-Z]\d+-\d+)/i);
+    if (rMatch) return { kind: 'target', scope: 'rack', target: rMatch[1].toUpperCase() };
+    var sMatch = dec.match(/#rct-sub=([A-Z]\d+)/i);
+    if (sMatch) return { kind: 'target', scope: 'sub', target: sMatch[1].toUpperCase() };
+    var zMatch = dec.match(/#rct-zone=([A-Z])\b/i);
+    if (zMatch) return { kind: 'target', scope: 'zone', target: zMatch[1].toUpperCase() };
+
+    var isPb = /mode=packbox/i.test(dec);
+    var labels = [];
+    var seen = {};
+    function addCode(v) {
+      var m = String(v || '').trim().match(/^C?(\d{6}-\d+)$/i);
+      if (!m) return;
+      var c = m[1].toUpperCase();
+      if (!seen[c]) { seen[c] = 1; labels.push(c); }
+    }
+
+    var mLbl = dec.match(/[#?&]label=C?(\d{6}-\d+)/i);
+    if (mLbl) addCode(mLbl[1]);
+    var mV = dec.match(/[?&]v=C?(\d{6}-\d+)/i);
+    if (mV) addCode(mV[1]);
+
+    var mList = dec.match(/[?&]labels=([^&#\s]+)/i);
+    if (mList && mList[1]) {
+      var ls = mList[1];
+      try { ls = decodeURIComponent(ls); } catch (e) {}
+      ls.split(/[,|;]+/).forEach(addCode);
+    }
+
+    if (!labels.length) {
+      var clean = dec.replace(/[?&]p=[^&#]*/gi, '');
+      (clean.match(/C?\d{6}-\d+/gi) || []).forEach(addCode);
+    }
+
+    if (labels.length > 0) {
+      return { kind: 'labels', isPackBox: isPb || labels.length > 1, labels: labels };
+    }
+    return null;
+  }
+
+  /* ═══ DATA GROUPING BY UNIQUE LABEL CODE ═══ */
+  function groupRowsByLabel(rows) {
+    var map = {};
+    var order = [];
+    (rows || []).forEach(function (r) {
+      var key = String(r.arrivalNo || '').trim().toUpperCase();
+      if (!key) return;
+      if (!map[key]) {
+        map[key] = {
+          label: key,
+          address: String(r.address || '-').trim().toUpperCase(),
+          zone: String(r.zone || '').trim().toUpperCase(),
+          inDt: r.inDt || '-',
+          invNo: r.invNo || '',
+          totalRemain: 0,
+          items: []
+        };
+        order.push(map[key]);
+      }
+      var q = Number(r.actualRemain) || 0;
+      map[key].totalRemain += q;
+      map[key].items.push({
+        itemCd: String(r.itemCd || '-').trim(),
+        engItemNm: String(r.engItemNm || '-').trim(),
+        remain: q,
+        unt: r.unt || 'PCS'
+      });
+    });
+    return order;
+  }
+
+  function findGlobalCase(labelUpper) {
+    var active = getLiveData().filter(function (r) {
+      return isActiveWhRow(r) && String(r.arrivalNo || '').trim().toUpperCase() === labelUpper;
+    });
+    if (!active.length) return null;
+    return groupRowsByLabel(active)[0] || null;
+  }
+
+  /* ═══ PERSISTENCE STO SESSION ═══ */
+  function saveStoSession() {
+    try {
+      if (!st.stoTarget) {
+        localStorage.removeItem(STORAGE_STO_KEY);
+        return;
+      }
+      localStorage.setItem(STORAGE_STO_KEY, JSON.stringify({
+        scope: st.stoScope,
+        target: st.stoTarget,
+        scanned: st.stoScanned,
+        startAt: st.stoStartAt
+      }));
+    } catch (e) {}
+  }
+
+  function restoreStoSession() {
+    try {
+      var raw = localStorage.getItem(STORAGE_STO_KEY);
+      if (!raw) return;
+      var saved = JSON.parse(raw);
+      if (saved && saved.scope && saved.target) {
+        loadStoTarget(saved.scope, saved.target, saved.scanned || {}, saved.startAt || Date.now());
+      }
+    } catch (e) {}
+  }
+
+  function loadStoTarget(scope, target, restoredScanned, restoredStart) {
+    target = String(target || '').trim().toUpperCase();
+    var rows = getLiveData().filter(function (r) {
+      if (!isActiveWhRow(r)) return false;
+      var addr = String(r.address || '').trim().toUpperCase();
+      var zn = String(r.zone || '').trim().toUpperCase();
+      if (scope === 'zone') return zn === target;
+      if (scope === 'sub') return addr.indexOf(target + '-') === 0;
+      return addr === target;
+    });
+
+    var grouped = groupRowsByLabel(rows);
+    if (!grouped.length) {
+      alert('Target ' + target + ' kosong / tidak ada case aktif.');
+      return false;
+    }
+
+    grouped.sort(function (a, b) {
+      var c = a.address.localeCompare(b.address, undefined, { numeric: true });
+      return c !== 0 ? c : a.label.localeCompare(b.label, undefined, { numeric: true });
+    });
+
+    st.stoScope = scope;
+    st.stoTarget = target;
+    st.stoExpected = grouped;
+    st.stoScanned = restoredScanned || {};
+    st.stoStartAt = restoredStart || Date.now();
+    st.pickerOpen = false;
+    st.expandedRacks = {};
+    saveStoSession();
+
+    if (!restoredScanned) {
+      speakList([(scope === 'zone' ? 'Zona ' : 'Rak ') + spellRack(target) + ' siap, ' + numWords(grouped.length) + ' label']);
+    }
+    renderStoView();
+    return true;
+  }
+
+  /* ═══ HANDLE SCAN (STO & CARI BARANG + PACKING BOX VOICE) ═══ */
+  function handleRawScan(rawInput) {
+    var parsed = parseScannedPayload(rawInput);
+    if (!parsed) {
+      beep(3, 380, 0.14);
+      flashCam('err', '❌ Barcode tidak dikenali');
+      showToast('❌ Barcode tidak dikenali', '#dc2626');
+      speakList(['Barcode tidak dikenali']);
+      return;
+    }
+
+    if (parsed.kind === 'target' && st.mode === 'sto') {
+      var hasScans = Object.keys(st.stoScanned).length > 0;
+      if (!st.stoTarget || !hasScans || confirm('Pindah target STO ke ' + parsed.target + '?')) {
+        loadStoTarget(parsed.scope, parsed.target);
+        beep(1, 920, 0.15);
+        flashCam('ok', '📍 Target STO: ' + parsed.target);
+      }
+      return;
+    }
+
+    if (parsed.kind !== 'labels') return;
+
+    if (st.mode === 'cari') {
+      processCariLabels(parsed.labels, parsed.isPackBox);
+    } else {
+      processStoLabels(parsed.labels, parsed.isPackBox);
+    }
+  }
+
+  function buildVoiceForCases(casesArr, isPackBox, prefixWord) {
+    if (!casesArr.length) return [];
+    var speeches = [];
+    var racks = [];
+    var parts = [];
+    casesArr.forEach(function (c) {
+      if (c.address && racks.indexOf(c.address) === -1) racks.push(c.address);
+      (c.items || []).forEach(function (it) {
+        if (it.itemCd && parts.indexOf(it.itemCd) === -1) parts.push(it.itemCd);
+      });
+    });
+
+    if (isPackBox || casesArr.length > 1) {
+      var rHead = (prefixWord ? prefixWord + ' ' : '') + (racks.length === 1 ? spellRack(racks[0]) : '');
+      if (casesArr.length > 1) {
+        speeches.push((rHead ? rHead + ', ' : '') + numWords(casesArr.length) + ' label');
+      } else if (rHead) {
+        speeches.push(rHead);
+      }
+      if (racks.length === 1 && parts.length === 1) {
+        speeches.push(spellPart(parts[0]));
+        casesArr.forEach(function (c) { speeches.push(numWords(c.totalRemain)); });
+      } else {
+        casesArr.forEach(function (c) {
+          var rt = racks.length > 1 ? (spellRack(c.address) + ', ') : '';
+          (c.items || []).forEach(function (it) {
+            speeches.push(rt + spellPart(it.itemCd) + ', ' + numWords(it.remain));
+          });
+        });
+      }
+      return speeches;
+    }
+
+    var c0 = casesArr[0];
+    var r0 = (prefixWord ? prefixWord + ' ' : '') + spellRack(c0.address);
+    if (c0.items.length <= 1) {
+      speeches.push(r0 + ', ' + numWords(c0.totalRemain));
+    } else {
+      speeches.push(r0 + ', ' + numWords(c0.items.length) + ' item');
+      c0.items.forEach(function (it) {
+        speeches.push(spellPart(it.itemCd) + ', ' + numWords(it.remain));
+      });
+    }
+    return speeches;
+  }
+
+  function processCariLabels(labels, isPackBox) {
+    var unscanned = labels.filter(function (l) {
+      return !st.cariList.some(function (x) { return x.label === l; });
+    });
+
+    if (!unscanned.length) {
+      beep(2, 1200, 0.1);
+      flashCam('warn', '🔁 Duplikat: ' + labels[0]);
+      showToast('🔁 DUPLIKAT: ' + labels.join(', '), '#d97706');
+      speakList(['Duplikat']);
+      return;
+    }
+
+    var foundCases = [];
+    var notFoundCnt = 0;
+
+    unscanned.forEach(function (lbl) {
+      var c = findGlobalCase(lbl);
+      if (c) {
+        foundCases.push(c);
+        st.cariList.unshift({ label: lbl, status: 'found', caseObj: c, time: new Date().toLocaleTimeString('id-ID') });
+      } else {
+        notFoundCnt++;
+        st.cariList.unshift({ label: lbl, status: 'notfound', caseObj: null, time: new Date().toLocaleTimeString('id-ID') });
+      }
+    });
+
+    var voiceLines = buildVoiceForCases(foundCases, isPackBox, '');
+    if (notFoundCnt > 0) voiceLines.push(notFoundCnt === 1 ? 'Tidak terdaftar' : (numWords(notFoundCnt) + ' label tidak terdaftar'));
+
+    if (foundCases.length > 0) {
+      beep(1, 880, 0.15);
+      var msg = '✅ ' + foundCases[0].address + ' · ' + (foundCases.length > 1 ? (foundCases.length + ' Label') : (foundCases[0].totalRemain.toLocaleString() + ' pcs'));
+      flashCam('ok', msg);
+      showToast(msg, '#059669');
+    } else {
+      beep(3, 400, 0.15);
+      flashCam('err', '❌ Tidak ada di WMS: ' + unscanned[0]);
+      showToast('❌ Tidak ada di WMS: ' + unscanned[0], '#dc2626');
+    }
+
+    speakList(voiceLines);
+    renderCariView();
+  }
+
+  function processStoLabels(labels, isPackBox) {
+    if (!st.stoTarget) {
+      showToast('⚠️ Pilih Zone atau Rak STO dulu!', '#d97706');
+      speakList(['Pilih target rak dulu']);
+      return;
+    }
+
+    var unscanned = labels.filter(function (l) { return !st.stoScanned[l]; });
+    if (!unscanned.length) {
+      beep(2, 1200, 0.1);
+      flashCam('warn', '🔁 Sudah discan: ' + labels[0]);
+      showToast('🔁 DUPLIKAT: ' + labels.join(', '), '#d97706');
+      speakList(['Duplikat']);
+      return;
+    }
+
+    var expMap = {};
+    st.stoExpected.forEach(function (c) { expMap[c.label] = c; });
+
+    var okCases = [];
+    var wrongCases = [];
+    var unkLabels = [];
+
+    unscanned.forEach(function (lbl) {
+      var nowStr = new Date().toLocaleTimeString('id-ID');
+      if (expMap[lbl]) {
+        st.stoScanned[lbl] = { status: 'verified', time: nowStr, address: expMap[lbl].address };
+        okCases.push(expMap[lbl]);
+      } else {
+        var other = findGlobalCase(lbl);
+        if (other) {
+          st.stoScanned[lbl] = {
+            status: 'wrong',
+            time: nowStr,
+            expectedRack: other.address,
+            itemCd: other.items[0] ? other.items[0].itemCd : '-',
+            qty: other.totalRemain
+          };
+          wrongCases.push(other);
+        } else {
+          st.stoScanned[lbl] = { status: 'notwms', time: nowStr };
+          unkLabels.push(lbl);
+        }
+      }
+    });
+
+    saveStoSession();
+
+    var speeches = [];
+    buildVoiceForCases(okCases, isPackBox, '').forEach(function (s) { speeches.push(s); });
+    buildVoiceForCases(wrongCases, isPackBox, 'Rak salah, seharusnya').forEach(function (s) { speeches.push(s); });
+    if (unkLabels.length > 0) {
+      speeches.push(unkLabels.length === 1 ? 'Barang tidak terdaftar' : (numWords(unkLabels.length) + ' label tidak terdaftar'));
+    }
+
+    if (wrongCases.length > 0) {
+      beep(2, 580, 0.2);
+      var wm = '⚠️ SALAH RAK! Seharusnya di ' + wrongCases[0].address;
+      flashCam('warn', wm);
+      showToast(wm, '#d97706');
+    } else if (unkLabels.length > 0 && !okCases.length) {
+      beep(3, 380, 0.16);
+      flashCam('err', '❓ Tidak ada di WMS: ' + unkLabels[0]);
+      showToast('❓ Tidak ada di WMS: ' + unkLabels[0], '#dc2626');
+    } else {
+      beep(1, 880, 0.14);
+      var om = isPackBox && okCases.length > 1
+        ? ('📦 Packing Box: ' + okCases.length + ' Label Verified!')
+        : ('✅ Verified: ' + okCases[0].label + ' (' + okCases[0].address + ')');
+      flashCam('ok', om);
+      showToast(om, '#059669');
+    }
+
+    var totalVerified = Object.keys(st.stoScanned).filter(function (k) {
+      return st.stoScanned[k].status === 'verified';
+    }).length;
+
+    if (totalVerified === st.stoExpected.length && st.stoExpected.length > 0) {
+      speeches.push('Selesai, semua sudah lengkap');
+      setTimeout(function () {
+        beep(3, 1180, 0.16);
+        showToast('🎉 SELESAI 100%! Semua ' + totalVerified + ' case terverifikasi!', '#059669');
+      }, 400);
+    }
+
+    speakList(speeches);
+    renderStoView();
+  }
+
+  /* ═══ LIVE CAMERA ENGINE (HTTPS iOS SAFARI & ANDROID) ═══ */
+  var canvas = document.createElement('canvas');
+  var ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+  function loadExtScript(u1, u2, cb) {
+    var s = document.createElement('script');
+    s.src = u1;
+    s.onload = cb;
+    s.onerror = function () {
+      var s2 = document.createElement('script');
+      s2.src = u2;
+      s2.onload = cb;
+      s2.onerror = cb;
+      document.head.appendChild(s2);
+    };
+    document.head.appendChild(s);
+  }
+
+  function ensureDecodersLoaded() {
+    if (!st.detector && 'BarcodeDetector' in window) {
+      try {
+        st.detector = new window.BarcodeDetector({
+          formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'itf']
+        });
+      } catch (e) { st.detector = null; }
+    }
+    if (st.libsLoading) return;
+    st.libsLoading = true;
+
+    if (!window.jsQR) {
+      loadExtScript(
+        'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js',
+        function () {}
+      );
+    }
+    if (!st.detector && !window.ZXing) {
+      loadExtScript(
+        'https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js',
+        'https://unpkg.com/@zxing/library@0.20.0/umd/index.min.js',
+        function () {
+          try {
+            if (window.ZXing && window.ZXing.MultiFormatOneDReader) {
+              st.zxingReader = new window.ZXing.MultiFormatOneDReader();
+            }
+          } catch (e) {}
+        }
+      );
+    }
+  }
+
+  function stopCamera() {
+    st.camOpen = false;
+    if (st.scanTimer) { clearInterval(st.scanTimer); st.scanTimer = null; }
+    if (st.stream) {
+      st.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      st.stream = null;
+      st.track = null;
+    }
+    st.torch = false;
+    st.busy = false;
+    var box = document.getElementById('rvs-cam-box');
+    if (box) box.classList.remove('open');
+    var btn = document.getElementById('rvs-btn-cam-toggle');
+    if (btn) {
+      btn.classList.remove('active');
+      btn.textContent = '📷 Buka Kamera';
+    }
+  }
+
+  async function startCamera() {
+    unlockAudioAndVoice();
+    ensureDecodersLoaded();
+    stopCamera();
+    st.camOpen = true;
+
+    var box = document.getElementById('rvs-cam-box');
+    var video = document.getElementById('rvs-video');
+    var pill = document.getElementById('rvs-cam-pill');
+    var btnToggle = document.getElementById('rvs-btn-cam-toggle');
+    var btnTorch = document.getElementById('rvs-cam-torch');
+    var btnZoom = document.getElementById('rvs-cam-zoom');
+
+    if (box) box.classList.add('open');
+    if (btnToggle) {
+      btnToggle.classList.add('active');
+      btnToggle.textContent = '⏹️ Tutup Kamera';
+    }
+    if (pill) {
+      pill.className = 'rvs-cam-pill';
+      pill.textContent = '⏳ Membuka kamera belakang...';
+    }
+
+    try {
+      var stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: st.facing }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+      } catch (e1) {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+      }
+
+      if (!st.camOpen) {
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        return;
+      }
+
+      st.stream = stream;
+      st.track = stream.getVideoTracks()[0] || null;
+      video.srcObject = stream;
+      await video.play();
+
+      if (st.track && typeof st.track.getCapabilities === 'function') {
+        var caps = st.track.getCapabilities() || {};
+        btnTorch.style.display = caps.torch ? 'inline-block' : 'none';
+        btnTorch.classList.remove('on');
+        if (caps.zoom && caps.zoom.max > 1) {
+          var zs = [1];
+          if (caps.zoom.max >= 1.8) zs.push(Math.min(2, Number(caps.zoom.max.toFixed(1))));
+          if (caps.zoom.max >= 2.8) zs.push(Math.min(3, Number(caps.zoom.max.toFixed(1))));
+          st.zooms = zs;
+          st.zoomIdx = 0;
+          btnZoom.textContent = '1x';
+          btnZoom.classList.remove('on');
+          btnZoom.style.display = zs.length > 1 ? 'inline-block' : 'none';
+        } else {
+          btnZoom.style.display = 'none';
+        }
+      }
+
+      if (pill) pill.textContent = '🎯 Arahkan ke QR / Barcode Case...';
+
+      st.scanTimer = setInterval(async function () {
+        if (!st.camOpen || st.busy || !video || video.readyState < 2) return;
+        var vw = video.videoWidth;
+        var vh = video.videoHeight;
+        if (!vw || !vh) return;
+
+        st.busy = true;
+        st.frameTick++;
+        var hit = '';
+
+        try {
+          if (st.detector) {
+            var res = await st.detector.detect(video);
+            if (res && res.length > 0 && res[0].rawValue) hit = res[0].rawValue;
+          }
+
+          if (!hit && (window.jsQR || st.zxingReader)) {
+            var sc = vw > 640 ? (640 / vw) : 1;
+            var cw = Math.floor(vw * sc);
+            var ch = Math.floor(vh * sc);
+            canvas.width = cw;
+            canvas.height = ch;
+            ctx.drawImage(video, 0, 0, cw, ch);
+
+            if (window.jsQR) {
+              var img = ctx.getImageData(0, 0, cw, ch);
+              var qr = window.jsQR(img.data, cw, ch, { inversionAttempts: 'dontInvert' });
+              if (qr && qr.data) hit = qr.data;
+            }
+
+            if (!hit && st.zxingReader && window.ZXing && (st.frameTick % 3 === 0)) {
+              var by = Math.floor(ch * 0.3);
+              var bh = Math.max(40, Math.floor(ch * 0.4));
+              var bImg = ctx.getImageData(0, by, cw, bh);
+              var rgba = bImg.data;
+              var gray = new Uint8ClampedArray(cw * bh);
+              for (var i = 0, j = 0; i < gray.length; i++, j += 4) {
+                gray[i] = (rgba[j] + rgba[j + 1] + rgba[j + 1] + rgba[j + 2]) >> 2;
+              }
+              var lum = new window.ZXing.RGBLuminanceSource(gray, cw, bh);
+              var bmp = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(lum));
+              var r1d = st.zxingReader.decode(bmp);
+              if (r1d && r1d.getText()) hit = r1d.getText();
+            }
+          }
+        } catch (err) {}
+
+        if (hit) {
+          var cleanHit = String(hit).trim();
+          var now = Date.now();
+          if (!st.cooldown[cleanHit] || (now - st.cooldown[cleanHit] > 3000)) {
+            st.cooldown[cleanHit] = now;
+            handleRawScan(cleanHit);
+          }
+        }
+        st.busy = false;
+      }, 135);
+
+    } catch (err) {
+      if (pill) {
+        pill.className = 'rvs-cam-pill err';
+        pill.textContent = '❌ Izin kamera ditolak — Izinkan Kamera di pengaturan Safari';
+      }
+    }
+  }
+
+  /* ═══ RENDER STO VIEW & CARI BARANG VIEW ═══ */
+  function renderStoView() {
+    var box = document.getElementById('rvs-view-sto');
+    if (!box) return;
+
+    var live = getLiveData().filter(isActiveWhRow);
+    var zMap = {};
+    var rSet = {};
+    live.forEach(function (r) {
+      var z = String(r.zone || '').toUpperCase();
+      var a = String(r.address || '').toUpperCase();
+      if (z) {
+        if (!zMap[z]) zMap[z] = {};
+        zMap[z][String(r.arrivalNo || '').toUpperCase()] = 1;
+      }
+      if (a) rSet[a] = 1;
+    });
+    var zones = Object.keys(zMap).sort();
+    var allRacks = Object.keys(rSet).sort(function (a, b) {
+      return a.localeCompare(b, undefined, { numeric: true });
+    });
+
+    var html = '';
+    if (st.pickerOpen || !st.stoTarget) {
+      html +=
+        '<div class="rvs-card">' +
+          '<div class="rvs-sec-lbl">🎯 PILIH ZONE ATAU RAK STO</div>' +
+          '<div class="rvs-zgrid">' +
+            zones.map(function (z) {
+              var cnt = Object.keys(zMap[z]).length;
+              var act = (st.stoScope === 'zone' && st.stoTarget === z) ? ' active' : '';
+              return '<div class="rvs-zbtn' + act + '" data-z="' + esc(z) + '"><b>' + esc(z) + '</b><span>' + cnt + 'c</span></div>';
+            }).join('') +
+          '</div>' +
+          '<div class="rvs-scan-row">' +
+            '<select id="rvs-rack-sel" style="flex:1;padding:10px;border:1.5px solid #cbd5e1;border-radius:8px;font-weight:800;font-size:13px">' +
+              '<option value="">— Pilih Rak —</option>' +
+              allRacks.map(function (a) {
+                return '<option value="' + esc(a) + '"' + (st.stoTarget === a ? ' selected' : '') + '>' + esc(a) + '</option>';
+              }).join('') +
+            '</select>' +
+            '<input type="text" id="rvs-rack-txt" placeholder="B1-1 / B1" style="flex:0 0 105px;padding:10px;font-size:13px">' +
+            '<button type="button" class="rvs-btn" id="rvs-load-target">LOAD</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    if (st.stoTarget && st.stoExpected.length > 0) {
+      var verified = 0, wrongList = [], unkList = [];
+      Object.keys(st.stoScanned).forEach(function (k) {
+        var s = st.stoScanned[k];
+        if (s.status === 'verified') verified++;
+        else if (s.status === 'wrong') wrongList.push({ label: k, info: s });
+        else if (s.status === 'notwms') unkList.push(k);
+      });
+      var total = st.stoExpected.length;
+      var missing = Math.max(0, total - verified);
+      var pct = total > 0 ? Math.round((verified / total) * 100) : 0;
+      var totalPcs = st.stoExpected.reduce(function (s, c) { return s + c.totalRemain; }, 0);
+
+      var byRack = {};
+      st.stoExpected.forEach(function (c) {
+        if (!byRack[c.address]) byRack[c.address] = [];
+        byRack[c.address].push(c);
+      });
+      var rackKeys = Object.keys(byRack).sort(function (a, b) {
+        return a.localeCompare(b, undefined, { numeric: true });
+      });
+
+      var scopeLbl = st.stoScope === 'zone' ? 'ZONE' : (st.stoScope === 'sub' ? 'SUB-ZONE' : 'RAK');
+
+      html +=
+        '<div class="rvs-banner">' +
+          '<div class="rvs-b-top">' +
+            '<div><div style="font-size:10px;font-weight:800;opacity:0.8">📍 ' + scopeLbl + '</div><div class="rvs-b-name">' + esc(st.stoTarget) + '</div></div>' +
+            '<div style="text-align:right">' +
+              '<button type="button" class="rvs-icon-btn" id="rvs-change-target">🎯 Ganti Target</button>' +
+              '<div style="font-size:13px;font-weight:900;margin-top:6px">' + verified + ' / ' + total + ' (' + pct + '%)</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="rvs-b-meta">' + total + ' case · ' + rackKeys.length + ' rak · ' + totalPcs.toLocaleString() + ' pcs</div>' +
+          '<div class="rvs-pbar"><div class="rvs-pfill" style="width:' + pct + '%"></div></div>' +
+        '</div>' +
+
+        '<div class="rvs-kpis">' +
+          '<div class="rvs-kpi ok"><b>' + verified + '</b><span>✅ Verified</span></div>' +
+          '<div class="rvs-kpi miss"><b>' + missing + '</b><span>❌ Missing</span></div>' +
+          '<div class="rvs-kpi wrong"><b>' + wrongList.length + '</b><span>⚠️ Salah Rak</span></div>' +
+          '<div class="rvs-kpi unk"><b>' + unkList.length + '</b><span>❓ Not WMS</span></div>' +
+        '</div>';
+
+      if (wrongList.length > 0) {
+        html += '<div class="rvs-card" style="border-left:4px solid #f59e0b;background:#fffbeb">' +
+          '<div class="rvs-sec-lbl" style="color:#92400e">⚠️ SALAH RAK (' + wrongList.length + ')</div>' +
+          wrongList.map(function (w) {
+            return '<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:4px 0;border-bottom:1px solid #fde68a">' +
+              '<span><b>' + esc(w.label) + '</b> · ' + esc(w.info.itemCd) + '</span>' +
+              '<span style="background:#0a2540;color:#fff;padding:1px 7px;border-radius:4px;font-weight:800">Rak: ' + esc(w.info.expectedRack) + '</span>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+      }
+
+      if (unkList.length > 0) {
+        html += '<div class="rvs-card" style="border-left:4px solid #8b5cf6;background:#f5f3ff">' +
+          '<div class="rvs-sec-lbl" style="color:#5b21b6">❓ TIDAK ADA DI WMS (' + unkList.length + ')</div>' +
+          '<div style="font-family:Consolas,monospace;font-size:11.5px;font-weight:800">' + esc(unkList.join(', ')) + '</div>' +
+        '</div>';
+      }
+
+      html += '<div class="rvs-card"><div class="rvs-sec-lbl">📋 DETAIL PER RAK (TAP UNTUK BUKA)</div>' +
+        rackKeys.map(function (rk) {
+          var list = byRack[rk];
+          var vCnt = list.filter(function (c) {
+            return st.stoScanned[c.label] && st.stoScanned[c.label].status === 'verified';
+          }).length;
+          var cls = vCnt === list.length ? 'done' : (vCnt > 0 ? 'part' : '');
+          var exp = st.expandedRacks[rk] ? ' exp' : '';
+          var ic = vCnt === list.length ? '✅' : (vCnt > 0 ? '⚠️' : '⏳');
+          return '<div class="rvs-rack-row ' + cls + exp + '" data-rk="' + esc(rk) + '">' +
+            '<div class="rvs-rack-hdr">' +
+              '<span style="font-family:Consolas,monospace">' + ic + ' ' + esc(rk) + '</span>' +
+              '<span>' + vCnt + ' / ' + list.length + '</span>' +
+            '</div>' +
+            '<div class="rvs-rack-cases">' +
+              list.map(function (c) {
+                var sc = st.stoScanned[c.label] && st.stoScanned[c.label].status === 'verified';
+                var pts = c.items.map(function (i) { return i.itemCd; }).join(', ');
+                return '<div class="rvs-case-line' + (sc ? ' scn' : '') + '">' +
+                  '<span>' + (sc ? '✅ ' : '☐ ') + '<b>' + esc(c.label) + '</b> · ' + esc(pts) + '</span>' +
+                  '<span>' + c.totalRemain.toLocaleString() + '</span>' +
+                '</div>';
+              }).join('') +
+            '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+
+      html +=
+        '<div class="rvs-scan-row">' +
+          '<button type="button" class="rvs-btn success" id="rvs-sto-excel" style="flex:1">📥 Excel</button>' +
+          '<button type="button" class="rvs-btn navy" id="rvs-sto-pdf" style="flex:1">📄 Print PDF</button>' +
+          '<button type="button" class="rvs-btn danger" id="rvs-sto-reset">🔄 Reset</button>' +
+        '</div>';
+    }
+
+    box.innerHTML = html;
+
+    box.querySelectorAll('.rvs-zbtn').forEach(function (b) {
+      b.onclick = function () { loadStoTarget('zone', b.getAttribute('data-z')); };
+    });
+
+    var loadBtn = document.getElementById('rvs-load-target');
+    if (loadBtn) {
+      loadBtn.onclick = function () {
+        var txt = (document.getElementById('rvs-rack-txt').value || '').trim().toUpperCase();
+        var sel = (document.getElementById('rvs-rack-sel').value || '').trim().toUpperCase();
+        var val = txt || sel;
+        if (!val) return alert('Pilih atau ketik Rak / Sub-Zone dulu.');
+        if (/^[A-Z]\d+-\d+$/.test(val)) loadStoTarget('rack', val);
+        else if (/^[A-Z]\d+$/.test(val)) loadStoTarget('sub', val);
+        else if (/^[A-Z]$/.test(val)) loadStoTarget('zone', val);
+        else alert('Format salah. Contoh: B1-1, B1, atau B');
+      };
+    }
+
+    var chgBtn = document.getElementById('rvs-change-target');
+    if (chgBtn) {
+      chgBtn.onclick = function () {
+        st.pickerOpen = !st.pickerOpen;
+        renderStoView();
+      };
+    }
+
+    box.querySelectorAll('.rvs-rack-row').forEach(function (row) {
+      row.onclick = function () {
+        var rk = row.getAttribute('data-rk');
+        st.expandedRacks[rk] = !st.expandedRacks[rk];
+        row.classList.toggle('exp', !!st.expandedRacks[rk]);
+      };
+    });
+
+    var rstBtn = document.getElementById('rvs-sto-reset');
+    if (rstBtn) {
+      rstBtn.onclick = function () {
+        if (confirm('Reset hasil scan STO ' + st.stoTarget + '?')) {
+          st.stoScanned = {};
+          st.stoStartAt = Date.now();
+          saveStoSession();
+          renderStoView();
+        }
+      };
+    }
+
+    var exBtn = document.getElementById('rvs-sto-excel');
+    if (exBtn) exBtn.onclick = exportStoCsv;
+
+    var pdfBtn = document.getElementById('rvs-sto-pdf');
+    if (pdfBtn) pdfBtn.onclick = printStoPdf;
+  }
+
+  function renderCariView() {
+    var box = document.getElementById('rvs-view-cari');
+    if (!box) return;
+
+    var latestHtml = '';
+    if (st.cariList.length > 0) {
+      var top = st.cariList[0];
+      if (top.status === 'found') {
+        var c = top.caseObj;
+        latestHtml =
+          '<div class="rvs-banner" style="background:linear-gradient(135deg,#059669,#047857)">' +
+            '<div style="font-size:10.5px;font-weight:800;opacity:0.9">✅ LOKASI WMS · ' + esc(top.label) + '</div>' +
+            '<div style="font-size:38px;font-weight:900;line-height:1.1;margin:4px 0">' + esc(c.address) + '</div>' +
+            c.items.map(function (it) {
+              return '<div style="font-size:12px;font-weight:800;margin-top:3px">' +
+                esc(it.itemCd) + ' · ' + it.remain.toLocaleString() + ' ' + esc(it.unt) +
+                '<div style="font-size:10.5px;opacity:0.88;font-weight:600">' + esc(it.engItemNm) + '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>';
+      } else {
+        latestHtml =
+          '<div class="rvs-banner" style="background:linear-gradient(135deg,#dc2626,#991b1b)">' +
+            '<div style="font-size:11px;font-weight:800">❌ TIDAK DITEMUKAN DI WMS</div>' +
+            '<div style="font-size:24px;font-weight:900;margin-top:4px">' + esc(top.label) + '</div>' +
+          '</div>';
+      }
+    }
+
+    var histHtml = st.cariList.length === 0
+      ? '<div style="text-align:center;color:#94a3b8;padding:24px;font-size:12px">Belum ada scan. Buka kamera atau ketik label di atas.</div>'
+      : st.cariList.map(function (s) {
+          if (s.status === 'found') {
+            var pts = s.caseObj.items.map(function (i) { return i.itemCd; }).join(', ');
+            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid #f1f5f9;font-size:12px">' +
+              '<div><b style="font-family:Consolas,monospace">' + esc(s.label) + '</b> <span style="color:#64748b;font-size:10.5px">(' + esc(pts) + ')</span></div>' +
+              '<div><span style="background:#0a2540;color:#fff;padding:2px 7px;border-radius:4px;font-weight:800;font-family:Consolas,monospace;margin-right:6px">' + esc(s.caseObj.address) + '</span><b>' + s.caseObj.totalRemain.toLocaleString() + '</b></div>' +
+            '</div>';
+          }
+          return '<div style="display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid #fee2e2;font-size:12px;color:#dc2626">' +
+            '<b>' + esc(s.label) + '</b><span>❌ Not in WMS</span>' +
+          '</div>';
+        }).join('');
+
+    box.innerHTML =
+      latestHtml +
+      '<div class="rvs-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
+          '<div class="rvs-sec-lbl" style="margin:0">📜 HISTORY (' + st.cariList.length + ')</div>' +
+          (st.cariList.length ? '<button type="button" class="rvs-btn danger" id="rvs-cari-rst" style="padding:5px 10px;font-size:10.5px">🗑️ Reset</button>' : '') +
+        '</div>' +
+        histHtml +
+      '</div>';
+
+    var cRst = document.getElementById('rvs-cari-rst');
+    if (cRst) {
+      cRst.onclick = function () {
+        if (confirm('Hapus history Cari Barang?')) {
+          st.cariList = [];
+          renderCariView();
+        }
+      };
+    }
+  }
+
+  /* ═══ EXPORT CSV & PRINT PDF (NATIVE iOS AIRPRINT / FILES) ═══ */
+  function exportStoCsv() {
+    if (!st.stoTarget) return;
+    var lines = ['No,Rack,Label Code,Part No,Part Name,Qty,Status,Scan Time'];
+    var no = 1;
+    st.stoExpected.forEach(function (c) {
+      var sc = st.stoScanned[c.label];
+      var status = (sc && sc.status === 'verified') ? 'VERIFIED' : 'MISSING';
+      var tm = sc ? sc.time : '-';
+      c.items.forEach(function (it) {
+        lines.push([
+          no++,
+          c.address,
+          '"' + c.label + '"',
+          '"' + it.itemCd + '"',
+          '"' + String(it.engItemNm || '').replace(/"/g, '""') + '"',
+          it.remain,
+          status,
+          tm
+        ].join(','));
+      });
+    });
+
+    Object.keys(st.stoScanned).forEach(function (k) {
+      var s = st.stoScanned[k];
+      if (s.status === 'wrong') {
+        lines.push([no++, 'EXPECTED:' + s.expectedRack, '"' + k + '"', '"' + (s.itemCd || '') + '"', 'WRONG RACK', s.qty || 0, 'WRONG_RACK', s.time].join(','));
+      } else if (s.status === 'notwms') {
+        lines.push([no++, '-', '"' + k + '"', '-', 'NOT IN WMS', 0, 'NOT_IN_WMS', s.time].join(','));
+      }
+    });
+
+    var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'STO_' + st.stoTarget + '_' + Date.now() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+
+  function printStoPdf() {
+    if (!st.stoTarget) return;
+    var printArea = document.getElementById('print-area');
+    if (!printArea) return;
+    var prevHtml = printArea.innerHTML;
+
+    var verified = 0;
+    st.stoExpected.forEach(function (c) {
+      if (st.stoScanned[c.label] && st.stoScanned[c.label].status === 'verified') verified++;
+    });
+    var missing = st.stoExpected.length - verified;
+    var user = localStorage.getItem('rct_user_id') || '-';
+    var now = new Date().toLocaleString('id-ID');
+
+    var rows = '';
+    st.stoExpected.forEach(function (c, i) {
+      var sc = st.stoScanned[c.label];
+      var ok = sc && sc.status === 'verified';
+      var pts = c.items.map(function (x) { return x.itemCd; }).join(', ');
+      var nms = c.items.map(function (x) { return x.engItemNm; }).join(' | ');
+      rows += '<tr>' +
+        '<td class="center">' + (i + 1) + '</td>' +
+        '<td class="center"><b>' + esc(c.address) + '</b></td>' +
+        '<td class="center"><b>' + esc(c.label) + '</b></td>' +
+        '<td>' + esc(pts) + '</td>' +
+        '<td>' + esc(nms) + '</td>' +
+        '<td class="qty">' + c.totalRemain.toLocaleString() + '</td>' +
+        '<td class="center" style="font-weight:bold;color:' + (ok ? '#166534' : '#dc2626') + '">' + (ok ? ('VERIFIED (' + sc.time + ')') : 'MISSING') + '</td>' +
+      '</tr>';
+    });
+
+    printArea.innerHTML =
+      '<div class="print-header">' +
+        '<h2>LAPORAN STO WAREHOUSE — ' + esc(st.stoTarget) + '</h2>' +
+        '<p>PIC: <b>' + esc(user) + '</b> &nbsp;|&nbsp; Verified: <b>' + verified + '/' + st.stoExpected.length + '</b> (Missing: ' + missing + ') &nbsp;|&nbsp; Waktu: ' + esc(now) + '</p>' +
+      '</div>' +
+      '<table class="print-table">' +
+        '<thead><tr><th>No</th><th>Rack</th><th>Label Code</th><th>Part No</th><th>Part Name</th><th>Qty</th><th>Status</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody>' +
+      '</table>';
+
+    window.print();
+    setTimeout(function () { printArea.innerHTML = prevHtml; }, 2000);
+  }
+
+  /* ═══ MODAL CONTROLS & CONTEXT BUTTON INJECTION ═══ */
+  function updateSyncSub() {
+    var el = document.getElementById('rvs-sync-sub');
+    var sy = window.__RCT_VIEWER_SYNC__;
+    if (el) el.textContent = sy && sy.syncedAtLocal ? ('Sync WMS: ' + sy.syncedAtLocal) : 'Live Kamera iPhone / Android';
+  }
+
+  function openStoModal(optScope, optTarget) {
+    if (!isUserAuthenticated()) return;
+    unlockAudioAndVoice();
+    st.open = true;
+    document.getElementById('rv-sto-modal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    updateSyncSub();
+
+    if (optScope && optTarget) {
+      setTab('sto');
+      if (st.stoTarget !== optTarget) {
+        loadStoTarget(optScope, optTarget);
+      } else {
+        renderStoView();
+      }
+    } else {
+      if (!st.stoTarget) restoreStoSession();
+      renderStoView();
+      renderCariView();
+    }
+  }
+
+  function closeStoModal() {
+    stopCamera();
+    st.open = false;
+    document.getElementById('rv-sto-modal').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function setTab(m) {
+    st.mode = m;
+    document.getElementById('rvs-tab-sto').classList.toggle('active', m === 'sto');
+    document.getElementById('rvs-tab-cari').classList.toggle('active', m === 'cari');
+    document.getElementById('rvs-view-sto').style.display = m === 'sto' ? 'block' : 'none';
+    document.getElementById('rvs-view-cari').style.display = m === 'cari' ? 'block' : 'none';
+    if (m === 'sto') renderStoView();
+    else renderCariView();
+  }
+
+  document.getElementById('rvs-btn-close').onclick = closeStoModal;
+  document.getElementById('rvs-tab-sto').onclick = function () { setTab('sto'); };
+  document.getElementById('rvs-tab-cari').onclick = function () { setTab('cari'); };
+
+  document.getElementById('rvs-btn-voice').onclick = function (e) {
+    st.voiceOn = !st.voiceOn;
+    e.currentTarget.classList.toggle('voice-on', st.voiceOn);
+    e.currentTarget.textContent = st.voiceOn ? '🔊' : '🔇';
+    if (st.voiceOn) {
+      unlockAudioAndVoice();
+      speakList(['Suara aktif']);
+    } else if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
+  document.getElementById('rvs-btn-sync').onclick = async function (e) {
+    var btn = e.currentTarget;
+    if (typeof window.__reloadLiveGistData !== 'function') return;
+    btn.textContent = '⏳';
+    await window.__reloadLiveGistData();
+    btn.textContent = '🔄';
+    updateSyncSub();
+    if (st.stoTarget) loadStoTarget(st.stoScope, st.stoTarget, st.stoScanned, st.stoStartAt);
+    showToast('✅ Data Gist diperbarui!', '#0284c7');
+  };
+
+  document.getElementById('rvs-btn-cam-toggle').onclick = function () {
+    if (st.camOpen) stopCamera();
+    else startCamera();
+  };
+  document.getElementById('rvs-cam-stop').onclick = stopCamera;
+  document.getElementById('rvs-cam-flip').onclick = function () {
+    st.facing = st.facing === 'environment' ? 'user' : 'environment';
+    startCamera();
+  };
+  document.getElementById('rvs-cam-torch').onclick = async function (e) {
+    if (!st.track) return;
+    try {
+      st.torch = !st.torch;
+      await st.track.applyConstraints({ advanced: [{ torch: st.torch }] });
+      e.currentTarget.classList.toggle('on', st.torch);
+    } catch (err) { st.torch = false; }
+  };
+  document.getElementById('rvs-cam-zoom').onclick = async function (e) {
+    if (!st.track || st.zooms.length <= 1) return;
+    st.zoomIdx = (st.zoomIdx + 1) % st.zooms.length;
+    var z = st.zooms[st.zoomIdx];
+    try {
+      await st.track.applyConstraints({ advanced: [{ zoom: z }] });
+      e.currentTarget.textContent = z + 'x';
+      e.currentTarget.classList.toggle('on', z > 1);
+    } catch (err) {}
+  };
+
+  function submitManualInput() {
+    var inp = document.getElementById('rvs-scan-input');
+    var v = (inp.value || '').trim();
+    if (!v) return;
+    if (v.indexOf('\n') !== -1) {
+      v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean).forEach(handleRawScan);
+    } else {
+      handleRawScan(v);
+    }
+    inp.value = '';
+  }
+
+  document.getElementById('rvs-btn-go').onclick = submitManualInput;
+  document.getElementById('rvs-scan-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitManualInput();
+    }
+  });
+
+  function injectEntryButtons() {
+    var authed = isUserAuthenticated();
+    var syncBar = document.getElementById('sync-info');
+    var existingHdrBtn = document.getElementById('rv-hdr-sto-btn');
+
+    if (!authed) {
+      if (existingHdrBtn) existingHdrBtn.remove();
+      if (st.open) closeStoModal();
+      return;
+    }
+
+    if (syncBar && !existingHdrBtn && getLiveData().length > 0) {
+      var hb = document.createElement('button');
+      hb.type = 'button';
+      hb.id = 'rv-hdr-sto-btn';
+      hb.innerHTML = '📷 Scan / STO';
+      hb.onclick = function () { openStoModal(); };
+      syncBar.appendChild(hb);
+    }
+
+    var content = document.getElementById('content');
+    if (!content || content.querySelector('.rv-sto-launch-btn')) return;
+    var cardList = content.querySelector('.rack-list, .case-list');
+    if (!cardList) return;
+
+    var hash = String(location.hash || '').replace(/^#/, '').trim().toUpperCase();
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rv-sto-launch-btn';
+
+    if (/^[A-Z]\d+-\d+$/.test(hash)) {
+      btn.innerHTML = '📷 Mulai STO Rak ' + esc(hash) + ' (Live Kamera)';
+      btn.onclick = function () { openStoModal('rack', hash); };
+    } else if (/^[A-Z]\d+$/.test(hash)) {
+      btn.innerHTML = '📷 Mulai STO Sub-Zone ' + esc(hash) + ' (Live Kamera)';
+      btn.onclick = function () { openStoModal('sub', hash); };
+    } else if (/^[A-Z]$/.test(hash)) {
+      btn.innerHTML = '📷 Mulai STO Zone ' + esc(hash) + ' (Live Kamera)';
+      btn.onclick = function () { openStoModal('zone', hash); };
+    } else if (!hash) {
+      btn.innerHTML = '📷 SCAN VERIFY &amp; STO (LIVE KAMERA)';
+      btn.onclick = function () { openStoModal(); };
+    } else {
+      return;
+    }
+
+    cardList.insertBefore(btn, cardList.firstChild);
+  }
+
+  new MutationObserver(injectEntryButtons).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('hashchange', function () { setTimeout(injectEntryButtons, 80); });
+  setInterval(injectEntryButtons, 1200);
+})();
+</script>
 </body>
 </html>
