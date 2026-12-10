@@ -3793,5 +3793,869 @@
   setInterval(injectInstallButton, 1500);
 })();
 </script>
+
+<!-- ═════════════════════════════════════════════════════════════════════
+     ADD-ON EDIT LOKASI RAK -> REMOTE & DIRECT INJECT KE MANGOTREE WMS
+     100% Terisolasi — Tidak mengubah kode QR Card, Search, STO, atau PWA
+     ═════════════════════════════════════════════════════════════════════ -->
+<style>
+  .rve-inline-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #93c5fd;
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .rve-inline-btn:active { transform: scale(0.95); }
+  .rve-queued-tag {
+    display: inline-block;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 9.5px;
+    font-weight: 900;
+    margin-left: 4px;
+  }
+  #rve-hdr-btn {
+    background: #ea580c;
+    border: 1px solid #fdba74;
+    color: #fff;
+    padding: 3px 9px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .vc-btn.rve-vc-edit { background: #ea580c; }
+
+  #rve-float-bar {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    max-width: 616px;
+    margin: 0 auto;
+    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+    color: #fff;
+    padding: 11px 14px;
+    border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(194, 65, 12, 0.45);
+    z-index: 2147483645;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  #rve-float-bar.show { display: flex; }
+
+  #rve-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    background: rgba(15, 23, 42, 0.82);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+  #rve-modal.open { display: flex; }
+  @media (min-width: 640px) {
+    #rve-modal { align-items: center; padding: 16px; }
+  }
+  .rve-box {
+    background: #f8fafc;
+    color: #0f172a;
+    width: 100%;
+    max-width: 560px;
+    max-height: 92vh;
+    border-radius: 18px 18px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 -10px 40px rgba(0,0,0,0.45);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (min-width: 640px) { .rve-box { border-radius: 16px; } }
+  .rve-hdr {
+    background: linear-gradient(135deg, #0a2540 0%, #1e3a8a 100%);
+    color: #fff;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 3px solid #ea580c;
+  }
+  .rve-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+  }
+  .rve-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .rve-lbl {
+    font-size: 10.5px;
+    font-weight: 900;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 6px;
+  }
+  .rve-inp {
+    width: 100%;
+    padding: 11px 12px;
+    border: 2px solid #cbd5e1;
+    border-radius: 8px;
+    font-family: Consolas, monospace;
+    font-size: 16px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: #0f172a;
+    outline: none;
+  }
+  .rve-inp:focus { border-color: #ea580c; }
+  .rve-btn {
+    border: none;
+    border-radius: 9px;
+    padding: 11px 13px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    cursor: pointer;
+    background: #0a2540;
+  }
+  .rve-btn:active { transform: scale(0.98); }
+  .rve-btn.orange { background: #ea580c; }
+  .rve-btn.green { background: #059669; }
+  .rve-btn.blue { background: #0284c7; }
+  .rve-btn.red { background: #dc2626; }
+  .rve-btn.gray { background: #64748b; }
+
+  .rve-qrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #ea580c;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+  .rve-arrow {
+    font-family: Consolas, monospace;
+    font-weight: 900;
+    color: #059669;
+    background: #ecfdf5;
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid #a7f3d0;
+  }
+  @media print {
+    #rve-float-bar, #rve-modal, .rve-inline-btn { display: none !important; }
+  }
+</style>
+
+<div id="rve-float-bar">
+  <span id="rve-float-txt">📝 Antrean Edit Lokasi: 0 Label</span>
+  <span style="background:rgba(0,0,0,0.22);padding:4px 10px;border-radius:7px;font-size:11px">Buka & Kirim 🚀</span>
+</div>
+
+<div id="rve-modal" onclick="window.__rveCloseModal()">
+  <div class="rve-box" onclick="event.stopPropagation()">
+    <div class="rve-hdr">
+      <div>
+        <div style="font-size:15px;font-weight:900">✏️ EDIT LOKASI RAK → MANGOTREE</div>
+        <div style="font-size:10.5px;opacity:0.85;margin-top:2px" id="rve-sub-user">Queue & Auto-Inject Receiving Registration</div>
+      </div>
+      <button type="button" class="rve-btn red" style="padding:6px 11px" onclick="window.__rveCloseModal()">✕</button>
+    </div>
+    <div class="rve-body" id="rve-modal-body"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var GIST_ID = 'b74c1d01a673dfb257e766ac144c42ee';
+  var QUEUE_FILE = 'rct-loc-queue.json';
+  var DRAFT_KEY = 'RVE_LOC_DRAFT_V1';
+  var TOKEN_KEY = 'RCT_GITHUB_TOKEN';
+  var STAFF_MAP = {
+    '18': 'VPH18 - Adm.RB', '39': 'VPH39 - Spv.AB', '10': 'VPH10 - PMgr.SG',
+    '21': 'VPH21 - Danang', '77': 'VPH77 - Fiki', '01': 'VPH01 - Wh.Park'
+  };
+
+  var activeTarget = null; // { labels: [{label, oldLoc, partNo, checked}], newLoc: '' }
+  var cloudHistory = [];
+  var isSendingCloud = false;
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"');
+  }
+
+  /* 1. Tangkap QR Pairing Token dari PC (#rct-pair=...) secara instan & bersih */
+  function checkPairHash() {
+    var h = String(location.hash || '');
+    var m = h.match(/^#rct-pair=(.+)$/i);
+    if (!m) return;
+    try {
+      var raw = decodeURIComponent(m[1]);
+      var tok = atob(raw).trim();
+      if (tok && tok.length >= 15) {
+        localStorage.setItem(TOKEN_KEY, tok);
+        history.replaceState(null, '', location.pathname + location.search);
+        setTimeout(function () {
+          alert('✅ HP Berhasil Terhubung ke Cloud PC MangoTree!\nSekarang kamu bisa kirim Edit Lokasi langsung dari gudang ke PC.');
+        }, 150);
+      }
+    } catch (e) {}
+  }
+  checkPairHash();
+  window.addEventListener('hashchange', checkPairHash);
+
+  /* 2. Validasi Akses Karyawan (Guest Ditolak untuk Edit WMS) */
+  function ensureStaffUser() {
+    var cur = localStorage.getItem('rct_user_id') || '';
+    if (cur && cur.indexOf('VPH') === 0) return cur;
+
+    var pin = prompt('🔒 AKSES EDIT WMS\nMasukkan Nomor ID Karyawan Anda (tanpa VPH):');
+    if (pin === null) return '';
+    var digits = String(pin).replace(/[^0-9]/g, '');
+    if (STAFF_MAP[digits]) {
+      var d = new Date();
+      d.setHours(d.getHours() + 7);
+      localStorage.setItem('rct_user_id', STAFF_MAP[digits]);
+      localStorage.setItem('rct_login_date', d.toISOString().slice(0, 10));
+      localStorage.setItem('rct_login_at', String(Date.now()));
+      return STAFF_MAP[digits];
+    }
+    alert('❌ Akses Ditolak! Hanya ID Staff terdaftar yang boleh mengubah lokasi rak WMS.');
+    return '';
+  }
+
+  /* 3. Manajemen Keranjang Antrean Edit Lokal */
+  function loadDrafts() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(DRAFT_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function saveDrafts(list) {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(list || [])); } catch (e) {}
+    updateFloatingBar();
+    refreshQueuedBadges();
+  }
+
+  function upsertDraft(item) {
+    var list = loadDrafts();
+    var lblU = String(item.label || '').trim().toUpperCase();
+    var locU = normalizeRackInput(item.newLoc);
+    if (!lblU || !locU) return false;
+    var idx = list.findIndex(function (x) { return x.label.toUpperCase() === lblU; });
+    var entry = {
+      label: lblU,
+      oldLoc: String(item.oldLoc || '-').trim().toUpperCase(),
+      newLoc: locU,
+      partNo: String(item.partNo || '-').trim().toUpperCase()
+    };
+    if (idx >= 0) list[idx] = entry;
+    else list.push(entry);
+    saveDrafts(list);
+    return true;
+  }
+
+  function normalizeRackInput(raw) {
+    var s = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!s) return '';
+    var m = s.match(/^([A-Z])(\d+)-?(\d+[A-Z]*)?$/);
+    if (!m) return '';
+    return m[3] ? (m[1] + m[2] + '-' + m[3]) : (m[1] + m[2]);
+  }
+
+  function getDefaultDatePrefix() {
+    var saved = localStorage.getItem('mt_labelDate');
+    if (saved && /^\d{6}$/.test(saved)) return saved;
+    var t = new Date();
+    return String(t.getDate()).padStart(2, '0') + String(t.getMonth() + 1).padStart(2, '0') + String(t.getFullYear()).slice(-2);
+  }
+
+  function normalizeLabelCode(rawCode, datePrefix) {
+    var c = String(rawCode || '').trim().toUpperCase().replace(/^C(?=\d{6}-\d+)/, '');
+    if (/^\d{1,3}$/.test(c)) return datePrefix + '-' + c.padStart(3, '0');
+    if (/^\d{6}-\d{1,4}$/.test(c)) return c;
+    if (/^\d{9,10}$/.test(c)) return c.slice(0, 6) + '-' + c.slice(6);
+    return /^\d{6}-/.test(c) ? c : '';
+  }
+
+  function updateFloatingBar() {
+    var bar = document.getElementById('rve-float-bar');
+    var txt = document.getElementById('rve-float-txt');
+    if (!bar || !txt) return;
+    var list = loadDrafts();
+    if (list.length > 0) {
+      txt.textContent = '📝 Antrean Edit Lokasi: ' + list.length + ' Label';
+      bar.classList.add('show');
+    } else {
+      bar.classList.remove('show');
+    }
+  }
+  document.getElementById('rve-float-bar').onclick = function () {
+    window.__rveOpenEdit(null);
+  };
+
+  /* 4. Cloud Gist Queue API (HP -> PC MangoTree) */
+  async function fetchCloudQueue() {
+    var tok = localStorage.getItem(TOKEN_KEY) || '';
+    var headers = tok ? { 'Authorization': 'token ' + tok } : {};
+    var res = await fetch('https://api.github.com/gists/' + GIST_ID + '?_q=' + Date.now(), {
+      cache: 'no-store',
+      headers: headers
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    var meta = await res.json();
+    var f = meta && meta.files && meta.files[QUEUE_FILE];
+    if (!f || !f.content) return { items: [] };
+    var parsed = JSON.parse(f.content);
+    return Array.isArray(parsed.items) ? parsed : { items: [] };
+  }
+
+  async function pushDraftsToCloud() {
+    var user = ensureStaffUser();
+    if (!user) return;
+    var drafts = loadDrafts();
+    if (!drafts.length) return alert('Antrean edit masih kosong.');
+
+    var tok = (localStorage.getItem(TOKEN_KEY) || '').trim();
+    if (!tok) {
+      var inputTok = prompt(
+        '🔑 HUBUNGKAN HP KE PC MANGOTREE (1x Saja)\n\n' +
+        'Cara termudah: Buka menu [✏️ Batch Lokasi] di PC -> klik [📱 Pair HP] -> Scan QR pakai kamera HP.\n\n' +
+        'Atau paste GitHub Token Sync Anda di bawah ini:'
+      );
+      if (!inputTok || !inputTok.trim()) return;
+      tok = inputTok.trim();
+      localStorage.setItem(TOKEN_KEY, tok);
+    }
+
+    isSendingCloud = true;
+    renderModalBody();
+
+    try {
+      var current = { items: [] };
+      try { current = await fetchCloudQueue(); } catch (e) {}
+
+      var cutoff = Date.now() - 24 * 3600 * 1000;
+      var items = (current.items || []).filter(function (it) {
+        if (it.status === 'pending') return true;
+        return (it.ts || 0) > cutoff;
+      });
+
+      var nowStr = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+      drafts.forEach(function (d) {
+        var existingIdx = items.findIndex(function (x) {
+          return x.status === 'pending' && x.label === d.label;
+        });
+        var payload = {
+          id: 'loc_' + Date.now() + '_' + d.label,
+          ts: Date.now(),
+          label: d.label,
+          oldLoc: d.oldLoc,
+          newLoc: d.newLoc,
+          partNo: d.partNo,
+          by: user,
+          createdAt: nowStr,
+          status: 'pending',
+          resultMsg: ''
+        };
+        if (existingIdx >= 0) items[existingIdx] = payload;
+        else items.unshift(payload);
+      });
+
+      var patchRes = await fetch('https://api.github.com/gists/' + GIST_ID, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': 'token ' + tok,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          files: {
+            'rct-loc-queue.json': {
+              content: JSON.stringify({ updatedAt: Date.now(), items: items }, null, 2)
+            }
+          }
+        })
+      });
+
+      if (!patchRes.ok) {
+        if (patchRes.status === 401 || patchRes.status === 403) {
+          localStorage.removeItem(TOKEN_KEY);
+          throw new Error('Token GitHub tidak valid / expired. Silakan Pair ulang dari PC.');
+        }
+        throw new Error('Gagal kirim ke Cloud (HTTP ' + patchRes.status + ')');
+      }
+
+      cloudHistory = items.slice(0, 15);
+      saveDrafts([]);
+      alert('✅ ' + drafts.length + ' Edit Lokasi terkirim ke PC MangoTree!\nTinggal klik [⚡ Eksekusi] di PC (atau otomatis jalan jika Auto-Inject aktif).');
+    } catch (err) {
+      alert('❌ ' + err.message);
+    } finally {
+      isSendingCloud = false;
+      renderModalBody();
+    }
+  }
+
+  /* 5. Buka & Render Modal Edit Lokasi */
+  window.__rveOpenEdit = function (opts) {
+    var user = ensureStaffUser();
+    if (!user) return;
+    document.getElementById('rve-sub-user').textContent = 'PIC: ' + user;
+
+    if (opts && Array.isArray(opts.labels) && opts.labels.length > 0) {
+      activeTarget = {
+        labels: opts.labels.map(function (x) {
+          return {
+            label: String(x.label || '').trim().toUpperCase(),
+            oldLoc: String(x.oldLoc || '-').trim().toUpperCase(),
+            partNo: String(x.partNo || '-').trim().toUpperCase(),
+            checked: true
+          };
+        }),
+        newLoc: opts.suggestedLoc ? String(opts.suggestedLoc).toUpperCase() : ''
+      };
+    } else {
+      activeTarget = null;
+    }
+
+    document.getElementById('rve-modal').classList.add('open');
+    renderModalBody();
+
+    setTimeout(function () {
+      var inp = document.getElementById('rve-new-loc-inp');
+      if (inp) inp.focus();
+    }, 120);
+  };
+
+  window.__rveCloseModal = function () {
+    document.getElementById('rve-modal').classList.remove('open');
+  };
+
+  function renderModalBody() {
+    var body = document.getElementById('rve-modal-body');
+    if (!body) return;
+    var drafts = loadDrafts();
+    var hasTok = !!localStorage.getItem(TOKEN_KEY);
+
+    var html = '';
+
+    /* Bagian A: Form Edit Label yang Baru Diklik */
+    if (activeTarget && activeTarget.labels.length > 0) {
+      var isMulti = activeTarget.labels.length > 1;
+      html +=
+        '<div class="rve-card" style="border:2px solid #ea580c">' +
+          '<div class="rve-lbl" style="color:#c2410c">' +
+            (isMulti ? ('📦 PINDAHKAN PACKING BOX (' + activeTarget.labels.length + ' LABEL)') : '🎯 UBAH LOKASI LABEL') +
+          '</div>' +
+          '<div style="max-height:135px;overflow-y:auto;margin-bottom:10px">' +
+            activeTarget.labels.map(function (it, idx) {
+              return '<label style="display:flex;align-items:center;justify-content:space-between;padding:5px 6px;background:#f8fafc;border-radius:6px;margin-bottom:4px;font-size:12px;cursor:pointer">' +
+                '<span style="display:flex;align-items:center;gap:7px">' +
+                  (isMulti ? '<input type="checkbox" class="rve-tgt-cb" data-idx="' + idx + '" ' + (it.checked ? 'checked' : '') + ' style="transform:scale(1.2)">' : '') +
+                  '<b style="font-family:Consolas,monospace;color:#0a2540">' + esc(it.label) + '</b>' +
+                  '<span style="color:#64748b;font-size:11px">' + esc(it.partNo) + '</span>' +
+                '</span>' +
+                '<span style="background:#e2e8f0;color:#334155;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;font-weight:800;font-size:11px">Lama: ' + esc(it.oldLoc) + '</span>' +
+              '</label>';
+            }).join('') +
+          '</div>' +
+          '<div class="rve-lbl">📍 Masukkan Lokasi Rak Baru (Contoh: B2-1 / A10-3)</div>' +
+          '<div style="display:flex;gap:8px">' +
+            '<input type="text" class="rve-inp" id="rve-new-loc-inp" placeholder="MISAL: B2-1" value="' + esc(activeTarget.newLoc) + '">' +
+            '<button type="button" class="rve-btn orange" id="rve-btn-add-target" style="white-space:nowrap;padding:0 16px">➕ Simpan Antrean</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    /* Bagian B: Tambah Cepat Format Batch V4 (Tgl Prefix + Textarea) */
+    html +=
+      '<details class="rve-card" ' + (!activeTarget && drafts.length === 0 ? 'open' : '') + '>' +
+        '<summary style="font-size:11.5px;font-weight:900;color:#0a2540;cursor:pointer">⌨️ Input Cepat / Batch Manual (Support Tgl Prefix: 014 B2-1)</summary>' +
+        '<div style="margin-top:10px">' +
+          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px">' +
+            '<b>Tgl Prefix (ddmmyy):</b>' +
+            '<input type="text" id="rve-pref-date" value="' + esc(getDefaultDatePrefix()) + '" style="width:82px;padding:5px 8px;border:1.5px solid #cbd5e1;border-radius:6px;font-family:Consolas,monospace;font-weight:800;text-align:center">' +
+          '</div>' +
+          '<textarea id="rve-manual-ta" rows="3" style="width:100%;padding:8px;border:1.5px solid #cbd5e1;border-radius:8px;font-family:Consolas,monospace;font-size:12px;text-transform:uppercase" placeholder="Contoh:\n050526-014 B2-1\n015 A3-2"></textarea>' +
+          '<button type="button" class="rve-btn" id="rve-btn-parse-ta" style="width:100%;margin-top:6px">➕ Masukkan ke Antrean</button>' +
+        '</div>' +
+      '</details>';
+
+    /* Bagian C: Daftar Keranjang Antrean & Tombol Eksekusi */
+    html += '<div class="rve-card">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+        '<div class="rve-lbl" style="margin:0">📝 ANTREAN SIAP KIRIM (' + drafts.length + ' LABEL)</div>' +
+        (drafts.length > 0 ? '<button type="button" class="rve-btn gray" id="rve-btn-clear-all" style="padding:4px 8px;font-size:10px">🗑️ Kosongkan</button>' : '') +
+      '</div>';
+
+    if (drafts.length === 0) {
+      html += '<div style="text-align:center;color:#94a3b8;padding:16px 8px;font-size:12px">Belum ada antrean edit lokasi.</div>';
+    } else {
+      html += '<div style="max-height:190px;overflow-y:auto;margin-bottom:10px">' +
+        drafts.map(function (d, i) {
+          return '<div class="rve-qrow">' +
+            '<div>' +
+              '<b style="font-family:Consolas,monospace;color:#0a2540;font-size:13px">' + esc(d.label) + '</b>' +
+              '<div style="font-size:10px;color:#64748b">' + esc(d.partNo) + ' · Lama: ' + esc(d.oldLoc) + '</div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:6px">' +
+              '<span class="rve-arrow">→ ' + esc(d.newLoc) + '</span>' +
+              '<button type="button" class="rve-btn red rve-del-item" data-idx="' + i + '" style="padding:4px 8px;font-size:10px">✕</button>' +
+            '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+
+      html +=
+        '<div style="display:grid;gap:7px">' +
+          '<button type="button" class="rve-btn green" id="rve-act-cloud" style="padding:13px;font-size:13px" ' + (isSendingCloud ? 'disabled' : '') + '>' +
+            (isSendingCloud ? '⏳ Mengirim ke Cloud PC...' : ('☁️ Kirim ke PC MangoTree (' + (hasTok ? 'Terhubung ✅' : 'Pair 1x') + ')')) +
+          '</button>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">' +
+            '<button type="button" class="rve-btn blue" id="rve-act-direct">🖥️ Buka di MangoTree</button>' +
+            '<button type="button" class="rve-btn" id="rve-act-copy">📋 Copy Format Batch</button>' +
+          '</div>' +
+        '</div>';
+    }
+    html += '</div>';
+
+    /* Bagian D: Pantau Riwayat Eksekusi Cloud PC */
+    html +=
+      '<div class="rve-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
+          '<div class="rve-lbl" style="margin:0">📡 STATUS EKSEKUSI DI PC MANGOTREE</div>' +
+          '<button type="button" class="rve-btn blue" id="rve-btn-chk-cloud" style="padding:4px 9px;font-size:10px">🔄 Cek Status</button>' +
+        '</div>' +
+        '<div id="rve-cloud-list" style="font-size:11.5px;color:#64748b">' +
+          renderCloudStatusHtml() +
+        '</div>' +
+      '</div>';
+
+    body.innerHTML = html;
+    bindModalEvents();
+  }
+
+  function renderCloudStatusHtml() {
+    if (!cloudHistory.length) {
+      return '<div style="padding:6px 0;font-size:11px">Klik <b>Cek Status</b> untuk melihat hasil eksekusi dari PC MangoTree.</div>';
+    }
+    return cloudHistory.slice(0, 8).map(function (it) {
+      var badge = it.status === 'done'
+        ? '<span style="color:#059669;font-weight:900">✅ ' + esc(it.resultMsg || ('Sukses → ' + it.newLoc)) + '</span>'
+        : (it.status === 'error'
+            ? '<span style="color:#dc2626;font-weight:900">' + esc(it.resultMsg || '❌ Gagal') + '</span>'
+            : '<span style="color:#d97706;font-weight:800">⏳ Menunggu PC (' + esc(it.newLoc) + ')</span>');
+      return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f1f5f9;gap:6px">' +
+        '<b style="font-family:Consolas,monospace;color:#0f172a">' + esc(it.label) + '</b>' +
+        badge +
+      '</div>';
+    }).join('');
+  }
+
+  function bindModalEvents() {
+    document.querySelectorAll('.rve-tgt-cb').forEach(function (cb) {
+      cb.onchange = function () {
+        var idx = Number(cb.getAttribute('data-idx'));
+        if (activeTarget && activeTarget.labels[idx]) {
+          activeTarget.labels[idx].checked = cb.checked;
+        }
+      };
+    });
+
+    var addTgtBtn = document.getElementById('rve-btn-add-target');
+    var locInp = document.getElementById('rve-new-loc-inp');
+    function submitActiveTarget() {
+      if (!activeTarget) return;
+      var rawLoc = locInp ? locInp.value : '';
+      var cleanLoc = normalizeRackInput(rawLoc);
+      if (!cleanLoc) {
+        alert('❌ Format Lokasi Rak salah!\nContoh yang benar: B2-1, A1-4, atau C10-2');
+        if (locInp) locInp.focus();
+        return;
+      }
+      var chosen = activeTarget.labels.filter(function (x) { return x.checked; });
+      if (!chosen.length) return alert('Pilih minimal 1 label.');
+      chosen.forEach(function (it) {
+        upsertDraft({ label: it.label, oldLoc: it.oldLoc, newLoc: cleanLoc, partNo: it.partNo });
+      });
+      activeTarget = null;
+      renderModalBody();
+    }
+    if (addTgtBtn) addTgtBtn.onclick = submitActiveTarget;
+    if (locInp) {
+      locInp.onkeydown = function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); submitActiveTarget(); }
+      };
+    }
+
+    var parseBtn = document.getElementById('rve-btn-parse-ta');
+    if (parseBtn) {
+      parseBtn.onclick = function () {
+        var pref = (document.getElementById('rve-pref-date').value || '').trim();
+        if (/^\d{6}$/.test(pref)) localStorage.setItem('mt_labelDate', pref);
+        else pref = getDefaultDatePrefix();
+
+        var ta = document.getElementById('rve-manual-ta');
+        var lines = String(ta.value || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+        if (!lines.length) return;
+
+        var errs = [];
+        var live = Array.isArray(window.__RCT_VIEWER_DATA__) ? window.__RCT_VIEWER_DATA__ : [];
+        lines.forEach(function (ln, i) {
+          var pts = ln.toUpperCase().split(/\s+/);
+          if (pts.length < 2) { errs.push('Baris ' + (i + 1) + ': kurang spasi lokasi'); return; }
+          var lc = normalizeLabelCode(pts[0], pref);
+          var rk = normalizeRackInput(pts.slice(1).join(''));
+          if (!lc) { errs.push('Baris ' + (i + 1) + ': kode label tidak valid (' + pts[0] + ')'); return; }
+          if (!rk) { errs.push('Baris ' + (i + 1) + ': format rak salah (' + pts.slice(1).join('') + ')'); return; }
+          var found = live.find(function (r) { return r && String(r.arrivalNo || '').toUpperCase() === lc; });
+          upsertDraft({
+            label: lc,
+            oldLoc: found ? (found.address || '-') : '-',
+            newLoc: rk,
+            partNo: found ? (found.itemCd || '-') : '-'
+          });
+        });
+
+        ta.value = '';
+        if (errs.length) alert('⚠️ Sebagian baris dilewati:\n' + errs.join('\n'));
+        renderModalBody();
+      };
+    }
+
+    document.querySelectorAll('.rve-del-item').forEach(function (b) {
+      b.onclick = function () {
+        var idx = Number(b.getAttribute('data-idx'));
+        var list = loadDrafts();
+        list.splice(idx, 1);
+        saveDrafts(list);
+        renderModalBody();
+      };
+    });
+
+    var clrBtn = document.getElementById('rve-btn-clear-all');
+    if (clrBtn) {
+      clrBtn.onclick = function () {
+        if (confirm('Kosongkan semua antrean edit?')) {
+          saveDrafts([]);
+          renderModalBody();
+        }
+      };
+    }
+
+    var cloudBtn = document.getElementById('rve-act-cloud');
+    if (cloudBtn) cloudBtn.onclick = pushDraftsToCloud;
+
+    var copyBtn = document.getElementById('rve-act-copy');
+    if (copyBtn) {
+      copyBtn.onclick = function () {
+        var txt = loadDrafts().map(function (d) { return d.label + ' ' + d.newLoc; }).join('\n');
+        navigator.clipboard.writeText(txt).then(function () {
+          alert('✅ Tersalin ke Clipboard:\n\n' + txt);
+        });
+      };
+    }
+
+    var directBtn = document.getElementById('rve-act-direct');
+    if (directBtn) {
+      directBtn.onclick = function () {
+        var list = loadDrafts();
+        var batchParam = list.map(function (d) { return d.label + ':' + d.newLoc; }).join(',');
+        var txt = list.map(function (d) { return d.label + ' ' + d.newLoc; }).join('\n');
+        try { navigator.clipboard.writeText(txt); } catch (e) {}
+        window.open('http://vpha.mangonw.com/index.do#rct-batch=' + encodeURIComponent(batchParam), '_blank');
+      };
+    }
+
+    var chkBtn = document.getElementById('rve-btn-chk-cloud');
+    if (chkBtn) {
+      chkBtn.onclick = async function () {
+        chkBtn.textContent = '⏳...';
+        try {
+          var q = await fetchCloudQueue();
+          cloudHistory = (q.items || []).slice(0, 15);
+          var el = document.getElementById('rve-cloud-list');
+          if (el) el.innerHTML = renderCloudStatusHtml();
+          if (typeof window.__reloadLiveGistData === 'function') window.__reloadLiveGistData();
+        } catch (e) {
+          alert('Gagal cek status Cloud: ' + e.message);
+        } finally {
+          chkBtn.textContent = '🔄 Cek Status';
+        }
+      };
+    }
+  }
+
+  /* 6. Auto-Inject Tombol [✏️ Edit Rak] ke Semua Halaman RCT Viewer */
+  function refreshQueuedBadges() {
+    var map = {};
+    loadDrafts().forEach(function (d) { map[d.label] = d.newLoc; });
+    document.querySelectorAll('.rve-queued-tag').forEach(function (el) { el.remove(); });
+    document.querySelectorAll('.case-card').forEach(function (card) {
+      var lbl = (card.querySelector('.case-label')?.textContent || '').trim().toUpperCase();
+      if (map[lbl]) {
+        var tag = document.createElement('span');
+        tag.className = 'rve-queued-tag';
+        tag.textContent = '⏳ Antre → ' + map[lbl];
+        card.querySelector('.case-label')?.appendChild(tag);
+      }
+    });
+  }
+
+  function injectEditButtons() {
+    /* A. Tombol Header (Saat Login Staff) */
+    var syncInfo = document.getElementById('sync-info');
+    var curUser = localStorage.getItem('rct_user_id') || '';
+    var isStaff = curUser.indexOf('VPH') === 0 && !document.body.classList.contains('qr-card-mode');
+    var hdrBtn = document.getElementById('rve-hdr-btn');
+
+    if (syncInfo && isStaff && !hdrBtn) {
+      var hb = document.createElement('button');
+      hb.type = 'button';
+      hb.id = 'rve-hdr-btn';
+      hb.innerHTML = '✏️ Edit Rak';
+      hb.onclick = function () { window.__rveOpenEdit(null); };
+      syncInfo.appendChild(hb);
+    } else if (!isStaff && hdrBtn) {
+      hdrBtn.remove();
+    }
+
+    /* B. Kartu Case di Search & Detail Rak */
+    var curHash = String(location.hash || '').replace(/^#/, '').trim().toUpperCase();
+    var rackFromHash = /^[A-Z]\d+-\d+$/.test(curHash) ? curHash : '';
+
+    document.querySelectorAll('.case-card').forEach(function (card) {
+      if (card.dataset.rveBound) return;
+      card.dataset.rveBound = '1';
+      var meta = card.querySelector('.case-meta');
+      if (!meta) return;
+
+      var lbl = (card.querySelector('.case-label')?.textContent || '').trim();
+      if (!lbl || lbl.indexOf('FEEDER') !== -1) return;
+      var part = (card.querySelector('.case-item')?.textContent || '-').trim();
+      var addrText = (card.querySelector('.case-meta-addr')?.textContent || '').replace(/[^\w-]/g, '').trim() || rackFromHash || '-';
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rve-inline-btn';
+      btn.innerHTML = '✏️ Edit Rak';
+      btn.onclick = function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.__rveOpenEdit({
+          labels: [{ label: lbl, oldLoc: addrText, partNo: part }]
+        });
+      };
+      meta.appendChild(btn);
+    });
+
+    /* C. Kartu QR Pallet & QR Packing Box */
+    var qrActions = document.querySelector('#rct-qr-label-overlay .vc-actions');
+    if (qrActions && !qrActions.querySelector('.rve-vc-edit')) {
+      var rawHash = String(location.hash || '').replace(/^#/, '');
+      var isPackBox = /mode=packbox/i.test(rawHash);
+      var locNow = (document.querySelector('#rct-qr-label-overlay .vc-info-loc')?.textContent || '-').trim();
+
+      var editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'vc-btn rve-vc-edit';
+      editBtn.innerHTML = '✏️ Edit Lokasi';
+      editBtn.onclick = function () {
+        var collected = [];
+        if (isPackBox) {
+          var mainPart = (document.querySelector('#rct-qr-label-overlay .vc-code-val')?.textContent || '-').trim();
+          document.querySelectorAll('#rct-qr-label-overlay .vc-table tbody tr:not(.pbv-gone-row)').forEach(function (tr) {
+            var tdLbl = tr.querySelector('.vc-td-part');
+            var m = String(tdLbl ? tdLbl.textContent : '').match(/\d{6}-\d+/);
+            if (m) collected.push({ label: m[0], oldLoc: locNow, partNo: mainPart });
+          });
+        } else {
+          var singleLbl = (document.querySelector('#rct-qr-label-overlay .vc-code-val')?.textContent || '').trim();
+          var firstPart = (document.querySelector('#rct-qr-label-overlay .vc-td-part')?.textContent || '-').trim();
+          if (singleLbl && singleLbl !== '-') {
+            collected.push({ label: singleLbl, oldLoc: locNow, partNo: firstPart });
+          }
+        }
+        window.__rveOpenEdit({ labels: collected });
+      };
+      qrActions.insertBefore(editBtn, qrActions.firstChild);
+    }
+
+    /* D. Daftar "⚠️ SALAH RAK" di STO Live Kamera */
+    var stoView = document.getElementById('rvs-view-sto');
+    if (stoView) {
+      var stoTargetName = (stoView.querySelector('.rvs-b-name')?.textContent || '').trim().toUpperCase();
+      var suggestedStoRack = /^[A-Z]\d+-\d+$/.test(stoTargetName) ? stoTargetName : '';
+
+      stoView.querySelectorAll('.rvs-card').forEach(function (cBox) {
+        var title = cBox.querySelector('.rvs-sec-lbl')?.textContent || '';
+        if (title.indexOf('SALAH RAK') === -1) return;
+        cBox.querySelectorAll('div').forEach(function (row) {
+          if (row.dataset.rveSto || !row.querySelector('b')) return;
+          var txt = row.textContent || '';
+          var mLbl = txt.match(/(\d{6}-\d+)/);
+          var mRak = txt.match(/Rak:\s*([A-Z]\d+-\d+)/i);
+          if (!mLbl || !mRak) return;
+          row.dataset.rveSto = '1';
+
+          var fixBtn = document.createElement('button');
+          fixBtn.type = 'button';
+          fixBtn.className = 'rve-inline-btn';
+          fixBtn.innerHTML = suggestedStoRack ? ('✏️ Fix → ' + suggestedStoRack) : '✏️ Fix Rak';
+          fixBtn.onclick = function (e) {
+            e.stopPropagation();
+            window.__rveOpenEdit({
+              labels: [{ label: mLbl[1], oldLoc: mRak[1], partNo: '-' }],
+              suggestedLoc: suggestedStoRack
+            });
+          };
+          row.appendChild(fixBtn);
+        });
+      });
+    }
+
+    refreshQueuedBadges();
+    updateFloatingBar();
+  }
+
+  new MutationObserver(injectEditButtons).observe(document.body, { childList: true, subtree: true });
+  setInterval(injectEditButtons, 1200);
+  updateFloatingBar();
+})();
+</script>
 </body>
 </html>
