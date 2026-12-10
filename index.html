@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0a2540">
 <title>RCT Viewer — VPHA Warehouse</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RCT Viewer">
 <style>
  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
  body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #0f172a; color: #0f172a; min-height: 100vh; }
@@ -3492,6 +3496,301 @@
   new MutationObserver(injectEntryButtons).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('hashchange', function () { setTimeout(injectEntryButtons, 80); });
   setInterval(injectEntryButtons, 1200);
+})();
+</script>
+
+<!-- ═════════════════════════════════════════════════════════════════════
+     ADD-ON PWA FULLSCREEN, AUTO HD ICON & SAFE-AREA iPHONE
+     100% Terisolasi — Tidak mengubah fitur Login, Search, QR Card & STO
+     ═════════════════════════════════════════════════════════════════════ -->
+<style>
+  /* Penyesuaian Poni / Dynamic Island & Home Bar saat mode Fullscreen App */
+  html.rct-pwa-standalone body {
+    overscroll-behavior-y: none;
+  }
+  html.rct-pwa-standalone .app-header {
+    padding-top: calc(10px + max(20px, env(safe-area-inset-top, 20px))) !important;
+  }
+  html.rct-pwa-standalone .rvs-header {
+    padding-top: calc(10px + max(20px, env(safe-area-inset-top, 20px))) !important;
+  }
+  html.rct-pwa-standalone #rct-qr-label-overlay {
+    padding-top: calc(14px + max(20px, env(safe-area-inset-top, 20px))) !important;
+  }
+  html.rct-pwa-standalone .content,
+  html.rct-pwa-standalone .rvs-body {
+    padding-bottom: calc(36px + env(safe-area-inset-bottom, 16px)) !important;
+  }
+
+  #rv-pwa-btn {
+    background: #059669;
+    border: 1px solid #6ee7b7;
+    color: #ffffff;
+    padding: 3px 9px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  #rv-pwa-guide {
+    position: fixed;
+    inset: 0;
+    z-index: 300000;
+    background: rgba(15, 23, 42, 0.8);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  #rv-pwa-guide.open { display: flex; }
+  .rvp-box {
+    background: #ffffff;
+    color: #0f172a;
+    width: 100%;
+    max-width: 380px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+  }
+  .rvp-hdr {
+    background: linear-gradient(135deg, #0a2540 0%, #1e3a8a 100%);
+    color: #ffffff;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .rvp-hdr img {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    flex-shrink: 0;
+  }
+  .rvp-body {
+    padding: 16px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #334155;
+  }
+  .rvp-step {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #2563eb;
+    border-radius: 8px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .rvp-close {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 9px;
+    background: #0a2540;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+</style>
+
+<div id="rv-pwa-guide" onclick="this.classList.remove('open')">
+  <div class="rvp-box" onclick="event.stopPropagation()">
+    <div class="rvp-hdr">
+      <img id="rvp-preview-icon" alt="RCT App">
+      <div>
+        <div style="font-size:15px;font-weight:900">📲 Pasang Aplikasi RCT</div>
+        <div style="font-size:11px;opacity:0.85;margin-top:2px">Tampilan Fullscreen Tanpa Bar Browser</div>
+      </div>
+    </div>
+    <div class="rvp-body">
+      <div class="rvp-step">1️⃣ Ketuk tombol <b>Share / Bagikan (ikon kotak panah ke atas ⬆️)</b> di bar bawah Safari iPhone.</div>
+      <div class="rvp-step">2️⃣ Geser ke bawah lalu pilih <b>"Tambah ke Layar Utama"</b> (<i>Add to Home Screen</i>).</div>
+      <div class="rvp-step">3️⃣ Ketuk <b>Tambah (Add)</b> di pojok kanan atas, lalu buka aplikasi dari ikon <b>RCT Viewer</b> di layar utama HP.</div>
+      <div style="font-size:11px;color:#64748b;margin-top:6px">
+        💡 <i>Catatan: Saat pertama kali buka dari ikon baru, silakan login ID Karyawan 1x lagi.</i>
+      </div>
+      <button type="button" class="rvp-close" onclick="document.getElementById('rv-pwa-guide').classList.remove('open')">Mengerti</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* 1. Aktifkan viewport-fit=cover agar warna header menyatu sampai ke atas layar iPhone */
+  var vp = document.querySelector('meta[name="viewport"]');
+  if (vp) {
+    var content = vp.getAttribute('content') || '';
+    if (content.indexOf('viewport-fit') === -1) {
+      vp.setAttribute('content', content + ', viewport-fit=cover');
+    }
+  }
+
+  /* 2. Deteksi apakah sedang dibuka dari ikon Fullscreen Home Screen */
+  function isStandaloneMode() {
+    return (window.navigator.standalone === true) ||
+           (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  }
+
+  function syncStandaloneClass() {
+    if (isStandaloneMode()) {
+      document.documentElement.classList.add('rct-pwa-standalone');
+    }
+  }
+  syncStandaloneClass();
+
+  /* 3. Gambar Ikon Aplikasi HD (PNG) secara otomatis via Canvas */
+  function generateAppIcon(size) {
+    var c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    var g = c.getContext('2d');
+    var s = size / 180;
+
+    var bg = g.createLinearGradient(0, 0, size, size);
+    bg.addColorStop(0, '#0a2540');
+    bg.addColorStop(1, '#1e3a8a');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, size, size);
+
+    /* Sudut bidik scanner */
+    g.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+    g.lineWidth = 5 * s;
+    g.lineCap = 'round';
+    var m = 18 * s, L = 22 * s;
+    [[m, m + L, m, m, m + L, m],
+     [size - m - L, m, size - m, m, size - m, m + L],
+     [m, size - m - L, m, size - m, m + L, size - m],
+     [size - m - L, size - m, size - m, size - m, size - m, size - m - L]].forEach(function (p) {
+      g.beginPath();
+      g.moveTo(p[0], p[1]);
+      g.lineTo(p[2], p[3]);
+      g.lineTo(p[4], p[5]);
+      g.stroke();
+    });
+
+    /* Teks utama RCT */
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 ' + Math.round(58 * s) + 'px -apple-system, Arial, sans-serif';
+    g.fillText('RCT', size / 2, 74 * s);
+
+    /* Pill VPHA WMS */
+    var pw = 118 * s, ph = 28 * s, px = (size - pw) / 2, py = 112 * s, pr = 7 * s;
+    g.fillStyle = '#ea580c';
+    g.beginPath();
+    g.moveTo(px + pr, py);
+    g.arcTo(px + pw, py, px + pw, py + ph, pr);
+    g.arcTo(px + pw, py + ph, px, py + ph, pr);
+    g.arcTo(px, py + ph, px, py, pr);
+    g.arcTo(px, py, px + pw, py, pr);
+    g.closePath();
+    g.fill();
+
+    g.fillStyle = '#ffffff';
+    g.font = '800 ' + Math.round(15.5 * s) + 'px -apple-system, Arial, sans-serif';
+    g.fillText('VPHA WMS', size / 2, py + ph / 2 + 1 * s);
+
+    /* Garis aksen hijau Valeo di bawah */
+    g.fillStyle = '#82BE00';
+    g.fillRect(36 * s, 150 * s, (size - 72 * s), 5 * s);
+
+    return c.toDataURL('image/png');
+  }
+
+  var icon180 = generateAppIcon(180);
+  var icon512 = generateAppIcon(512);
+
+  var prevImg = document.getElementById('rvp-preview-icon');
+  if (prevImg) prevImg.src = icon180;
+
+  /* Pasang Apple Touch Icon & Favicon */
+  var touchLink = document.querySelector('link[rel="apple-touch-icon"]');
+  if (!touchLink) {
+    touchLink = document.createElement('link');
+    touchLink.rel = 'apple-touch-icon';
+    document.head.appendChild(touchLink);
+  }
+  touchLink.href = icon180;
+
+  var favLink = document.querySelector('link[rel="icon"]');
+  if (!favLink) {
+    favLink = document.createElement('link');
+    favLink.rel = 'icon';
+    favLink.type = 'image/png';
+    document.head.appendChild(favLink);
+  }
+  favLink.href = icon180;
+
+  /* Pasang Web App Manifest Dinamis (Support Android & iOS 16.4+) */
+  try {
+    var baseUrl = location.origin + location.pathname;
+    var manifestObj = {
+      name: 'RCT Viewer — VPHA Warehouse',
+      short_name: 'RCT Viewer',
+      start_url: baseUrl,
+      scope: baseUrl,
+      display: 'standalone',
+      orientation: 'portrait',
+      background_color: '#0f172a',
+      theme_color: '#0a2540',
+      icons: [
+        { src: icon180, sizes: '180x180', type: 'image/png' },
+        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+      ]
+    };
+    var blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+    var mLink = document.createElement('link');
+    mLink.rel = 'manifest';
+    mLink.href = URL.createObjectURL(blob);
+    document.head.appendChild(mLink);
+  } catch (e) {}
+
+  /* 4. Tombol "📲 App" (Hanya muncul di browser biasa setelah login, hilang otomatis saat sudah jadi App) */
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+
+  function injectInstallButton() {
+    syncStandaloneClass();
+    var existing = document.getElementById('rv-pwa-btn');
+    var loggedIn = !!localStorage.getItem('rct_user_id') && !document.body.classList.contains('qr-card-mode');
+
+    if (isStandaloneMode() || !loggedIn) {
+      if (existing) existing.remove();
+      return;
+    }
+
+    var syncBar = document.getElementById('sync-info');
+    if (syncBar && !existing) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'rv-pwa-btn';
+      btn.innerHTML = '📲 App';
+      btn.onclick = function () {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt = null;
+        } else {
+          document.getElementById('rv-pwa-guide').classList.add('open');
+        }
+      };
+      syncBar.appendChild(btn);
+    }
+  }
+
+  new MutationObserver(injectInstallButton).observe(document.body, { childList: true, subtree: true });
+  setInterval(injectInstallButton, 1500);
 })();
 </script>
 </body>
