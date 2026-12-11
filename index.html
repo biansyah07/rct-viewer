@@ -3795,8 +3795,8 @@
 </script>
 
 <!-- ═════════════════════════════════════════════════════════════════════
-     ADD-ON EDIT LOKASI RAK -> MANGOTREE WMS (SINGLE SELF-CONTAINED SCRIPT)
-     100% Terisolasi — Anti-Crash, Anti-Freeze & Auto-Build UI
+     ADD-ON EDIT LOKASI RAK -> MANGOTREE WMS (PROTECTED EDITION)
+     4-Layer Security: Device Pair Lock + Secret PIN Hash + Auto-Lock + Brute-Force Block
      ═════════════════════════════════════════════════════════════════════ -->
 <script>
 (function () {
@@ -3806,17 +3806,35 @@
   var QUEUE_FILE = 'rct-loc-queue.json';
   var DRAFT_KEY = 'RVE_LOC_DRAFT_V1';
   var TOKEN_KEY = 'RCT_GITHUB_TOKEN';
+  var PIN_HASH_KEY = 'RVE_SEC_PIN_HASH_V1';
+  var PIN_OWNER_KEY = 'RVE_SEC_PIN_OWNER_V1';
+  var FAIL_CNT_KEY = 'RVE_SEC_FAIL_CNT_V1';
+  var LOCK_UNTIL_KEY = 'RVE_SEC_LOCK_UNTIL_V1';
+
+  var SESSION_TTL_MS = 3 * 60 * 1000;      // Auto-lock setelah 3 menit idle
+  var BG_LOCK_MS = 60 * 1000;              // Auto-lock jika layar HP mati > 1 menit
+  var LOCKOUT_DURATION_MS = 5 * 60 * 1000; // Blokir 5 menit jika 3x salah PIN
+  var MAX_PIN_ATTEMPTS = 3;
+
   var STAFF_MAP = {
     '18': 'VPH18 - Adm.RB', '39': 'VPH39 - Spv.AB', '10': 'VPH10 - PMgr.SG',
     '21': 'VPH21 - Danang', '77': 'VPH77 - Fiki', '01': 'VPH01 - Wh.Park'
   };
 
+  var sessionUnlockedUntil = 0; // Hanya di memori RAM (otomatis terkunci tiap scan QR baru)
+  var bgHiddenAt = 0;
+  var forceResetPinMode = false;
   var activeTarget = null;
   var lastNoticeMsg = '';
   var cloudHistory = [];
   var isSendingCloud = false;
   var isInjectingDom = false;
   var injectTimer = null;
+  var statusPollTimer = null;
+  var pairCamStream = null;
+  var pairCamTimer = null;
+  var secretTapCount = 0;
+  var secretTapTimer = null;
 
   function esc(s) {
     return String(s == null ? '' : s)
@@ -3826,7 +3844,68 @@
       .replace(/"/g, '\x26quot;');
   }
 
-  /* 1. Bersihkan sisa elemen versi sebelumnya (jika ada) & bangun CSS + Modal secara otomatis */
+  /* ═══ 1. SECURITY ENGINE (HASH, DEVICE CHECK, LOCKOUT & AUTO-LOCK) ═══ */
+  function hashSecretPin(pin, owner) {
+    var str = 'VPHA_WMS_GUARD_2026::' + String(owner || '') + '::' + String(pin || '');
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (var i = 0, ch; i < str.length; i++) {
+      ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+
+  function isDevicePaired() {
+    var tok = (localStorage.getItem(TOKEN_KEY) || '').trim();
+    return tok.length >= 15;
+  }
+
+  function isPinConfigured() {
+    return !!(localStorage.getItem(PIN_HASH_KEY) && localStorage.getItem(PIN_OWNER_KEY));
+  }
+
+  function getPinOwner() {
+    return localStorage.getItem(PIN_OWNER_KEY) || '';
+  }
+
+  function getLockoutRemainingSec() {
+    var until = Number(localStorage.getItem(LOCK_UNTIL_KEY) || 0);
+    var diff = until - Date.now();
+    return diff > 0 ? Math.ceil(diff / 1000) : 0;
+  }
+
+  function isSessionUnlocked() {
+    if (!isDevicePaired() || !isPinConfigured()) return false;
+    if (getLockoutRemainingSec() > 0) return false;
+    return Date.now() < sessionUnlockedUntil;
+  }
+
+  function touchSession() {
+    if (isSessionUnlocked()) {
+      sessionUnlockedUntil = Date.now() + SESSION_TTL_MS;
+    }
+  }
+
+  function lockSessionNow() {
+    sessionUnlockedUntil = 0;
+    forceResetPinMode = false;
+    stopPairQrScanner();
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      bgHiddenAt = Date.now();
+    } else if (bgHiddenAt && (Date.now() - bgHiddenAt > BG_LOCK_MS)) {
+      lockSessionNow();
+      var modal = document.getElementById('rve-modal');
+      if (modal && modal.classList.contains('open')) renderModalBody();
+    }
+  });
+
+  /* ═══ 2. CSS & MODAL BUILDER (TEMBUS QR-CARD-MODE) ═══ */
   function initDomElements() {
     var olds = document.querySelectorAll('#rve-addon-style, #rve-float-bar, #rve-modal');
     for (var i = 0; i < olds.length; i++) {
@@ -3840,34 +3919,36 @@
       '.rve-inline-btn:active{transform:scale(0.95)}' +
       '.rve-queued-tag{display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:4px;padding:1px 6px;font-size:9.5px;font-weight:900;margin-left:6px}' +
       '#rve-hdr-btn{background:#ea580c;border:1px solid #fdba74;color:#fff;padding:3px 9px;border-radius:5px;font-size:10.5px;font-weight:800;cursor:pointer}' +
-      '.vc-btn.rve-vc-edit{background:#ea580c}' +
+      '.vc-btn.rve-vc-edit{background:#ea580c!important;color:#fff!important;cursor:pointer!important}' +
       '#rve-float-bar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:616px;margin:0 auto;background:linear-gradient(135deg,#ea580c 0%,#c2410c 100%);color:#fff;padding:11px 14px;border-radius:12px;box-shadow:0 10px 28px rgba(194,65,12,0.45);z-index:2147483645;display:none;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:800;cursor:pointer}' +
-      '#rve-float-bar.show{display:flex}' +
-      '#rve-modal{position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,0.82);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;align-items:flex-end;justify-content:center;padding:0}' +
-      '#rve-modal.open{display:flex}' +
+      'html body #rve-float-bar.show,html body.qr-card-mode > #rve-float-bar.show{display:flex!important;z-index:2147483645!important}' +
+      '#rve-modal{position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,0.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center;padding:0}' +
+      'html body #rve-modal.rve-is-open.open,html body.qr-card-mode > #rve-modal.rve-is-open.open{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:2147483647!important}' +
       '@media(min-width:640px){#rve-modal{align-items:center;padding:16px}.rve-box{border-radius:16px!important}}' +
-      '.rve-box{background:#f8fafc;color:#0f172a;width:100%;max-width:560px;max-height:92vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,0.45);padding-bottom:env(safe-area-inset-bottom,0px)}' +
-      '.rve-hdr{background:linear-gradient(135deg,#0a2540 0%,#1e3a8a 100%);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #ea580c}' +
+      '.rve-box{background:#f8fafc;color:#0f172a;width:100%;max-width:560px;max-height:92vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,0.55);padding-bottom:env(safe-area-inset-bottom,0px)}' +
+      '.rve-hdr{background:linear-gradient(135deg,#0a2540 0%,#1e3a8a 100%);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #ea580c;gap:8px}' +
       '.rve-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px}' +
       '.rve-card{background:#fff;border:1px solid #e2e8f0;border-radius:11px;padding:12px;margin-bottom:10px}' +
       '.rve-notice{background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:9px;padding:9px 12px;font-size:12px;font-weight:800;margin-bottom:10px}' +
       '.rve-lbl{font-size:10.5px;font-weight:900;color:#475569;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:6px}' +
-      '.rve-inp{width:100%;padding:11px 12px;border:2px solid #cbd5e1;border-radius:8px;font-family:Consolas,monospace;font-size:16px;font-weight:900;text-transform:uppercase;color:#0f172a;outline:none}' +
+      '.rve-inp{width:100%;box-sizing:border-box;padding:11px 12px;border:2px solid #cbd5e1;border-radius:8px;font-family:Consolas,monospace;font-size:16px;font-weight:900;text-transform:uppercase;color:#0f172a;outline:none}' +
       '.rve-inp:focus{border-color:#ea580c}' +
+      '.rve-pin-inp{text-align:center;letter-spacing:6px;font-size:22px}' +
       '.rve-btn{border:none;border-radius:9px;padding:11px 13px;font-size:12px;font-weight:800;color:#fff;cursor:pointer;background:#0a2540}' +
       '.rve-btn:active{transform:scale(0.98)}' +
       '.rve-btn.orange{background:#ea580c}.rve-btn.green{background:#059669}.rve-btn.blue{background:#0284c7}.rve-btn.red{background:#dc2626}.rve-btn.gray{background:#64748b}' +
       '.rve-qrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #ea580c;border-radius:8px;margin-bottom:6px;font-size:12px}' +
       '.rve-arrow{font-family:Consolas,monospace;font-weight:900;color:#059669;background:#ecfdf5;padding:2px 7px;border-radius:5px;border:1px solid #a7f3d0}' +
-      '@media print{#rve-float-bar,#rve-modal,.rve-inline-btn{display:none!important}}';
+      '#rve-pair-video-wrap{display:none;background:#020617;border-radius:10px;overflow:hidden;margin:8px 0;position:relative;height:190px}' +
+      '#rve-pair-video{width:100%;height:100%;object-fit:cover;display:block}' +
+      '@media print{#rve-float-bar,#rve-modal,.rve-inline-btn,.rve-vc-edit{display:none!important}}';
     document.head.appendChild(st);
 
     var bar = document.createElement('div');
     bar.id = 'rve-float-bar';
     bar.innerHTML =
       '<span id="rve-float-txt">📝 Antrean Edit Lokasi: 0 Label</span>' +
-      '<span style="background:rgba(0,0,0,0.22);padding:4px 10px;border-radius:7px;font-size:11px">Buka & Kirim 🚀</span>';
-    bar.onclick = function () { window.__rveOpenEdit(null); };
+      '<span style="background:rgba(0,0,0,0.22);padding:4px 10px;border-radius:7px;font-size:11px">Buka &amp; Kirim 🚀</span>';
     document.body.appendChild(bar);
 
     var modal = document.createElement('div');
@@ -3876,10 +3957,13 @@
       '<div class="rve-box">' +
         '<div class="rve-hdr">' +
           '<div>' +
-            '<div style="font-size:15px;font-weight:900">✏️ EDIT LOKASI RAK → MANGOTREE</div>' +
-            '<div style="font-size:10.5px;opacity:0.85;margin-top:2px" id="rve-sub-user">Queue & Auto-Inject Receiving Registration</div>' +
+            '<div style="font-size:14.5px;font-weight:900">🛡️ EDIT LOKASI RAK → MANGOTREE</div>' +
+            '<div style="font-size:10.5px;opacity:0.85;margin-top:2px" id="rve-sub-user">Protected WMS Access</div>' +
           '</div>' +
-          '<button type="button" class="rve-btn red" style="padding:6px 11px" id="rve-top-close">✕</button>' +
+          '<div style="display:flex;gap:6px;align-items:center">' +
+            '<button type="button" class="rve-btn orange" style="padding:6px 9px;font-size:11px;display:none" id="rve-top-lock" title="Kunci Kembali Sekarang">🔒 Kunci</button>' +
+            '<button type="button" class="rve-btn red" style="padding:6px 11px" id="rve-top-close">✕</button>' +
+          '</div>' +
         '</div>' +
         '<div class="rve-body" id="rve-modal-body"></div>' +
       '</div>';
@@ -3888,59 +3972,209 @@
     };
     document.body.appendChild(modal);
 
-    var closeBtn = document.getElementById('rve-top-close');
-    if (closeBtn) closeBtn.onclick = function () { window.__rveCloseModal(); };
+    document.getElementById('rve-top-close').onclick = function () { window.__rveCloseModal(); };
+    document.getElementById('rve-top-lock').onclick = function () {
+      lockSessionNow();
+      renderModalBody();
+    };
   }
 
-  /* 2. Tangkap QR Pairing Token dari PC (#rct-pair=...) */
+  /* ═══ 3. PAIRING HANDLER & IN-APP QR PAIR SCANNER (UNTUK PWA / ADMIN) ═══ */
+  function applyPairTokenFromRaw(rawText) {
+    var s = String(rawText || '').trim();
+    var tok = '';
+    var m = s.match(/#rct-pair=([^&#\s]+)/i);
+    if (m && m[1]) {
+      try { tok = atob(decodeURIComponent(m[1])).trim(); } catch (e) {}
+    } else if (/^(gh[pousr]_[A-Za-z0-9_]{15,}|github_pat_[A-Za-z0-9_]{15,})$/.test(s)) {
+      tok = s;
+    }
+    if (!tok || tok.length < 15) return false;
+
+    localStorage.setItem(TOKEN_KEY, tok);
+    // Reset PIN & Lockout saat berhasil scan QR Pair resmi dari PC MangoTree
+    localStorage.removeItem(PIN_HASH_KEY);
+    localStorage.removeItem(FAIL_CNT_KEY);
+    localStorage.removeItem(LOCK_UNTIL_KEY);
+    forceResetPinMode = false;
+    sessionUnlockedUntil = 0;
+    stopPairQrScanner();
+    return true;
+  }
+
   function checkPairHash() {
     var h = String(location.hash || '');
-    var m = h.match(/^#rct-pair=(.+)$/i);
-    if (!m) return;
-    try {
-      var raw = decodeURIComponent(m[1]);
-      var tok = atob(raw).trim();
-      if (tok && tok.length >= 15) {
-        localStorage.setItem(TOKEN_KEY, tok);
-        history.replaceState(null, '', location.pathname + location.search);
-        setTimeout(function () {
-          alert('✅ HP Berhasil Terhubung ke Cloud PC MangoTree!\nSekarang kamu bisa kirim Edit Lokasi langsung dari gudang ke PC.');
-        }, 150);
-      }
-    } catch (e) {}
-  }
-
-  /* 3. Validasi PIN Staff saat Buka Modal Edit */
-  function ensureStaffUser() {
-    var cur = localStorage.getItem('rct_user_id') || '';
-    if (cur && cur.indexOf('VPH') === 0) return cur;
-
-    var pin = prompt('🔒 AKSES EDIT WMS\nMasukkan Nomor ID Karyawan Staff (tanpa VPH):');
-    if (pin === null) return '';
-    var digits = String(pin).replace(/[^0-9]/g, '');
-    if (STAFF_MAP[digits]) {
-      var d = new Date();
-      d.setHours(d.getHours() + 7);
-      localStorage.setItem('rct_user_id', STAFF_MAP[digits]);
-      localStorage.setItem('rct_login_date', d.toISOString().slice(0, 10));
-      localStorage.setItem('rct_login_at', String(Date.now()));
-      var disp = document.getElementById('user-id-display');
-      if (disp) disp.textContent = STAFF_MAP[digits];
-      return STAFF_MAP[digits];
+    if (!/^#rct-pair=/i.test(h)) return;
+    if (applyPairTokenFromRaw(h)) {
+      history.replaceState(null, '', location.pathname + location.search);
+      setTimeout(function () {
+        injectEditButtons();
+        alert('✅ Perangkat Berhasil Di-otorisasi dengan PC MangoTree!\nSilakan buat PIN Rahasia 4-6 angka saat membuka Edit Lokasi.');
+      }, 150);
     }
-    alert('❌ Akses Ditolak! Hanya ID Staff VPH terdaftar yang boleh mengubah lokasi rak WMS.');
-    return '';
   }
 
-  /* 4. Normalisasi & Penyimpanan Antrean */
+  function stopPairQrScanner() {
+    if (pairCamTimer) { clearInterval(pairCamTimer); pairCamTimer = null; }
+    if (pairCamStream) {
+      pairCamStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      pairCamStream = null;
+    }
+    var wrap = document.getElementById('rve-pair-video-wrap');
+    if (wrap) wrap.style.display = 'none';
+  }
+
+  async function startPairQrScanner() {
+    stopPairQrScanner();
+    var wrap = document.getElementById('rve-pair-video-wrap');
+    var vid = document.getElementById('rve-pair-video');
+    if (!wrap || !vid) return;
+
+    if (!window.BarcodeDetector && !window.jsQR) {
+      var sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+      document.head.appendChild(sc);
+    }
+
+    try {
+      wrap.style.display = 'block';
+      pairCamStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 960 }, height: { ideal: 540 } }
+      });
+      vid.srcObject = pairCamStream;
+      await vid.play();
+
+      var det = null;
+      if ('BarcodeDetector' in window) {
+        try { det = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {}
+      }
+      var cvs = document.createElement('canvas');
+      var cx = cvs.getContext('2d', { willReadFrequently: true });
+
+      pairCamTimer = setInterval(async function () {
+        if (!vid || vid.readyState < 2 || !vid.videoWidth) return;
+        var found = '';
+        try {
+          if (det) {
+            var r = await det.detect(vid);
+            if (r && r.length > 0 && r[0].rawValue) found = r[0].rawValue;
+          }
+          if (!found && window.jsQR) {
+            cvs.width = 480;
+            cvs.height = Math.floor(vid.videoHeight * (480 / vid.videoWidth));
+            cx.drawImage(vid, 0, 0, cvs.width, cvs.height);
+            var im = cx.getImageData(0, 0, cvs.width, cvs.height);
+            var q = window.jsQR(im.data, cvs.width, cvs.height);
+            if (q && q.data) found = q.data;
+          }
+        } catch (e) {}
+
+        if (found && applyPairTokenFromRaw(found)) {
+          lastNoticeMsg = '✅ Perangkat Terhubung! Sekarang buat PIN Rahasia Anda.';
+          injectEditButtons();
+          renderModalBody();
+        }
+      }, 180);
+    } catch (err) {
+      wrap.style.display = 'none';
+      alert('Gagal membuka kamera: pastikan izin kamera diaktifkan.');
+    }
+  }
+
+  /* ═══ 4. EKSTRAK LABEL DARI KARTU QR (PACKING BOX & PALLET) ═══ */
+  function extractCleanRackFromLocEl(locEl) {
+    if (!locEl) return '-';
+    var clone = locEl.cloneNode(true);
+    var extras = clone.querySelectorAll('span, button, small');
+    for (var i = 0; i < extras.length; i++) {
+      var t = (extras[i].textContent || '').trim();
+      if (/BOX|PCS|ANTRE|PROSES|EDIT|UBAH/i.test(t)) {
+        extras[i].parentNode.removeChild(extras[i]);
+      }
+    }
+    var cleanTxt = (clone.textContent || '').replace(/^[:\s]+/, '').trim();
+    var m = cleanTxt.match(/\b([A-Z]{1,2}\d{1,3}(?:-\d{1,2}[A-Z]*)?)\b/i);
+    if (m) return m[1].toUpperCase();
+    return cleanTxt.split(/\s+/)[0] || '-';
+  }
+
+  function extractLabelsFromQrOverlay() {
+    var overlay = document.getElementById('rct-qr-label-overlay');
+    if (!overlay) return [];
+
+    var locNow = extractCleanRackFromLocEl(overlay.querySelector('.vc-info-loc'));
+    var codeValEl = overlay.querySelector('.vc-code-val');
+    var headerCode = codeValEl ? (codeValEl.textContent || '').trim().toUpperCase() : '';
+
+    var collected = [];
+    var seen = {};
+    var trs = overlay.querySelectorAll('.vc-table tbody tr, table tbody tr');
+    var tableHasLabels = false;
+
+    for (var r = 0; r < trs.length; r++) {
+      var tr = trs[r];
+      if (tr.classList.contains('pbv-gone-row')) continue;
+      var rowTxt = (tr.textContent || '').trim();
+      if (!rowTxt || /TOTAL\s+AKTIF/i.test(rowTxt) || /\bHABIS\b|\bTERPAKAI\b|\bCONSUMED\b/i.test(rowTxt)) continue;
+
+      var mLbl = rowTxt.match(/\bC?(\d{6}-\d{1,4})\b/i);
+      if (mLbl) {
+        tableHasLabels = true;
+        var lblCode = mLbl[1].toUpperCase();
+        if (!seen[lblCode]) {
+          seen[lblCode] = true;
+          var tds = tr.querySelectorAll('td');
+          var qtyTxt = tds.length > 0 ? (tds[tds.length - 1].textContent || '').trim() : '';
+          var partInfo = (headerCode && !/^\d{6}-\d+$/.test(headerCode)) ? headerCode : '-';
+          if (qtyTxt && /^[\d.,]+$/.test(qtyTxt)) {
+            partInfo = (partInfo !== '-' ? (partInfo + ' · ') : '') + qtyTxt + ' PCS';
+          }
+          collected.push({ label: lblCode, oldLoc: locNow, partNo: partInfo });
+        }
+      }
+    }
+
+    if (!tableHasLabels) {
+      var mSingle = headerCode.match(/^C?(\d{6}-\d{1,4})$/i);
+      var singleLbl = mSingle ? mSingle[1].toUpperCase() : '';
+      if (!singleLbl) {
+        var mUrl = String(location.href || '').match(/[?#&](?:label|v)=C?(\d{6}-\d{1,4})/i);
+        if (mUrl) singleLbl = mUrl[1].toUpperCase();
+      }
+      if (singleLbl) {
+        var firstTd = overlay.querySelector('.vc-td-part');
+        var firstPart = firstTd ? (firstTd.textContent || '').trim().toUpperCase() : '-';
+        collected.push({ label: singleLbl, oldLoc: locNow, partNo: firstPart || '-' });
+      }
+    }
+
+    if (collected.length === 0) {
+      var rawHref = String(location.href || '');
+      try { rawHref = decodeURIComponent(rawHref); } catch (e) {}
+      var mList = rawHref.match(/[?#&]labels=([^&#\s]+)/i);
+      if (mList && mList[1]) {
+        var parts = mList[1].split(/[,|;]+/);
+        for (var k = 0; k < parts.length; k++) {
+          var mk = parts[k].trim().match(/^C?(\d{6}-\d{1,4})$/i);
+          if (mk && !seen[mk[1].toUpperCase()]) {
+            seen[mk[1].toUpperCase()] = true;
+            collected.push({ label: mk[1].toUpperCase(), oldLoc: locNow, partNo: headerCode || '-' });
+          }
+        }
+      }
+    }
+    return collected;
+  }
+
+  /* ═══ 5. VALIDASI RAK KETAT & ANTREAN LOKAL ═══ */
   function normalizeRackInput(raw) {
     var s = String(raw || '').trim().toUpperCase();
     if (!s) return '';
     s = s.replace(/^([A-Z]+\d+)\s+(\d+[A-Z]*)$/, '$1-$2').replace(/\s+/g, '');
     var m = s.match(/^([A-Z]{1,2})(\d{1,3})(?:-(\d{1,2}[A-Z]*))?$/);
-    if (m) return m[3] ? (m[1] + m[2] + '-' + m[3]) : (m[1] + m[2]);
-    if (/^[A-Z]+-?\d+[A-Z]*-?\d*$/.test(s)) return s;
-    return '';
+    if (!m) return '';
+    return m[3] ? (m[1] + m[2] + '-' + m[3]) : (m[1] + m[2]);
   }
 
   function getDefaultDatePrefix() {
@@ -4007,7 +4241,7 @@
     var txt = document.getElementById('rve-float-txt');
     if (!bar || !txt) return;
     var list = loadDrafts();
-    if (list.length > 0) {
+    if (isDevicePaired() && list.length > 0) {
       txt.textContent = '📝 Antrean Edit Lokasi: ' + list.length + ' Label';
       bar.classList.add('show');
     } else {
@@ -4015,7 +4249,7 @@
     }
   }
 
-  /* 5. Cloud Queue API (HP -> PC MangoTree) */
+  /* ═══ 6. CLOUD QUEUE API & AUTO-POLL STATUS PC ═══ */
   async function fetchCloudQueue() {
     var tok = localStorage.getItem(TOKEN_KEY) || '';
     var headers = tok ? { 'Authorization': 'token ' + tok } : {};
@@ -4031,23 +4265,51 @@
     return Array.isArray(parsed.items) ? parsed : { items: [] };
   }
 
+  function startAutoPollCloudStatus() {
+    if (statusPollTimer) clearInterval(statusPollTimer);
+    var ticks = 0;
+    statusPollTimer = setInterval(async function () {
+      var modal = document.getElementById('rve-modal');
+      if (!modal || !modal.classList.contains('open') || ticks++ > 20) {
+        clearInterval(statusPollTimer);
+        statusPollTimer = null;
+        return;
+      }
+      try {
+        var q = await fetchCloudQueue();
+        cloudHistory = (q.items || []).slice(0, 15);
+        var el = document.getElementById('rve-cloud-list');
+        if (el) el.innerHTML = renderCloudStatusHtml();
+
+        var stillPending = cloudHistory.some(function (x) { return x.status === 'pending'; });
+        if (!stillPending) {
+          clearInterval(statusPollTimer);
+          statusPollTimer = null;
+          if (typeof window.__reloadLiveGistData === 'function') window.__reloadLiveGistData();
+          var qrBtns = document.querySelectorAll('#rct-qr-label-overlay .vc-actions button');
+          for (var i = 0; i < qrBtns.length; i++) {
+            if (/Refresh/i.test(qrBtns[i].textContent || '')) {
+              qrBtns[i].click();
+              break;
+            }
+          }
+        }
+      } catch (e) {}
+    }, 5000);
+  }
+
   async function pushDraftsToCloud() {
-    var user = ensureStaffUser();
-    if (!user) return;
+    if (!isSessionUnlocked()) {
+      renderModalBody();
+      return;
+    }
+    touchSession();
+
     var drafts = loadDrafts();
     if (!drafts.length) return alert('Antrean edit masih kosong.');
 
     var tok = (localStorage.getItem(TOKEN_KEY) || '').trim();
-    if (!tok) {
-      var inputTok = prompt(
-        '🔑 HUBUNGKAN HP KE PC MANGOTREE (1x Saja)\n\n' +
-        'Cara cepat: Buka [✏️ Batch Lokasi] di PC -> klik [📱 Pair HP] -> Scan QR pakai kamera HP.\n\n' +
-        'Atau paste GitHub Token Sync Anda di sini:'
-      );
-      if (!inputTok || !inputTok.trim()) return;
-      tok = inputTok.trim();
-      localStorage.setItem(TOKEN_KEY, tok);
-    }
+    var user = getPinOwner() || 'VPH-STAFF';
 
     isSendingCloud = true;
     renderModalBody();
@@ -4102,7 +4364,9 @@
       if (!patchRes.ok) {
         if (patchRes.status === 401 || patchRes.status === 403) {
           localStorage.removeItem(TOKEN_KEY);
-          throw new Error('Token GitHub tidak valid / expired. Silakan Pair ulang dari PC.');
+          lockSessionNow();
+          injectEditButtons();
+          throw new Error('Otorisasi Token dicabut / expired. Silakan Pair ulang dari PC MangoTree.');
         }
         throw new Error('Gagal kirim ke Cloud (HTTP ' + patchRes.status + ')');
       }
@@ -4110,7 +4374,8 @@
       cloudHistory = items.slice(0, 15);
       var sentCount = drafts.length;
       saveDrafts([]);
-      lastNoticeMsg = '🚀 ' + sentCount + ' Label berhasil dikirim ke PC MangoTree!';
+      lastNoticeMsg = '🚀 ' + sentCount + ' Label terkirim ke PC MangoTree! Menunggu eksekusi...';
+      startAutoPollCloudStatus();
     } catch (err) {
       alert('❌ ' + err.message);
     } finally {
@@ -4119,15 +4384,19 @@
     }
   }
 
-  /* 6. Modal Edit Open/Close & Render */
+  /* ═══ 7. MODAL CONTROLLER & PROTECTED VIEWS ═══ */
   window.__rveOpenEdit = function (opts) {
     if (!document.getElementById('rve-modal')) initDomElements();
-    var user = ensureStaffUser();
-    if (!user) return;
-    var subEl = document.getElementById('rve-sub-user');
-    if (subEl) subEl.textContent = 'PIC: ' + user;
-    lastNoticeMsg = '';
 
+    var modal = document.getElementById('rve-modal');
+    var qrOv = document.getElementById('rct-qr-label-overlay');
+    if (qrOv) qrOv.style.setProperty('z-index', '2147483640', 'important');
+
+    if (modal.parentNode === document.body && document.body.lastElementChild !== modal) {
+      document.body.appendChild(modal);
+    }
+
+    lastNoticeMsg = '';
     if (opts && Array.isArray(opts.labels) && opts.labels.length > 0) {
       activeTarget = {
         labels: opts.labels.map(function (x) {
@@ -4141,22 +4410,22 @@
         }),
         newLoc: opts.suggestedLoc ? String(opts.suggestedLoc).toUpperCase() : ''
       };
-    } else {
+    } else if (!opts) {
       activeTarget = null;
     }
 
-    document.getElementById('rve-modal').classList.add('open');
+    modal.classList.add('rve-is-open', 'open');
     renderModalBody();
-
-    setTimeout(function () {
-      var inp = document.getElementById('rve-new-loc-inp');
-      if (inp) inp.focus();
-    }, 100);
   };
 
   window.__rveCloseModal = function () {
+    stopPairQrScanner();
+    if (statusPollTimer) { clearInterval(statusPollTimer); statusPollTimer = null; }
+    forceResetPinMode = false;
     var m = document.getElementById('rve-modal');
-    if (m) m.classList.remove('open');
+    if (m) m.classList.remove('rve-is-open', 'open');
+    var qrOv = document.getElementById('rct-qr-label-overlay');
+    if (qrOv) qrOv.style.removeProperty('z-index');
   };
 
   function renderModalBody() {
@@ -4165,8 +4434,172 @@
     isInjectingDom = true;
 
     try {
+      var topLockBtn = document.getElementById('rve-top-lock');
+      var subEl = document.getElementById('rve-sub-user');
+      var unlocked = isSessionUnlocked();
+
+      if (topLockBtn) topLockBtn.style.display = unlocked ? 'inline-block' : 'none';
+
+      /* ── GERBANG 1: PERANGKAT BELUM DI-PAIR ( ATAU MODE RESET PIN VIA PAIR PC ) ── */
+      if (!isDevicePaired() || forceResetPinMode) {
+        if (subEl) subEl.textContent = forceResetPinMode ? 'Verifikasi Ulang dari PC MangoTree' : 'Perangkat Belum Terdaftar';
+        body.innerHTML =
+          '<div class="rve-card" style="border:2px solid #dc2626;background:#fef2f2">' +
+            '<div style="font-size:14px;font-weight:900;color:#991b1b;margin-bottom:4px">' +
+              (forceResetPinMode ? '🔑 RESET PIN PENGAMAN' : '🔒 PERANGKAT TIDAK DIOTORISASI') +
+            '</div>' +
+            '<div style="font-size:12px;color:#7f1d1d;line-height:1.5">' +
+              'Fitur ubah lokasi rak WMS dikunci khusus untuk HP Staff Warehouse resmi. ' +
+              'Buka menu <b>✏️ Batch Lokasi → 📱 Pair HP</b> di PC MangoTree kantor, lalu scan QR-nya:' +
+            '</div>' +
+            '<div id="rve-pair-video-wrap"><video id="rve-pair-video" playsinline webkit-playsinline muted autoplay></video></div>' +
+            '<button type="button" class="rve-btn orange" id="rve-btn-scan-pair" style="width:100%;margin-top:10px;padding:12px">📷 Scan QR "Pair HP" dari Layar PC</button>' +
+            '<details style="margin-top:10px">' +
+              '<summary style="font-size:11px;font-weight:800;color:#475569;cursor:pointer">Atau input Token Admin PC secara manual</summary>' +
+              '<input type="password" class="rve-inp" id="rve-manual-pair-tok" placeholder="Paste Token PC..." style="font-size:13px;text-transform:none;margin-top:8px">' +
+              '<button type="button" class="rve-btn" id="rve-btn-save-pair-tok" style="width:100%;margin-top:6px">Verifikasi Token PC</button>' +
+            '</details>' +
+            (forceResetPinMode ? '<button type="button" class="rve-btn gray" id="rve-btn-cancel-rst" style="width:100%;margin-top:8px">Batal</button>' : '') +
+          '</div>';
+
+        document.getElementById('rve-btn-scan-pair').onclick = startPairQrScanner;
+        document.getElementById('rve-btn-save-pair-tok').onclick = function () {
+          var v = (document.getElementById('rve-manual-pair-tok').value || '').trim();
+          if (applyPairTokenFromRaw(v)) {
+            injectEditButtons();
+            renderModalBody();
+          } else {
+            alert('❌ Token tidak valid!');
+          }
+        };
+        var cancelRst = document.getElementById('rve-btn-cancel-rst');
+        if (cancelRst) cancelRst.onclick = function () { stopPairQrScanner(); forceResetPinMode = false; renderModalBody(); };
+        return;
+      }
+
+      /* ── GERBANG 2: BUAT PIN RAHASIA PRIBADI (1X SAJA SETELAH PAIR HP) ── */
+      if (!isPinConfigured()) {
+        if (subEl) subEl.textContent = 'Aktivasi Keamanan Perangkat (1x Saja)';
+        body.innerHTML =
+          (lastNoticeMsg ? '<div class="rve-notice">' + esc(lastNoticeMsg) + '</div>' : '') +
+          '<div class="rve-card" style="border:2px solid #0284c7">' +
+            '<div style="font-size:14px;font-weight:900;color:#0a2540;margin-bottom:4px">🛡️ BUAT PIN PENGAMAN EDIT</div>' +
+            '<div style="font-size:11.5px;color:#475569;margin-bottom:12px;line-height:1.45">' +
+              'Agar orang lain yang meminjam HP ini atau scan QR tidak bisa mengacak lokasi rak, buat <b>PIN Rahasia (4–6 angka)</b> khusus untuk HP ini:' +
+            '</div>' +
+            '<div class="rve-lbl">1. Kode Nomor ID Staff VPH Anda</div>' +
+            '<input type="password" inputmode="numeric" maxlength="4" class="rve-inp" id="rve-setup-staff" placeholder="Nomor ID Staff" style="margin-bottom:10px">' +
+            '<div class="rve-lbl">2. Buat PIN Rahasia Baru (4 - 6 Angka)</div>' +
+            '<input type="password" inputmode="numeric" maxlength="6" class="rve-inp rve-pin-inp" id="rve-setup-pin1" placeholder="••••" style="margin-bottom:10px">' +
+            '<div class="rve-lbl">3. Ulangi PIN Rahasia</div>' +
+            '<input type="password" inputmode="numeric" maxlength="6" class="rve-inp rve-pin-inp" id="rve-setup-pin2" placeholder="••••" style="margin-bottom:12px">' +
+            '<button type="button" class="rve-btn green" id="rve-btn-save-pin" style="width:100%;padding:13px;font-size:13px">🔒 Aktifkan Kunci PIN</button>' +
+          '</div>';
+
+        document.getElementById('rve-btn-save-pin').onclick = function () {
+          var stDigits = String(document.getElementById('rve-setup-staff').value || '').replace(/[^0-9]/g, '');
+          var p1 = String(document.getElementById('rve-setup-pin1').value || '').replace(/[^0-9]/g, '');
+          var p2 = String(document.getElementById('rve-setup-pin2').value || '').replace(/[^0-9]/g, '');
+
+          if (!STAFF_MAP[stDigits]) {
+            return alert('❌ Kode Nomor ID Staff tidak terdaftar di Warehouse VPHA!');
+          }
+          if (p1.length < 4 || p1.length > 6) {
+            return alert('❌ PIN Rahasia wajib 4 sampai 6 angka!');
+          }
+          if (p1 !== p2) {
+            return alert('❌ Konfirmasi PIN tidak sama, silakan ketik ulang.');
+          }
+
+          var ownerName = STAFF_MAP[stDigits];
+          localStorage.setItem(PIN_OWNER_KEY, ownerName);
+          localStorage.setItem(PIN_HASH_KEY, hashSecretPin(p1, ownerName));
+          localStorage.setItem('rct_user_id', ownerName);
+          localStorage.removeItem(FAIL_CNT_KEY);
+          localStorage.removeItem(LOCK_UNTIL_KEY);
+
+          sessionUnlockedUntil = Date.now() + SESSION_TTL_MS;
+          lastNoticeMsg = '🛡️ PIN Pengaman aktif! Sesi terbuka untuk 3 menit.';
+          renderModalBody();
+        };
+        setTimeout(function () { document.getElementById('rve-setup-staff')?.focus(); }, 100);
+        return;
+      }
+
+      /* ── GERBANG 3: LAYAR TERKUNCI PIN / BLOKIR BRUTE-FORCE ── */
+      var lockSec = getLockoutRemainingSec();
+      if (!unlocked || lockSec > 0) {
+        var owner = getPinOwner();
+        if (subEl) subEl.textContent = 'Terkunci · ' + owner;
+
+        body.innerHTML =
+          '<div class="rve-card" style="border:2px solid ' + (lockSec > 0 ? '#dc2626' : '#0a2540') + ';text-align:center;padding:18px 14px">' +
+            '<div style="font-size:32px;margin-bottom:4px">' + (lockSec > 0 ? '⛔' : '🔒') + '</div>' +
+            '<div style="font-size:14.5px;font-weight:900;color:#0a2540">' +
+              (lockSec > 0 ? 'AKSES EDIT DIBEKUKAN SEMENTARA' : 'MASUKKAN PIN PENGAMAN EDIT') +
+            '</div>' +
+            '<div style="font-size:11.5px;color:#64748b;margin:4px 0 14px">PIC Terdaftar: <b>' + esc(owner) + '</b></div>' +
+            (lockSec > 0 ? (
+              '<div style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;padding:12px;border-radius:9px;font-size:12.5px;font-weight:800;margin-bottom:10px">' +
+                'Terlalu banyak salah PIN!<br>Coba lagi dalam <b>' + Math.floor(lockSec / 60) + 'm ' + (lockSec % 60) + 'd</b>.' +
+              '</div>'
+            ) : (
+              '<input type="password" inputmode="numeric" maxlength="6" class="rve-inp rve-pin-inp" id="rve-unlock-pin" placeholder="••••" style="margin-bottom:10px">' +
+              '<button type="button" class="rve-btn green" id="rve-btn-unlock" style="width:100%;padding:13px;font-size:13.5px">🔓 Buka Kunci Edit</button>'
+            )) +
+            '<div style="margin-top:12px">' +
+              '<button type="button" id="rve-link-reset-pin" style="background:none;border:none;color:#64748b;font-size:11px;text-decoration:underline;cursor:pointer">Lupa PIN / Ganti Staff? Scan ulang QR Pair di PC</button>' +
+            '</div>' +
+          '</div>';
+
+        var rstLink = document.getElementById('rve-link-reset-pin');
+        if (rstLink) {
+          rstLink.onclick = function () {
+            forceResetPinMode = true;
+            renderModalBody();
+          };
+        }
+
+        var unlockBtn = document.getElementById('rve-btn-unlock');
+        var unlockInp = document.getElementById('rve-unlock-pin');
+        function tryUnlockPin() {
+          if (getLockoutRemainingSec() > 0) { renderModalBody(); return; }
+          var val = String(unlockInp ? unlockInp.value : '').replace(/[^0-9]/g, '');
+          if (!val) return;
+          var expected = localStorage.getItem(PIN_HASH_KEY);
+          if (hashSecretPin(val, owner) === expected) {
+            localStorage.removeItem(FAIL_CNT_KEY);
+            localStorage.removeItem(LOCK_UNTIL_KEY);
+            sessionUnlockedUntil = Date.now() + SESSION_TTL_MS;
+            renderModalBody();
+            setTimeout(function () { document.getElementById('rve-new-loc-inp')?.focus(); }, 80);
+          } else {
+            var fails = Number(localStorage.getItem(FAIL_CNT_KEY) || 0) + 1;
+            if (fails >= MAX_PIN_ATTEMPTS) {
+              localStorage.setItem(LOCK_UNTIL_KEY, String(Date.now() + LOCKOUT_DURATION_MS));
+              localStorage.setItem(FAIL_CNT_KEY, '0');
+              renderModalBody();
+            } else {
+              localStorage.setItem(FAIL_CNT_KEY, String(fails));
+              alert('❌ PIN Salah! Sisa percobaan sebelum diblokir 5 menit: ' + (MAX_PIN_ATTEMPTS - fails) + 'x');
+              if (unlockInp) { unlockInp.value = ''; unlockInp.focus(); }
+            }
+          }
+        }
+
+        if (unlockBtn) unlockBtn.onclick = tryUnlockPin;
+        if (unlockInp) {
+          unlockInp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); tryUnlockPin(); } };
+          setTimeout(function () { unlockInp.focus(); }, 100);
+        }
+        return;
+      }
+
+      /* ── GERBANG 4: SESI TERBUKA (FORM EDIT LOKASI PENUH) ── */
+      touchSession();
       var drafts = loadDrafts();
-      var hasTok = !!localStorage.getItem(TOKEN_KEY);
+      var staff = getPinOwner();
+      if (subEl) subEl.textContent = '🔓 Terbuka (Auto-Lock 3m) · ' + staff;
       var html = '';
 
       if (lastNoticeMsg) {
@@ -4178,24 +4611,24 @@
         html +=
           '<div class="rve-card" style="border:2px solid #ea580c">' +
             '<div class="rve-lbl" style="color:#c2410c">' +
-              (isMulti ? ('📦 PINDAHKAN PACKING BOX (' + activeTarget.labels.length + ' LABEL)') : '🎯 UBAH LOKASI LABEL') +
+              (isMulti ? ('📦 UBAH LOKASI PACKING BOX (' + activeTarget.labels.length + ' LABEL AKTIF)') : '🎯 UBAH LOKASI LABEL') +
             '</div>' +
-            '<div style="max-height:135px;overflow-y:auto;margin-bottom:10px">' +
+            '<div style="max-height:145px;overflow-y:auto;margin-bottom:10px">' +
               activeTarget.labels.map(function (it, idx) {
-                return '<label style="display:flex;align-items:center;justify-content:space-between;padding:5px 6px;background:#f8fafc;border-radius:6px;margin-bottom:4px;font-size:12px;cursor:pointer">' +
+                return '<label style="display:flex;align-items:center;justify-content:space-between;padding:6px 7px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;margin-bottom:4px;font-size:12px;cursor:pointer">' +
                   '<span style="display:flex;align-items:center;gap:7px">' +
                     (isMulti ? '<input type="checkbox" class="rve-tgt-cb" data-idx="' + idx + '" ' + (it.checked ? 'checked' : '') + ' style="transform:scale(1.2)">' : '') +
-                    '<b style="font-family:Consolas,monospace;color:#0a2540">' + esc(it.label) + '</b>' +
-                    '<span style="color:#64748b;font-size:11px">' + esc(it.partNo) + '</span>' +
+                    '<span><b style="font-family:Consolas,monospace;color:#0a2540">' + esc(it.label) + '</b>' +
+                    '<div style="color:#64748b;font-size:10.5px">' + esc(it.partNo) + '</div></span>' +
                   '</span>' +
-                  '<span style="background:#e2e8f0;color:#334155;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;font-weight:800;font-size:11px">Lama: ' + esc(it.oldLoc) + '</span>' +
+                  '<span style="background:#e2e8f0;color:#334155;padding:3px 7px;border-radius:5px;font-family:Consolas,monospace;font-weight:900;font-size:11px">Lama: ' + esc(it.oldLoc) + '</span>' +
                 '</label>';
               }).join('') +
             '</div>' +
-            '<div class="rve-lbl">📍 Masukkan Lokasi Rak Baru (Contoh: B2-1 / A10-3)</div>' +
-            '<input type="text" class="rve-inp" id="rve-new-loc-inp" placeholder="KETIK RAK BARU: B2-1" value="' + esc(activeTarget.newLoc) + '">' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">' +
-              '<button type="button" class="rve-btn orange" id="rve-btn-add-target">➕ Simpan Antrean</button>' +
+            '<div class="rve-lbl">📍 Ketik Lokasi Rak Baru (Contoh: B2-1 / A1-3)</div>' +
+            '<input type="text" class="rve-inp" id="rve-new-loc-inp" placeholder="MISAL: B2-1" value="' + esc(activeTarget.newLoc) + '">' +
+            '<div style="display:grid;grid-template-columns:1fr 1.15fr;gap:8px;margin-top:9px">' +
+              '<button type="button" class="rve-btn orange" id="rve-btn-add-target">➕ Antrean</button>' +
               '<button type="button" class="rve-btn green" id="rve-btn-send-now">🚀 Langsung Kirim PC</button>' +
             '</div>' +
           '</div>';
@@ -4203,13 +4636,13 @@
 
       html +=
         '<details class="rve-card" ' + (!activeTarget && drafts.length === 0 ? 'open' : '') + '>' +
-          '<summary style="font-size:11.5px;font-weight:900;color:#0a2540;cursor:pointer">⌨️ Input Cepat / Batch Manual (Support Tgl Prefix: 014 B2-1)</summary>' +
+          '<summary style="font-size:11.5px;font-weight:900;color:#0a2540;cursor:pointer">⌨️ Input Cepat / Batch Manual (014 B2-1)</summary>' +
           '<div style="margin-top:10px">' +
             '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px">' +
               '<b>Tgl Prefix (ddmmyy):</b>' +
               '<input type="text" id="rve-pref-date" value="' + esc(getDefaultDatePrefix()) + '" style="width:82px;padding:5px 8px;border:1.5px solid #cbd5e1;border-radius:6px;font-family:Consolas,monospace;font-weight:800;text-align:center">' +
             '</div>' +
-            '<textarea id="rve-manual-ta" rows="3" style="width:100%;padding:8px;border:1.5px solid #cbd5e1;border-radius:8px;font-family:Consolas,monospace;font-size:12px;text-transform:uppercase" placeholder="050526-014 B2-1\n015 A3-2"></textarea>' +
+            '<textarea id="rve-manual-ta" rows="3" style="width:100%;box-sizing:border-box;padding:8px;border:1.5px solid #cbd5e1;border-radius:8px;font-family:Consolas,monospace;font-size:12px;text-transform:uppercase" placeholder="050526-014 B2-1\n081226-005 B2-1"></textarea>' +
             '<button type="button" class="rve-btn" id="rve-btn-parse-ta" style="width:100%;margin-top:6px">➕ Masukkan ke Antrean</button>' +
           '</div>' +
         '</details>';
@@ -4221,9 +4654,9 @@
         '</div>';
 
       if (drafts.length === 0) {
-        html += '<div style="text-align:center;color:#94a3b8;padding:16px 8px;font-size:12px">Belum ada antrean edit lokasi.</div>';
+        html += '<div style="text-align:center;color:#94a3b8;padding:12px 8px;font-size:12px">Belum ada antrean tersimpan.</div>';
       } else {
-        html += '<div style="max-height:190px;overflow-y:auto;margin-bottom:10px">' +
+        html += '<div style="max-height:170px;overflow-y:auto;margin-bottom:10px">' +
           drafts.map(function (d, i) {
             return '<div class="rve-qrow">' +
               '<div>' +
@@ -4241,7 +4674,7 @@
         html +=
           '<div style="display:grid;gap:7px">' +
             '<button type="button" class="rve-btn green" id="rve-act-cloud" style="padding:13px;font-size:13px" ' + (isSendingCloud ? 'disabled' : '') + '>' +
-              (isSendingCloud ? '⏳ Mengirim ke Cloud PC...' : ('☁️ Kirim ke PC MangoTree (' + (hasTok ? 'Terhubung ✅' : 'Pair 1x') + ')')) +
+              (isSendingCloud ? '⏳ Mengirim ke Cloud PC...' : '☁️ Kirim ke PC MangoTree (Terproteksi ✅)') +
             '</button>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">' +
               '<button type="button" class="rve-btn blue" id="rve-act-direct">🖥️ Buka di MangoTree</button>' +
@@ -4263,7 +4696,7 @@
         '</div>';
 
       body.innerHTML = html;
-      bindModalEvents();
+      bindUnlockedEvents();
     } finally {
       setTimeout(function () { isInjectingDom = false; }, 60);
     }
@@ -4286,11 +4719,12 @@
     }).join('');
   }
 
-  function bindModalEvents() {
+  function bindUnlockedEvents() {
     var cbs = document.querySelectorAll('.rve-tgt-cb');
     for (var i = 0; i < cbs.length; i++) {
       (function (cb) {
         cb.onchange = function () {
+          touchSession();
           var idx = Number(cb.getAttribute('data-idx'));
           if (activeTarget && activeTarget.labels[idx]) {
             activeTarget.labels[idx].checked = cb.checked;
@@ -4304,11 +4738,14 @@
     var locInp = document.getElementById('rve-new-loc-inp');
 
     function saveCurrentTargetToQueue() {
+      if (!isSessionUnlocked()) { renderModalBody(); return false; }
+      touchSession();
       if (!activeTarget) return false;
+
       var rawLoc = locInp ? locInp.value : '';
       var cleanLoc = normalizeRackInput(rawLoc);
       if (!cleanLoc) {
-        alert('❌ Format Lokasi Rak belum diisi / salah!\nContoh yang benar: B2-1, A1-4, atau C10-2');
+        alert('❌ Format Lokasi Rak tidak valid!\nGunakan format rak resmi gudang, contoh: A1-4, B2-1, atau C10-2');
         if (locInp) locInp.focus();
         return false;
       }
@@ -4317,6 +4754,12 @@
         alert('Pilih minimal 1 label.');
         return false;
       }
+      var allSame = chosen.every(function (x) { return x.oldLoc === cleanLoc; });
+      if (allSame) {
+        alert('⚠️ Lokasi tujuan (' + cleanLoc + ') sama persis dengan lokasi saat ini!');
+        return false;
+      }
+
       var toSave = chosen.map(function (it) {
         return { label: it.label, oldLoc: it.oldLoc, newLoc: cleanLoc, partNo: it.partNo };
       });
@@ -4327,12 +4770,7 @@
       return true;
     }
 
-    if (addTgtBtn) {
-      addTgtBtn.onclick = function (e) {
-        e.preventDefault();
-        saveCurrentTargetToQueue();
-      };
-    }
+    if (addTgtBtn) addTgtBtn.onclick = function (e) { e.preventDefault(); saveCurrentTargetToQueue(); };
     if (sendNowBtn) {
       sendNowBtn.onclick = function (e) {
         e.preventDefault();
@@ -4343,7 +4781,7 @@
       locInp.onkeydown = function (e) {
         if (e.key === 'Enter') {
           e.preventDefault();
-          saveCurrentTargetToQueue();
+          if (saveCurrentTargetToQueue()) pushDraftsToCloud();
         }
       };
     }
@@ -4351,6 +4789,8 @@
     var parseBtn = document.getElementById('rve-btn-parse-ta');
     if (parseBtn) {
       parseBtn.onclick = function () {
+        if (!isSessionUnlocked()) { renderModalBody(); return; }
+        touchSession();
         var prefEl = document.getElementById('rve-pref-date');
         var pref = prefEl ? prefEl.value.trim() : '';
         if (/^\d{6}$/.test(pref)) localStorage.setItem('mt_labelDate', pref);
@@ -4395,6 +4835,7 @@
     for (var d = 0; d < delBtns.length; d++) {
       (function (b) {
         b.onclick = function () {
+          touchSession();
           var idx = Number(b.getAttribute('data-idx'));
           var list = loadDrafts();
           list.splice(idx, 1);
@@ -4424,9 +4865,7 @@
       copyBtn.onclick = function () {
         var txt = loadDrafts().map(function (x) { return x.label + ' ' + x.newLoc; }).join('\n');
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).then(function () {
-            alert('✅ Tersalin ke Clipboard:\n\n' + txt);
-          });
+          navigator.clipboard.writeText(txt).then(function () { alert('✅ Tersalin:\n\n' + txt); });
         } else {
           prompt('Salin teks berikut:', txt);
         }
@@ -4463,10 +4902,76 @@
     }
   }
 
-  /* 7. Inject Tombol [✏️ Edit Rak] Tanpa Optional Chaining & Tanpa Loop */
+  /* ═══ 8. CAPTURE-PHASE CLICK DELEGATION (DENGAN TRIPLE-TAP ADMIN SETUP) ═══ */
+  if (window.__rveGlobalClickHandler) {
+    window.removeEventListener('click', window.__rveGlobalClickHandler, true);
+  }
+  window.__rveGlobalClickHandler = function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    // A. Klik tombol [✏️ Edit Lokasi] di kartu QR luar (Hanya muncul di HP Terdaftar)
+    if (t.closest('.rve-vc-edit')) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.__rveOpenEdit({ labels: extractLabelsFromQrOverlay() });
+      return;
+    }
+
+    // B. Tap teks Lokasi Rak (.vc-info-loc) di kartu QR luar:
+    //    - HP Terdaftar: 1x tap langsung buka PIN Edit
+    //    - HP Belum Terdaftar: tersembunyi, harus 3x tap cepat (Triple-Tap Admin) untuk Pair HP baru
+    if (t.closest('#rct-qr-label-overlay .vc-info-loc')) {
+      if (isDevicePaired()) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.__rveOpenEdit({ labels: extractLabelsFromQrOverlay() });
+      } else {
+        secretTapCount++;
+        if (secretTapTimer) clearTimeout(secretTapTimer);
+        secretTapTimer = setTimeout(function () { secretTapCount = 0; }, 1100);
+        if (secretTapCount >= 3) {
+          secretTapCount = 0;
+          e.preventDefault();
+          e.stopPropagation();
+          window.__rveOpenEdit({ labels: extractLabelsFromQrOverlay() });
+        }
+      }
+      return;
+    }
+
+    // C. Klik tombol [✏️ Edit Rak] di kartu Search / Detail Rak / STO
+    var inlineHit = t.closest('.rve-inline-btn');
+    if (inlineHit && inlineHit.hasAttribute('data-rve-lbl')) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.__rveOpenEdit({
+        labels: [{
+          label: inlineHit.getAttribute('data-rve-lbl') || '',
+          oldLoc: inlineHit.getAttribute('data-rve-loc') || '-',
+          partNo: inlineHit.getAttribute('data-rve-part') || '-'
+        }],
+        suggestedLoc: inlineHit.getAttribute('data-rve-sug') || ''
+      });
+      return;
+    }
+
+    // D. Klik tombol Header atau Floating Bar Antrean
+    if (t.closest('#rve-hdr-btn') || t.closest('#rve-float-bar')) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.__rveOpenEdit(null);
+    }
+  };
+  window.addEventListener('click', window.__rveGlobalClickHandler, true);
+
+  /* ═══ 9. INJECT TOMBOL HANYA UNTUK PERANGKAT YANG SUDAH DI-PAIR ═══ */
   function refreshQueuedBadges() {
+    var paired = isDevicePaired();
     var map = {};
-    loadDrafts().forEach(function (d) { map[d.label] = d.newLoc; });
+    if (paired) {
+      loadDrafts().forEach(function (d) { map[d.label] = d.newLoc; });
+    }
 
     var cards = document.querySelectorAll('.case-card');
     for (var i = 0; i < cards.length; i++) {
@@ -4503,97 +5008,80 @@
     isInjectingDom = true;
 
     try {
-      /* A. Tombol Header (Muncul selama sudah login, termasuk Guest) */
-      var syncInfo = document.getElementById('sync-info');
-      var loggedIn = !!localStorage.getItem('rct_user_id') && !document.body.classList.contains('qr-card-mode');
-      var hdrBtn = document.getElementById('rve-hdr-btn');
+      var paired = isDevicePaired();
+      var curUser = localStorage.getItem('rct_user_id') || '';
+      var isStaffLogin = curUser.indexOf('VPH') === 0;
+      var inNormalApp = !!curUser && !document.body.classList.contains('qr-card-mode');
 
-      if (syncInfo && loggedIn && !hdrBtn) {
+      /* A. Tombol Header: Muncul jika HP Paired ATAU login Staff VPH (untuk Pair HP baru/PWA) */
+      var syncInfo = document.getElementById('sync-info');
+      var hdrBtn = document.getElementById('rve-hdr-btn');
+      var allowHeaderBtn = inNormalApp && (paired || isStaffLogin);
+
+      if (syncInfo && allowHeaderBtn && !hdrBtn) {
         var hb = document.createElement('button');
         hb.type = 'button';
         hb.id = 'rve-hdr-btn';
-        hb.innerHTML = '✏️ Edit Rak';
-        hb.onclick = function () { window.__rveOpenEdit(null); };
+        hb.innerHTML = paired ? '✏️ Edit Rak' : '🔒 Pair Edit';
         syncInfo.appendChild(hb);
-      } else if (!loggedIn && hdrBtn) {
-        hdrBtn.parentNode.removeChild(hdrBtn);
+      } else if (hdrBtn) {
+        if (!allowHeaderBtn) hdrBtn.parentNode.removeChild(hdrBtn);
+        else hdrBtn.innerHTML = paired ? '✏️ Edit Rak' : '🔒 Pair Edit';
       }
 
-      /* B. Kartu Case di Search & Detail Rak */
+      /* Jika HP BELUM di-Pair (orang lewat / Guest), bersihkan semua tombol Edit dari layar! */
+      if (!paired) {
+        var strayBtns = document.querySelectorAll('.rve-vc-edit, .rve-inline-btn');
+        for (var s = 0; s < strayBtns.length; s++) {
+          strayBtns[s].parentNode.removeChild(strayBtns[s]);
+        }
+        updateFloatingBar();
+        return;
+      }
+
+      /* B. Kartu QR Luar (#rct-qr-label-overlay) — Hanya tampil di HP yang sudah di-Pair */
+      var qrActions = document.querySelector('#rct-qr-label-overlay .vc-actions');
+      if (qrActions && !qrActions.querySelector('.rve-vc-edit')) {
+        var editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'vc-btn rve-vc-edit';
+        editBtn.innerHTML = '✏️ Edit Lokasi';
+        qrActions.insertBefore(editBtn, qrActions.firstChild);
+      }
+
+      /* C. Kartu Case di Search & Detail Rak */
       var curHash = String(location.hash || '').replace(/^#/, '').trim().toUpperCase();
       var rackFromHash = /^[A-Z]\d+-\d+$/.test(curHash) ? curHash : '';
 
       var cards = document.querySelectorAll('.case-card');
       for (var i = 0; i < cards.length; i++) {
-        (function (card) {
-          if (card.getAttribute('data-rve-bound') === '1') return;
-          card.setAttribute('data-rve-bound', '1');
+        var card = cards[i];
+        if (card.querySelector('.rve-inline-btn')) continue;
 
-          var meta = card.querySelector('.case-meta');
-          var lblEl = card.querySelector('.case-label');
-          if (!meta || !lblEl) return;
+        var meta = card.querySelector('.case-meta');
+        var lblEl = card.querySelector('.case-label');
+        if (!meta || !lblEl) continue;
 
-          var rawTxt = lblEl.textContent || '';
-          if (rawTxt.indexOf('FEEDER') !== -1 || card.classList.contains('feeder')) return;
-          var mLbl = rawTxt.match(/C?\d{6}-\d+/i);
-          var pureLbl = mLbl ? mLbl[0].toUpperCase() : rawTxt.trim();
-          if (!pureLbl) return;
-          lblEl.setAttribute('data-pure-lbl', pureLbl);
+        var rawTxt = lblEl.textContent || '';
+        if (rawTxt.indexOf('FEEDER') !== -1 || card.classList.contains('feeder')) continue;
+        var mLbl = rawTxt.match(/C?\d{6}-\d+/i);
+        var pureLbl = mLbl ? mLbl[0].toUpperCase() : rawTxt.trim();
+        if (!pureLbl) continue;
+        lblEl.setAttribute('data-pure-lbl', pureLbl);
 
-          var itemEl = card.querySelector('.case-item');
-          var addrEl = card.querySelector('.case-meta-addr');
-          var part = itemEl ? itemEl.textContent.trim() : '-';
-          var addrText = (addrEl ? addrEl.textContent : '').replace(/[^\w-]/g, '').trim() || rackFromHash || '-';
+        var itemEl = card.querySelector('.case-item');
+        var addrEl = card.querySelector('.case-meta-addr');
+        var part = itemEl ? itemEl.textContent.trim() : '-';
+        var addrText = (addrEl ? addrEl.textContent : '').replace(/[^\w-]/g, '').trim() || rackFromHash || '-';
 
-          var btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'rve-inline-btn';
-          btn.innerHTML = '✏️ Edit Rak';
-          btn.onclick = function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            window.__rveOpenEdit({
-              labels: [{ label: pureLbl, oldLoc: addrText, partNo: part }]
-            });
-          };
-          meta.appendChild(btn);
-        })(cards[i]);
-      }
-
-      /* C. Kartu QR Pallet & QR Packing Box */
-      var qrActions = document.querySelector('#rct-qr-label-overlay .vc-actions');
-      if (qrActions && !qrActions.querySelector('.rve-vc-edit')) {
-        var rawHash = String(location.hash || '').replace(/^#/, '');
-        var isPackBox = /mode=packbox/i.test(rawHash);
-        var locEl = document.querySelector('#rct-qr-label-overlay .vc-info-loc');
-        var locNow = locEl ? locEl.textContent.trim() : '-';
-
-        var editBtn = document.createElement('button');
-        editBtn.type = 'button';
-        editBtn.className = 'vc-btn rve-vc-edit';
-        editBtn.innerHTML = '✏️ Edit Lokasi';
-        editBtn.onclick = function () {
-          var collected = [];
-          var codeValEl = document.querySelector('#rct-qr-label-overlay .vc-code-val');
-          if (isPackBox) {
-            var mainPart = codeValEl ? codeValEl.textContent.trim() : '-';
-            var trs = document.querySelectorAll('#rct-qr-label-overlay .vc-table tbody tr:not(.pbv-gone-row)');
-            for (var r = 0; r < trs.length; r++) {
-              var tdLbl = trs[r].querySelector('.vc-td-part');
-              var m = String(tdLbl ? tdLbl.textContent : '').match(/\d{6}-\d+/);
-              if (m) collected.push({ label: m[0], oldLoc: locNow, partNo: mainPart });
-            }
-          } else {
-            var singleLbl = codeValEl ? codeValEl.textContent.trim() : '';
-            var firstTd = document.querySelector('#rct-qr-label-overlay .vc-td-part');
-            var firstPart = firstTd ? firstTd.textContent.trim() : '-';
-            if (singleLbl && singleLbl !== '-') {
-              collected.push({ label: singleLbl, oldLoc: locNow, partNo: firstPart });
-            }
-          }
-          window.__rveOpenEdit({ labels: collected });
-        };
-        qrActions.insertBefore(editBtn, qrActions.firstChild);
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rve-inline-btn';
+        btn.setAttribute('data-rve-lbl', pureLbl);
+        btn.setAttribute('data-rve-loc', addrText);
+        btn.setAttribute('data-rve-part', part);
+        btn.innerHTML = '✏️ Edit Rak';
+        meta.appendChild(btn);
       }
 
       /* D. Daftar "⚠️ SALAH RAK" di STO Live Kamera */
@@ -4610,27 +5098,22 @@
           if (title.indexOf('SALAH RAK') === -1) continue;
           var rows = sCards[c].querySelectorAll('div');
           for (var j = 0; j < rows.length; j++) {
-            (function (row) {
-              if (row.getAttribute('data-rve-sto') === '1' || !row.querySelector('b')) return;
-              var txt = row.textContent || '';
-              var mL = txt.match(/(\d{6}-\d+)/);
-              var mR = txt.match(/Rak:\s*([A-Z]\d+-\d+)/i);
-              if (!mL || !mR) return;
-              row.setAttribute('data-rve-sto', '1');
+            var row = rows[j];
+            if (row.querySelector('.rve-inline-btn') || !row.querySelector('b')) continue;
+            var txt = row.textContent || '';
+            var mL = txt.match(/(\d{6}-\d+)/);
+            var mR = txt.match(/Rak:\s*([A-Z]\d+-\d+)/i);
+            if (!mL || !mR) continue;
 
-              var fixBtn = document.createElement('button');
-              fixBtn.type = 'button';
-              fixBtn.className = 'rve-inline-btn';
-              fixBtn.innerHTML = suggestedStoRack ? ('✏️ Fix → ' + suggestedStoRack) : '✏️ Fix Rak';
-              fixBtn.onclick = function (ev) {
-                ev.stopPropagation();
-                window.__rveOpenEdit({
-                  labels: [{ label: mL[1], oldLoc: mR[1], partNo: '-' }],
-                  suggestedLoc: suggestedStoRack
-                });
-              };
-              row.appendChild(fixBtn);
-            })(rows[j]);
+            var fixBtn = document.createElement('button');
+            fixBtn.type = 'button';
+            fixBtn.className = 'rve-inline-btn';
+            fixBtn.setAttribute('data-rve-lbl', mL[1]);
+            fixBtn.setAttribute('data-rve-loc', mR[1]);
+            fixBtn.setAttribute('data-rve-part', '-');
+            fixBtn.setAttribute('data-rve-sug', suggestedStoRack);
+            fixBtn.innerHTML = suggestedStoRack ? ('✏️ Fix → ' + suggestedStoRack) : '✏️ Fix Rak';
+            row.appendChild(fixBtn);
           }
         }
       }
@@ -4642,7 +5125,6 @@
     }
   }
 
-  /* Boot Aman */
   function bootAddon() {
     initDomElements();
     checkPairHash();
@@ -4658,12 +5140,12 @@
           continue;
         }
         if (injectTimer) clearTimeout(injectTimer);
-        injectTimer = setTimeout(injectEditButtons, 200);
+        injectTimer = setTimeout(injectEditButtons, 180);
         break;
       }
     }).observe(document.body, { childList: true, subtree: true });
 
-    setInterval(injectEditButtons, 1500);
+    setInterval(injectEditButtons, 1200);
   }
 
   if (document.body) bootAddon();
