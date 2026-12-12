@@ -5154,25 +5154,17 @@
 </script>
 
  <!-- ═════════════════════════════════════════════════════════════════════
-     ADD-ON KONEKSI QR FINISH GOOD (#fg=...) & ROOM FINISH GOOD MOBILE V2
-     - Live Scanner Gaya Komponen: Voice On/Off (🔊/🔇), Beep, Flash (🔦),
-       Zoom 1x/1.5x/2x/3x (Hardware + HD Center-Crop), Flip (🔄), Screen Flash
-     - Suara Bahasa Indonesia membaca: PART NAME ➔ LOKASI RAK ➔ QTY
+     ADD-ON KONEKSI QR FINISH GOOD (#fg=...) & ROOM FINISH GOOD MOBILE V3
+     - Packing 100% Murni Sistem Sendiri (rct-fg-stock.json, Tanpa MangoTree)
+     - Fix Total QR Scanner STO & Live Scan (3-Pass HD + Multi-CDN jsQR)
+     - Voice On/Off (🔊/🔇: Part Name ➔ Lokasi ➔ Qty), Flash (🔦), Zoom 1x-3x
      - 100% Terisolasi — Tidak mengubah fitur Room Komponen yang sudah ada
      ═════════════════════════════════════════════════════════════════════ -->
 <style>
   #rct-fg-qr-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 2147483646;
-    background: #e2e8f0;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    padding: 14px 12px 34px;
-    font-family: Arial, Helvetica, sans-serif;
+    position: fixed; inset: 0; z-index: 2147483646; background: #e2e8f0; overflow-y: auto;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: 14px 12px 34px; font-family: Arial, Helvetica, sans-serif;
   }
   html.rct-pwa-standalone #rct-fg-qr-overlay,
   html.rct-pwa-standalone .rfgm-hdr {
@@ -5200,11 +5192,9 @@
     display: inline-block; background: #16a34a; color: #fff; font-size: 9px;
     font-weight: 900; padding: 2px 6px; border-radius: 4px; margin-left: 5px;
   }
-
   #rv-hdr-fg-btn {
-    background: linear-gradient(135deg, #059669, #047857);
-    border: 1px solid #6ee7b7; color: #ffffff; padding: 3px 9px;
-    border-radius: 5px; font-size: 10.5px; font-weight: 800; cursor: pointer;
+    background: linear-gradient(135deg, #059669, #047857); border: 1px solid #6ee7b7;
+    color: #ffffff; padding: 3px 9px; border-radius: 5px; font-size: 10.5px; font-weight: 800; cursor: pointer;
   }
   .rv-fg-home-btn {
     width: 100%; padding: 13px 14px; border: none; border-radius: 10px; font-weight: 800;
@@ -5212,7 +5202,6 @@
     box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35); cursor: pointer;
     display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px;
   }
-
   #rv-fg-room-modal {
     position: fixed; inset: 0; z-index: 100050; background: #f1f5f9;
     display: none; flex-direction: column; overflow: hidden;
@@ -5239,9 +5228,9 @@
   .rfgm-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; }
   .rfgm-kpi {
     background: #fff; border-radius: 10px; padding: 9px 8px; text-align: center;
-    border-bottom: 3px solid #10b981; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    border-bottom: 3px solid #10b981; box-shadow: 0 1px 3px rgba(0,0,0,0.05); cursor: pointer;
   }
-  .rfgm-kpi b { display: block; font-size: 18px; font-weight: 900; color: #0f172a; }
+  .rfgm-kpi b { display: block; font-size: 17px; font-weight: 900; color: #0f172a; }
   .rfgm-kpi span { font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; }
   .rfgm-rgrid {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; max-height: 175px;
@@ -5260,10 +5249,14 @@
   .rfgm-bcard {
     background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #059669;
     border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
-    display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
   .rfgm-bcard.packed { border-left-color: #7c3aed; background: #faf5ff; }
   .rfgm-bcard.disc { border-left-color: #6d28d9; }
+  .rfgm-mini-act {
+    margin-top: 6px; padding: 5px 9px; border: none; border-radius: 6px;
+    font-size: 10.5px; font-weight: 800; color: #fff; cursor: pointer;
+  }
   #rfgm-video { transition: transform 0.18s ease; transform-origin: center center; }
 
   @media print {
@@ -5286,7 +5279,7 @@
   <div class="rfgm-hdr">
     <div>
       <div style="font-size:14.5px;font-weight:900;letter-spacing:0.3px">🏁 ROOM FINISH GOOD — ZONA RAK A</div>
-      <div style="font-size:10px;opacity:0.88;margin-top:2px" id="rfgm-sync-sub">Live Kamera & Suara Aktif</div>
+      <div style="font-size:10px;opacity:0.88;margin-top:2px" id="rfgm-sync-sub">Sistem Mandiri · Kamera & Suara Aktif</div>
     </div>
     <div style="display:flex;gap:6px;align-items:center">
       <button type="button" class="rvs-icon-btn" id="rfgm-btn-sync" title="Sync Cloud FG">🔄</button>
@@ -5296,13 +5289,13 @@
   </div>
 
   <div class="rfgm-tabs">
-    <div class="rfgm-tab active" data-fgtab="stock">📊 RAK A & STOK</div>
+    <div class="rfgm-tab active" data-fgtab="stock">📊 RAK A & PACKING</div>
     <div class="rfgm-tab" data-fgtab="scan">📷 SCAN QR FG</div>
     <div class="rfgm-tab" data-fgtab="sto">🎯 STO RAK A</div>
   </div>
 
   <div class="rfgm-body">
-    <!-- PANEL KAMERA PRO (SHARED UNTUK SCAN QR FG & STO RAK A — PERSIS KOMPONEN) -->
+    <!-- PANEL KAMERA PRO (DIPAKAI BERSAMA OLEH SCAN QR FG & STO RAK A) -->
     <div class="rvs-cam-box" id="rfgm-cam-box">
       <div class="rvs-cam-bar">
         <span>📷 LIVE SCANNER FG</span>
@@ -5316,15 +5309,15 @@
       <div class="rvs-cam-stage">
         <video class="rvs-video" id="rfgm-video" playsinline webkit-playsinline muted autoplay></video>
         <div class="rvs-reticle"><div class="rvs-laser"></div></div>
-        <div class="rvs-cam-pill" id="rfgm-cam-pill">⏳ Membuka kamera belakang...</div>
+        <div class="rvs-cam-pill" id="rfgm-cam-pill">⏳ Membuka kamera...</div>
       </div>
     </div>
 
-    <!-- BAR TOMBOL BUKA KAMERA + INPUT MANUAL (MUNCUL DI TAB SCAN & STO) -->
+    <!-- BAR TOMBOL KAMERA + INPUT MANUAL -->
     <div class="rvs-card" id="rfgm-scanbar-card" style="display:none">
       <div class="rvs-scan-row">
         <button type="button" class="rvs-btn cam" id="rfgm-btn-cam-toggle">📷 Buka Kamera</button>
-        <input type="text" id="rfgm-scan-input" placeholder="Ketik / Scan Label FG..." autocomplete="off" enterkeyhint="done" style="box-sizing:border-box">
+        <input type="text" id="rfgm-scan-input" placeholder="Ketik / Tembak QR Label FG..." autocomplete="off" enterkeyhint="done" style="box-sizing:border-box">
         <button type="button" class="rvs-btn navy" id="rfgm-btn-scan-go">OK</button>
       </div>
     </div>
@@ -5338,19 +5331,21 @@
   'use strict';
 
   var GIST_ID = 'b74c1d01a673dfb257e766ac144c42ee';
-  var FG_RAW_URL = 'https://gist.githubusercontent.com/biansyah07/' + GIST_ID + '/raw/rct-fg-stock.json';
+  var FG_FILE = 'rct-fg-stock.json';
+  var FG_RAW_URL = 'https://gist.githubusercontent.com/biansyah07/' + GIST_ID + '/raw/' + FG_FILE;
+  var TOKEN_KEY = 'RCT_GITHUB_TOKEN';
   var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var fgAudioCtx = null;
 
   var fgStore = {
     state: 'idle',
+    rawDoc: null,
     updatedAt: 0,
     syncedLabel: '',
-    cutoffDm: '',
     boxes: [],
     lastFreedRacks: {},
     partMeta: {},
-    mtSnap: { dates: [], pack: [], deliv: [] }
+    savingCloud: false
   };
 
   var fgUi = {
@@ -5358,7 +5353,8 @@
     voiceOn: true,
     selectedVoice: null,
     tab: 'stock', // 'stock' | 'scan' | 'sto'
-    viewStatus: 'RACK_A',
+    scanActionMode: 'info', // 'info' | 'pack'
+    viewStatus: 'RACK_A',   // 'RACK_A' | 'PACKED'
     filterRack: '',
     showRackGrid: false,
     search: '',
@@ -5375,8 +5371,11 @@
     zoomLevels: [1, 1.5, 2, 3],
     zoomIdx: 0,
     detector: null,
+    detectorChecked: false,
+    jsQrLoading: false,
     camTimer: null,
     camBusy: false,
+    frameTick: 0,
     cooldown: {}
   };
 
@@ -5393,7 +5392,42 @@
     try { return decodeURIComponent(s); } catch (e) { return s; }
   }
 
-  /* ═══ 1. ENGINE AUDIO BEEP & SUARA BAHASA INDONESIA (PART NAME, LOKASI, QTY) ═══ */
+  function getPairedToken() {
+    return String(localStorage.getItem(TOKEN_KEY) || '').trim();
+  }
+
+  /* ═══ PRELOAD DECODER QR SEJAK AWAL (3 SERVER CDN CADANGAN + SAFE BARCODEDETECTOR) ═══ */
+  function preloadFgQrDecoders() {
+    if (!fgUi.detectorChecked) {
+      fgUi.detectorChecked = true;
+      if ('BarcodeDetector' in window && typeof window.BarcodeDetector.getSupportedFormats === 'function') {
+        window.BarcodeDetector.getSupportedFormats().then(function (fmts) {
+          if (Array.isArray(fmts) && fmts.indexOf('qr_code') !== -1) {
+            try { fgUi.detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { fgUi.detector = null; }
+          }
+        }).catch(function () { fgUi.detector = null; });
+      }
+    }
+    if (window.jsQR || fgUi.jsQrLoading) return;
+    fgUi.jsQrLoading = true;
+    var cdns = [
+      'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js',
+      'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'
+    ];
+    function tryLoad(idx) {
+      if (window.jsQR || idx >= cdns.length) { fgUi.jsQrLoading = false; return; }
+      var s = document.createElement('script');
+      s.src = cdns[idx];
+      s.onload = function () { fgUi.jsQrLoading = false; };
+      s.onerror = function () { tryLoad(idx + 1); };
+      document.head.appendChild(s);
+    }
+    tryLoad(0);
+  }
+  preloadFgQrDecoders();
+
+  /* ═══ 1. ENGINE AUDIO BEEP & SUARA INDONESIA (PART NAME ➔ LOKASI ➔ QTY) ═══ */
   function unlockFgAudioAndVoice() {
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
@@ -5457,7 +5491,7 @@
       if (!fgUi.selectedVoice) pickFgIndoVoice();
       var u = new SpeechSynthesisUtterance(txt);
       u.lang = 'id-ID';
-      u.rate = isIOS ? 1.18 : 1.48;
+      u.rate = isIOS ? 1.18 : 1.46;
       u.pitch = 1.04;
       u.volume = 1.0;
       if (fgUi.selectedVoice) u.voice = fgUi.selectedVoice;
@@ -5496,7 +5530,6 @@
     return m[1].split('').join(' ') + ' ' + numToIndoWords(+m[2]) + (m[3] ? ' ' + numToIndoWords(+m[3]) : '');
   }
 
-  /* Format Part Name VPHA agar diucapkan super jelas oleh suara Bahasa Indonesia */
   function spellFgPartName(partName) {
     var s = String(partName || '').trim();
     if (!s || s === '-') return 'Part tanpa nama';
@@ -5504,15 +5537,12 @@
     s = s.replace(/(\d+)\s*[xX×]\s*(\d+)/g, '$1 kali $2');
     s = s.replace(/[()\/\-_,]+/g, ' ');
     s = s.replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z])/g, '$1 $2');
-
     var keepWords = {
       'SUZUKI':1,'TOYOTA':1,'DAIHATSU':1,'HYUNDAI':1,'ASTRA':1,'FUSO':1,'VALEO':1,
       'COVER':1,'DISC':1,'SET':1,'NEW':1,'FACING':1,'CLUTCH':1,'ASSY':1,'EXPORT':1,
       'KALI':1,'DIAMETER':1,'COLOMBIA':1,'BRAZIL':1,'MEXICO':1,'INDIA':1,'KOREA':1
     };
-
-    var tokens = s.split(/\s+/).filter(Boolean);
-    var out = tokens.map(function (tk) {
+    return s.split(/\s+/).filter(Boolean).map(function (tk) {
       if (/^\d+$/.test(tk)) {
         if (tk.length > 1 && tk.charAt(0) === '0') {
           return tk.split('').map(function (d) { return numToIndoWords(+d); }).join(' ');
@@ -5520,15 +5550,11 @@
         return numToIndoWords(+tk);
       }
       var up = tk.toUpperCase();
-      if (keepWords[up] || (up.length >= 4 && /[AEIOU]/.test(up))) {
-        return tk;
-      }
+      if (keepWords[up] || (up.length >= 4 && /[AEIOU]/.test(up))) return tk;
       return up.split('').join(' ');
-    });
-    return out.join(' ');
+    }).join(' ');
   }
 
-  /* Susun kalimat suara: PART NAME ➔ LOKASI ➔ QTY */
   function buildFgSpeechLines(boxObj, prefixAlert) {
     if (!boxObj) return [];
     var pSpeech = spellFgPartName(boxObj.partName || boxObj.salePno);
@@ -5584,18 +5610,21 @@
     '<path fill="#4A6578" d="M107,45 L134,55.5 Q188,50 252,53 Q188,53.5 129.5,65 Z"/>' +
     '</svg>';
 
-  /* ═══ 2. PARSER QR FINISH GOOD & FETCH CLOUD GIST ═══ */
+  /* ═══ 2. PARSER QR FINISH GOOD ULTRA-TOLERAN & CLOUD SYNC MURNI ═══ */
   function parseFgPayloadObject(rawStr) {
     var s = String(rawStr || '').trim();
     if (!s) return null;
     var dec = safeDec(s);
 
-    var mHash = dec.match(/#?(fg=(?:FG|SET)\d{6}-\d+[^#\s]*)/i);
-    if (mHash && mHash[1]) {
-      var p = new URLSearchParams(mHash[1]);
+    /* 1. Cek URL QR Finish Good (#fg=FG121226-016&... atau ?fg=1#fg=FG121226-016&...) */
+    var idxHashFg = dec.search(/[#&?]fg=(?:FG|SET)\d{6}/i);
+    if (idxHashFg !== -1) {
+      var qPart = dec.slice(idxHashFg + 1);
+      var p = new URLSearchParams(qPart);
       var code = String(p.get('fg') || '').trim().toUpperCase();
       if (code) {
         return {
+          kind: 'fg',
           label: code,
           salePno: String(p.get('s') || '').trim().toUpperCase(),
           prodPno: String(p.get('p') || '').trim().toUpperCase(),
@@ -5610,9 +5639,18 @@
       }
     }
 
-    var mDirect = dec.match(/\b((?:FG|SET)\d{6}-\d+(?:-[A-Z0-9]+)?)\b/i);
-    if (mDirect) {
-      return { label: mDirect[1].toUpperCase() };
+    /* 2. Tangkap kode FG / SET dimanapun (termasuk jika simbol '-' berubah jadi '/' atau '_' oleh scanner gun) */
+    var mCode = dec.match(/\b(FG|SET)\s*(\d{6})[\-\/_](\d{2,4}(?:[\-\/_][A-Z0-9]+)?)\b/i);
+    if (mCode) {
+      return {
+        kind: 'fg',
+        label: (mCode[1] + mCode[2] + '-' + mCode[3].replace(/[\/_]/g, '-')).toUpperCase()
+      };
+    }
+
+    /* 3. Deteksi jika yang ter-scan ternyata QR Pallet Komponen (#label=121226-001) */
+    if (/label=C?\d{6}-\d+/i.test(dec) || /^C?\d{6}-\d{3,4}$/i.test(dec)) {
+      return { kind: 'component_qr' };
     }
     return null;
   }
@@ -5621,7 +5659,8 @@
     var h = String(window.location.hash || '').replace(/^#/, '').trim();
     if (!h) return null;
     if (!/^fg=/i.test(h) && !/^fg=/i.test(safeDec(h))) return null;
-    return parseFgPayloadObject(h);
+    var res = parseFgPayloadObject('#' + h);
+    return (res && res.kind === 'fg') ? res : null;
   }
 
   function getZoneARacks() {
@@ -5641,11 +5680,13 @@
 
     try {
       var parsed = null;
+      var tok = getPairedToken();
+      var headers = tok.length >= 15 ? { 'Authorization': 'token ' + tok } : {};
       try {
-        var apiRes = await fetch('https://api.github.com/gists/' + GIST_ID + '?_fg=' + Date.now(), { cache: 'no-store' });
+        var apiRes = await fetch('https://api.github.com/gists/' + GIST_ID + '?_fg=' + Date.now(), { cache: 'no-store', headers: headers });
         if (apiRes.ok) {
           var meta = await apiRes.json();
-          var f = meta && meta.files && meta.files['rct-fg-stock.json'];
+          var f = meta && meta.files && meta.files[FG_FILE];
           if (f) {
             if (!f.truncated && typeof f.content === 'string') parsed = JSON.parse(f.content);
             else if (f.raw_url) {
@@ -5663,15 +5704,14 @@
       }
 
       if (parsed && Array.isArray(parsed.boxes)) {
+        fgStore.rawDoc = parsed;
         fgStore.boxes = parsed.boxes;
         fgStore.lastFreedRacks = parsed.lastFreedRacks || {};
         fgStore.partMeta = parsed.partMeta || {};
-        fgStore.cutoffDm = parsed.cutoffDm || '';
-        fgStore.mtSnap = parsed.mtSnapshot || { dates: [], pack: [], deliv: [] };
         fgStore.updatedAt = parsed.updatedAt || Date.now();
         fgStore.syncedLabel = parsed.updatedAt
           ? new Date(parsed.updatedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })
-          : ((parsed.mtSnapshot && parsed.mtSnapshot.syncedAt) || 'Terbaru');
+          : 'Terbaru';
         fgStore.state = 'loaded';
       } else {
         fgStore.state = 'loaded';
@@ -5686,14 +5726,104 @@
     }
   }
 
-  function sumMtRowFromCutoff(row) {
-    if (!row || !row.byDate) return 0;
-    var dates = (fgStore.mtSnap && fgStore.mtSnap.dates) || Object.keys(row.byDate);
-    var cutIdx = dates.indexOf(fgStore.cutoffDm);
-    if (cutIdx === -1) return Number(row.byDate[fgStore.cutoffDm] || row.sum || 0) || 0;
-    var tot = 0;
-    for (var i = cutIdx; i < dates.length; i++) tot += Number(row.byDate[dates[i]] || 0) || 0;
-    return tot;
+  /* Simpan Perubahan Packing Sistem Mandiri Langsung ke rct-fg-stock.json */
+  async function saveFgSystemToCloud(logAction, logDetail) {
+    var tok = getPairedToken();
+    if (tok.length < 15 || !fgStore.rawDoc) return false;
+    fgStore.savingCloud = true;
+    try {
+      fgStore.rawDoc.boxes = fgStore.boxes;
+      fgStore.rawDoc.lastFreedRacks = fgStore.lastFreedRacks;
+      fgStore.rawDoc.updatedAt = Date.now();
+      fgStore.rawDoc.history = Array.isArray(fgStore.rawDoc.history) ? fgStore.rawDoc.history : [];
+      if (logAction) {
+        fgStore.rawDoc.history.unshift({
+          ts: Date.now(),
+          time: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }),
+          action: logAction,
+          detail: logDetail || ''
+        });
+      }
+      var filesObj = {};
+      filesObj[FG_FILE] = { content: JSON.stringify(fgStore.rawDoc, null, 2) };
+      var res = await fetch('https://api.github.com/gists/' + GIST_ID, {
+        method: 'PATCH',
+        headers: { 'Authorization': 'token ' + tok, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ files: filesObj })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      fgStore.syncedLabel = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+      return true;
+    } catch (e) {
+      alert('❌ Gagal simpan ke Cloud FG: ' + e.message);
+      return false;
+    } finally {
+      fgStore.savingCloud = false;
+    }
+  }
+
+  async function actionMoveToSystemPacking(box, skipConfirm) {
+    if (!box) return false;
+    if (getPairedToken().length < 15) {
+      alert('🔒 Untuk memindahkan stok ke Area Packing langsung dari HP, lakukan Pair HP terlebih dahulu (sama seperti Pair Edit Lokasi) atau proses dari PC Room FG.');
+      return false;
+    }
+    if (box.status === 'PACKED') {
+      showFgToast('⚠️ ' + box.label + ' sudah di Area Packing', '#d97706');
+      return false;
+    }
+    var oldRack = box.rack;
+    if (!skipConfirm) {
+      var ok = confirm(
+        '📦 AMBIL KE SISTEM PACKING (KOSONGKAN RAK)\n' +
+        '──────────────────────────────────\n' +
+        '• Label FG  : ' + box.label + '\n' +
+        '• Customer  : ' + (box.customer || '-') + '\n' +
+        '• Part Name : ' + (box.partName || '-') + '\n' +
+        '• Qty       : ' + Number(box.qty || 0).toLocaleString() + ' PCS\n' +
+        '• Dari Rak  : ' + oldRack + ' ➔ AREA PACKING\n\nLanjutkan?'
+      );
+      if (!ok) return false;
+    }
+    box.prevRack = oldRack;
+    box.status = 'PACKED';
+    box.packedAt = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+    box.packedTs = Date.now();
+    box.packSource = 'MOBILE-PACKING';
+
+    var remInRack = fgStore.boxes.filter(function (x) { return x && x.status === 'RACK_A' && x.rack === oldRack; }).length;
+    if (remInRack === 0) {
+      fgStore.lastFreedRacks[oldRack] = { ts: Date.now(), time: new Date().toLocaleTimeString('id-ID'), lastPart: box.salePno || '-' };
+    }
+    var saved = await saveFgSystemToCloud('AMBIL PACKING (VIEWER)', box.label + ' (' + box.qty + ' pcs) dari ' + oldRack + ' -> PACKING');
+    if (saved) showFgToast('✅ ' + box.label + ' masuk Packing' + (remInRack === 0 ? (' · Rak ' + oldRack + ' KOSONG!') : ''), '#7c3aed');
+    renderFgRoomView();
+    return saved;
+  }
+
+  async function actionCancelFromSystemPacking(box) {
+    if (!box || box.status !== 'PACKED') return false;
+    if (getPairedToken().length < 15) {
+      alert('🔒 Perangkat belum di-Pair untuk ubah status Cloud. Silakan Cancel dari PC Room FG atau Pair HP dulu.');
+      return false;
+    }
+    var defRack = (box.prevRack && /^A\d+-\d+$/i.test(box.prevRack)) ? box.prevRack : 'A1-1';
+    var ask = prompt('↩️ CANCEL PACKING — Kembalikan ' + box.label + ' (' + box.partName + ') ke Rak A mana?', defRack);
+    if (ask === null) return false;
+    var tgt = ask.trim().toUpperCase() || defRack;
+    if (!/^A\d+-\d+[A-Z]*$/.test(tgt)) {
+      alert('❌ Format Rak wajib Zona A (A1-1 s/d A22-4)!');
+      return false;
+    }
+    box.status = 'RACK_A';
+    box.rack = tgt;
+    delete box.packedAt;
+    delete box.packedTs;
+    delete fgStore.lastFreedRacks[tgt];
+    var saved = await saveFgSystemToCloud('CANCEL PACKING (VIEWER)', box.label + ' dikembalikan ke Rak ' + tgt);
+    if (saved) showFgToast('↩️ ' + box.label + ' kembali ke Rak ' + tgt, '#059669');
+    renderFgRoomView();
+    return saved;
   }
 
   /* ═══ 3. KARTU QR FINISH GOOD LUAR (#fg=...) ═══ */
@@ -5702,36 +5832,28 @@
     var u = String(lnRaw || '').toUpperCase();
     if (!u) return 'FINISH GOOD';
     if (u.indexOf('SET') !== -1) return 'PACKED SET';
-    var p = u.indexOf('DISC') !== -1 ? 'DISC' : 'COVER';
-    var l = u.indexOf('LINEB') !== -1 || /_B$/.test(u) ? 'LINE B' : 'LINE A';
-    return p + ' · ' + l;
+    return (u.indexOf('DISC') !== -1 ? 'DISC' : 'COVER') + ' · ' + (u.indexOf('LINEB') !== -1 || /_B$/.test(u) ? 'LINE B' : 'LINE A');
   }
 
   function getFifoSiblingsForPart(salePno, prodPno) {
-    return fgStore.boxes
-      .filter(function (b) {
-        if (!b || b.status !== 'RACK_A') return false;
-        if (salePno && b.salePno === salePno) return true;
-        if (!salePno && prodPno && b.prodPno === prodPno) return true;
-        return false;
-      })
-      .sort(function (a, b) {
-        var ka = String(a.prodDate || '') + '_' + String(a.createdAt || 0);
-        var kb = String(b.prodDate || '') + '_' + String(b.createdAt || 0);
-        return ka < kb ? -1 : (ka > kb ? 1 : 0);
-      });
+    return fgStore.boxes.filter(function (b) {
+      if (!b || b.status !== 'RACK_A') return false;
+      if (salePno && b.salePno === salePno) return true;
+      return (!salePno && prodPno && b.prodPno === prodPno);
+    }).sort(function (a, b) {
+      var ka = String(a.prodDate || '') + '_' + String(a.createdAt || 0);
+      var kb = String(b.prodDate || '') + '_' + String(b.createdAt || 0);
+      return ka < kb ? -1 : (ka > kb ? 1 : 0);
+    });
   }
 
   function renderFgQrCard() {
     var qr = getFgQrParams();
     var existing = document.getElementById('rct-fg-qr-overlay');
-
     if (!qr) {
       if (existing) existing.remove();
       document.body.classList.remove('fg-qr-card-mode');
-      if (!/^#label=/i.test(window.location.hash || '')) {
-        document.body.classList.remove('qr-card-mode');
-      }
+      if (!/^#label=/i.test(window.location.hash || '')) document.body.classList.remove('qr-card-mode');
       return false;
     }
 
@@ -5754,17 +5876,13 @@
     var liveRack = hit ? (isPacked ? ('📦 AREA PACKING (Eks ' + (hit.prevRack || hit.rack || '-') + ')') : (hit.rack || '-')) : (qr.rack || '-');
     var movedNote = (hit && !isPacked && qr.rack && hit.rack && qr.rack !== hit.rack) ? qr.rack : '';
 
-    var bannerClass = 'loading';
-    var bannerText = '⏳ Menarik status & lokasi Rak A Finish Good real-time...';
+    var bannerClass = 'loading', bannerText = '⏳ Menarik status & lokasi Rak A Finish Good real-time...';
     if (fgStore.state === 'loaded') {
       if (hit) {
-        if (isPacked) {
-          bannerClass = 'wait';
-          bannerText = '🟣 SUDAH DIAMBIL LINE PACKING (' + (hit.packedAt || 'Siap Delivery') + ')';
-        } else {
-          bannerClass = 'live';
-          bannerText = '🟢 REAL-TIME FINISH GOOD · AKTIF DI RAK ' + (hit.rack || '-') + ' · Sync: ' + (fgStore.syncedLabel || 'Terbaru');
-        }
+        bannerClass = isPacked ? 'wait' : 'live';
+        bannerText = isPacked
+          ? ('🟣 SUDAH DI AREA PACKING SISTEM (' + (hit.packedAt || 'Siap Kirim') + ')')
+          : ('🟢 REAL-TIME FINISH GOOD · AKTIF DI RAK ' + (hit.rack || '-') + ' · Sync: ' + (fgStore.syncedLabel || 'Terbaru'));
       } else {
         bannerClass = 'wait';
         bannerText = '🟡 Label FG baru belum masuk Sync Cloud — Klik Sync Cloud di PC Room FG';
@@ -5784,30 +5902,18 @@
       siblings.forEach(function (sb, idx) {
         totalPartQty += Number(sb.qty) || 0;
         var isThis = String(sb.label || '').toUpperCase() === labelCode;
-        var isFifoOldest = idx === 0;
         rowsHtml +=
-          '<tr class="' + (isThis ? 'fgc-this-row' : (isFifoOldest ? 'fgc-fifo-row' : '')) + '">' +
+          '<tr class="' + (isThis ? 'fgc-this-row' : (idx === 0 ? 'fgc-fifo-row' : '')) + '">' +
             '<td class="vc-td-center">' + (idx + 1) + '</td>' +
             '<td class="vc-td-center"><b style="font-family:Consolas,monospace;background:#0f172a;color:#fff;padding:2px 7px;border-radius:4px">' + esc(sb.rack) + '</b></td>' +
             '<td class="vc-td-part">' + esc(sb.label) + (isThis ? '<span class="fgc-tag-this">🎯 BOX INI</span>' : '') + '</td>' +
-            '<td class="vc-td-center">' + esc(sb.prodDate || '-') + (isFifoOldest ? '<span class="fgc-tag-fifo">⚡ AMBIL DULU</span>' : '') + '</td>' +
+            '<td class="vc-td-center">' + esc(sb.prodDate || '-') + (idx === 0 ? '<span class="fgc-tag-fifo">⚡ AMBIL DULU</span>' : '') + '</td>' +
             '<td class="vc-td-qty">' + Number(sb.qty || 0).toLocaleString('en-US') + '</td>' +
           '</tr>';
       });
-      rowsHtml +=
-        '<tr class="pbv-tfoot">' +
-          '<td colspan="4" style="text-align:right;padding-right:10px">TOTAL PART INI DI RAK A (' + siblings.length + ' BOX)</td>' +
-          '<td class="vc-td-qty">' + totalPartQty.toLocaleString('en-US') + '</td>' +
-        '</tr>';
+      rowsHtml += '<tr class="pbv-tfoot"><td colspan="4" style="text-align:right;padding-right:10px">TOTAL PART INI DI RAK A (' + siblings.length + ' BOX)</td><td class="vc-td-qty">' + totalPartQty.toLocaleString('en-US') + '</td></tr>';
     } else {
-      rowsHtml =
-        '<tr class="fgc-this-row">' +
-          '<td class="vc-td-center">1</td>' +
-          '<td class="vc-td-center"><b>' + esc(isPacked ? 'PACKED' : (qr.rack || '-')) + '</b></td>' +
-          '<td class="vc-td-part">' + esc(labelCode) + '<span class="fgc-tag-this">🎯 BOX INI</span></td>' +
-          '<td class="vc-td-center">' + esc(prodDate) + '</td>' +
-          '<td class="vc-td-qty">' + Number(qty || 0).toLocaleString('en-US') + '</td>' +
-        '</tr>';
+      rowsHtml = '<tr class="fgc-this-row"><td class="vc-td-center">1</td><td class="vc-td-center"><b>' + esc(isPacked ? 'PACKED' : (qr.rack || '-')) + '</b></td><td class="vc-td-part">' + esc(labelCode) + '<span class="fgc-tag-this">🎯 BOX INI</span></td><td class="vc-td-center">' + esc(prodDate) + '</td><td class="vc-td-qty">' + Number(qty || 0).toLocaleString('en-US') + '</td></tr>';
     }
 
     var mktHtml = market ? '<span class="fgc-mkt-tag' + (market === 'OES' ? ' oes' : '') + '">' + esc(market) + '</span>' : '';
@@ -5822,35 +5928,19 @@
       '<div class="vc-sync-banner ' + bannerClass + '"><span>' + esc(bannerText) + '</span></div>' +
       '<div class="valeo-card">' +
         '<div class="vc-top">' +
-          '<div class="vc-brand">' +
-            PHC_VALEO_SVG +
-            '<div class="vc-brand-divider"></div>' +
-            '<div class="vc-company">PT. VALEO PYEONGHWA<div style="font-size:10px;color:#059669;font-weight:900">ROOM FINISH GOOD</div></div>' +
-          '</div>' +
-          '<div class="vc-code-box">' +
-            '<div class="vc-code-pill fgc-pill' + (isPacked ? ' packed' : (isDisc ? ' disc' : '')) + '">🏁 ' + esc(lineTitle) + '</div>' +
-            '<div class="vc-code-val" style="font-size:clamp(20px,5.5vw,28px)">' + esc(labelCode) + '</div>' +
-          '</div>' +
+          '<div class="vc-brand">' + PHC_VALEO_SVG + '<div class="vc-brand-divider"></div><div class="vc-company">PT. VALEO PYEONGHWA<div style="font-size:10px;color:#059669;font-weight:900">ROOM FINISH GOOD</div></div></div>' +
+          '<div class="vc-code-box"><div class="vc-code-pill fgc-pill' + (isPacked ? ' packed' : (isDisc ? ' disc' : '')) + '">🏁 ' + esc(lineTitle) + '</div><div class="vc-code-val" style="font-size:clamp(20px,5.5vw,28px)">' + esc(labelCode) + '</div></div>' +
         '</div>' +
         '<div class="vc-info">' +
-          '<div>FG LOCATION</div><div>:</div>' +
-          '<div class="pbv-loc-wrap"><span class="vc-info-loc' + (isPacked ? ' is-empty' : '') + '" style="' + (isPacked ? 'color:#6d28d9' : '') + '">' + esc(liveRack) + '</span>' + locBadges + '</div>' +
+          '<div>FG LOCATION</div><div>:</div><div class="pbv-loc-wrap"><span class="vc-info-loc' + (isPacked ? ' is-empty' : '') + '" style="' + (isPacked ? 'color:#6d28d9' : '') + '">' + esc(liveRack) + '</span>' + locBadges + '</div>' +
           '<div>CUSTOMER</div><div>:</div><div style="font-size:16px;font-weight:900;color:#0f172a">' + esc(customer) + mktHtml + '</div>' +
           '<div>PART NAME</div><div>:</div><div class="fgc-hero-model">' + esc(partName) + '</div>' +
           '<div>SALE / PROD</div><div>:</div><div style="font-family:Consolas,monospace;font-size:14.5px;font-weight:900">' + esc(salePno) + ' <span style="color:#64748b;font-weight:700">/ ' + esc(prodPno) + '</span></div>' +
           '<div>QTY PALLET</div><div>:</div><div style="font-size:18px;font-weight:900;color:#047857">' + Number(qty || 0).toLocaleString('en-US') + ' PCS <span style="font-size:12px;color:#475569;font-weight:700">· Prod: ' + esc(prodDate) + '</span></div>' +
         '</div>' +
         '<div style="font-size:10.5px;font-weight:900;color:#047857;margin:4px 0 5px;text-transform:uppercase">📋 STOK & PANDUAN FIFO PART INI DI ZONA RAK A:</div>' +
-        '<div class="vc-table-wrap">' +
-          '<table class="vc-table">' +
-            '<thead><tr><th style="width:9%">NO</th><th style="width:18%">RAK A</th><th style="width:31%">LABEL FG</th><th style="width:26%">TGL PROD / FIFO</th><th style="width:16%">QTY</th></tr></thead>' +
-            '<tbody>' + rowsHtml + '</tbody>' +
-          '</table>' +
-        '</div>' +
-        '<div class="vc-footer">' +
-          '<div class="vc-footer-bar"><div class="vc-bar-navy-left"></div><div class="vc-bar-green"></div><div class="vc-bar-green"></div><div class="vc-bar-navy-line"></div></div>' +
-          '<div class="vc-tagline">DRIVING A BETTER TOMORROW</div>' +
-        '</div>' +
+        '<div class="vc-table-wrap"><table class="vc-table"><thead><tr><th style="width:9%">NO</th><th style="width:18%">RAK A</th><th style="width:31%">LABEL FG</th><th style="width:26%">TGL PROD / FIFO</th><th style="width:16%">QTY</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+        '<div class="vc-footer"><div class="vc-footer-bar"><div class="vc-bar-navy-left"></div><div class="vc-bar-green"></div><div class="vc-bar-green"></div><div class="vc-bar-navy-line"></div></div><div class="vc-tagline">DRIVING A BETTER TOMORROW</div></div>' +
       '</div>' +
       '<div class="vc-actions">' +
         '<button type="button" class="vc-btn refresh" id="fgc-btn-speak">🔊 Bacakan Suara</button>' +
@@ -5860,27 +5950,17 @@
       '</div>';
 
     document.body.appendChild(ov);
-
     document.getElementById('fgc-btn-speak').onclick = function () {
       unlockFgAudioAndVoice();
-      var prev = fgUi.voiceOn;
-      fgUi.voiceOn = true;
-      speakFgList(buildFgSpeechLines({
-        partName: partName,
-        rack: hit ? hit.rack : qr.rack,
-        prevRack: hit && hit.prevRack,
-        status: isPacked ? 'PACKED' : 'RACK_A',
-        qty: qty
-      }, ''));
+      var prev = fgUi.voiceOn; fgUi.voiceOn = true;
+      speakFgList(buildFgSpeechLines({ partName: partName, rack: hit ? hit.rack : qr.rack, prevRack: hit && hit.prevRack, status: isPacked ? 'PACKED' : 'RACK_A', qty: qty }, ''));
       fgUi.voiceOn = prev;
     };
     document.getElementById('fgc-btn-refresh').onclick = function () { fetchFgCloudData(true); };
     document.getElementById('fgc-btn-openroom').onclick = function () {
       sessionStorage.setItem('rct_want_fg_room', salePno !== '-' ? salePno : labelCode);
       window.location.hash = '';
-      setTimeout(function () {
-        if (localStorage.getItem('rct_user_id')) openMobileFgRoom(salePno !== '-' ? salePno : labelCode);
-      }, 80);
+      setTimeout(function () { if (localStorage.getItem('rct_user_id')) openMobileFgRoom(salePno !== '-' ? salePno : labelCode); }, 80);
     };
     document.getElementById('fgc-btn-wms').onclick = function () { window.location.hash = ''; };
     return true;
@@ -5892,7 +5972,7 @@
     if (getFgQrParams()) renderFgQrCard();
   };
 
-  /* ═══ 4. ENGINE LIVE KAMERA PRO (FLASH 🔦 + ZOOM 1x..3x + FLIP 🔄 + NON-STOP SCAN) ═══ */
+  /* ═══ 4. ENGINE LIVE KAMERA 3-PASS ANTI-GAGAL (ISOLATED TRY/CATCH + ZOOM + FLASH) ═══ */
   var fgCvs = document.createElement('canvas');
   var fgCtx = fgCvs.getContext('2d', { willReadFrequently: true });
 
@@ -5904,7 +5984,6 @@
       btnZoom.textContent = '🔍 ' + z + 'x';
       btnZoom.classList.toggle('on', z > 1);
     }
-
     if (fgUi.hwZoomSupported && fgUi.track && z <= fgUi.hwZoomMax) {
       if (video) video.style.transform = 'scale(1)';
       try { fgUi.track.applyConstraints({ advanced: [{ zoom: z }] }); } catch (e) {}
@@ -5921,33 +6000,38 @@
     if (fgUi.camTimer) { clearInterval(fgUi.camTimer); fgUi.camTimer = null; }
     if (fgUi.stream) {
       fgUi.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
-      fgUi.stream = null;
-      fgUi.track = null;
+      fgUi.stream = null; fgUi.track = null;
     }
-    fgUi.torch = false;
-    fgUi.camBusy = false;
+    fgUi.torch = false; fgUi.camBusy = false;
     var video = document.getElementById('rfgm-video');
     if (video) video.style.transform = 'scale(1)';
     var box = document.getElementById('rfgm-cam-box');
     if (box) box.classList.remove('open');
     var btn = document.getElementById('rfgm-btn-cam-toggle');
-    if (btn) {
-      btn.classList.remove('active');
-      btn.textContent = '📷 Buka Kamera';
+    if (btn) { btn.classList.remove('active'); btn.textContent = '📷 Buka Kamera'; }
+  }
+
+  function runJsQrOnRegion(video, sx, sy, sw, sh, outW, mirrorHoriz) {
+    if (!window.jsQR || sw < 40 || sh < 40) return '';
+    var w = Math.min(outW, sw);
+    var h = Math.floor(sh * (w / sw));
+    fgCvs.width = w;
+    fgCvs.height = h;
+    fgCtx.save();
+    if (mirrorHoriz) {
+      fgCtx.translate(w, 0);
+      fgCtx.scale(-1, 1);
     }
+    fgCtx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
+    fgCtx.restore();
+    var img = fgCtx.getImageData(0, 0, w, h);
+    var qr = window.jsQR(img.data, w, h, { inversionAttempts: 'attemptBoth' });
+    return (qr && qr.data) ? qr.data : '';
   }
 
   async function startFgCamera() {
     unlockFgAudioAndVoice();
-    if (!fgUi.detector && 'BarcodeDetector' in window) {
-      try { fgUi.detector = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39'] }); } catch (e) {}
-    }
-    if (!window.jsQR) {
-      var sc = document.createElement('script');
-      sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
-      document.head.appendChild(sc);
-    }
-
+    preloadFgQrDecoders();
     stopFgCamera();
     fgUi.camOpen = true;
 
@@ -5958,135 +6042,143 @@
     var btnTorch = document.getElementById('rfgm-cam-torch');
 
     if (box) box.classList.add('open');
-    if (btnToggle) {
-      btnToggle.classList.add('active');
-      btnToggle.textContent = '⏹️ Tutup Kamera';
-    }
-    if (pill) {
-      pill.className = 'rvs-cam-pill';
-      pill.textContent = '⏳ Membuka kamera belakang...';
-    }
+    if (btnToggle) { btnToggle.classList.add('active'); btnToggle.textContent = '⏹️ Tutup Kamera'; }
+    if (pill) { pill.className = 'rvs-cam-pill'; pill.textContent = '⏳ Membuka kamera...'; }
 
     try {
       var stream;
       try {
         stream = await navigator.mediaDevices.getUserMedia({
           audio: false,
-          video: { facingMode: { ideal: fgUi.facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+          video: { facingMode: { ideal: fgUi.facing }, width: { ideal: 1280 }, height: { ideal: 720 } }
         });
       } catch (e1) {
         stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
       }
-
-      if (!fgUi.camOpen) {
-        stream.getTracks().forEach(function (t) { t.stop(); });
-        return;
-      }
+      if (!fgUi.camOpen) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
 
       fgUi.stream = stream;
       fgUi.track = stream.getVideoTracks()[0] || null;
       video.srcObject = stream;
       await video.play();
 
-      fgUi.hwZoomSupported = false;
-      fgUi.hwZoomMax = 1;
+      fgUi.hwZoomSupported = false; fgUi.hwZoomMax = 1;
       if (fgUi.track && typeof fgUi.track.getCapabilities === 'function') {
         var caps = fgUi.track.getCapabilities() || {};
         btnTorch.style.display = caps.torch ? 'inline-block' : 'none';
         btnTorch.classList.remove('on');
-        if (caps.zoom && caps.zoom.max > 1.1) {
-          fgUi.hwZoomSupported = true;
-          fgUi.hwZoomMax = caps.zoom.max;
-        }
+        if (caps.zoom && caps.zoom.max > 1.1) { fgUi.hwZoomSupported = true; fgUi.hwZoomMax = caps.zoom.max; }
       } else {
         btnTorch.style.display = 'none';
       }
 
       fgUi.zoomIdx = 0;
       applyFgZoomVisualAndHw();
-
       if (pill) pill.textContent = '🎯 Arahkan ke QR Label Finish Good...';
 
       fgUi.camTimer = setInterval(async function () {
         if (!fgUi.camOpen || fgUi.camBusy || !video || video.readyState < 2 || !video.videoWidth) return;
         fgUi.camBusy = true;
-        var vw = video.videoWidth;
-        var vh = video.videoHeight;
+        fgUi.frameTick++;
+        var vw = video.videoWidth, vh = video.videoHeight;
         var curZ = fgUi.zoomLevels[fgUi.zoomIdx] || 1;
         var useSwCrop = curZ > 1 && !(fgUi.hwZoomSupported && curZ <= fgUi.hwZoomMax);
         var hit = '';
 
-        try {
-          if (fgUi.detector && !useSwCrop) {
+        /* Lapis 0: Native BarcodeDetector (diisolasi try/catch sendiri agar tidak pernah memblokir jsQR!) */
+        if (fgUi.detector && !useSwCrop) {
+          try {
             var res = await fgUi.detector.detect(video);
             if (res && res.length > 0 && res[0].rawValue) hit = res[0].rawValue;
+          } catch (detErr) {
+            fgUi.detector = null;
           }
+        }
 
-          if (!hit && (window.jsQR || fgUi.detector)) {
-            /* Smart HD Center-Crop saat Mode Zoom aktif agar QR jarak jauh terbaca tajam */
-            var cropW = useSwCrop ? Math.floor(vw / curZ) : vw;
-            var cropH = useSwCrop ? Math.floor(vh / curZ) : vh;
-            var sx = Math.floor((vw - cropW) / 2);
-            var sy = Math.floor((vh - cropH) / 2);
+        /* Lapis 1: jsQR Area Aktif / Zoomed (800px) */
+        if (!hit && window.jsQR) {
+          try {
+            var cw = useSwCrop ? Math.floor(vw / curZ) : vw;
+            var ch = useSwCrop ? Math.floor(vh / curZ) : vh;
+            var cx = Math.floor((vw - cw) / 2);
+            var cy = Math.floor((vh - ch) / 2);
+            hit = runJsQrOnRegion(video, cx, cy, cw, ch, 800, false);
 
-            var outW = Math.min(680, cropW);
-            var outH = Math.floor(cropH * (outW / cropW));
-            fgCvs.width = outW;
-            fgCvs.height = outH;
-            fgCtx.drawImage(video, sx, sy, cropW, cropH, 0, 0, outW, outH);
-
-            if (fgUi.detector && useSwCrop) {
-              var cRes = await fgUi.detector.detect(fgCvs);
-              if (cRes && cRes.length > 0 && cRes[0].rawValue) hit = cRes[0].rawValue;
+            /* Lapis 2: High-Res 1:1 Native Center Reticle (56% tengah tanpa downscale untuk QR rapat/jauh) */
+            if (!hit && !useSwCrop && (fgUi.frameTick % 2 === 0)) {
+              var rw = Math.floor(vw * 0.58), rh = Math.floor(vh * 0.58);
+              hit = runJsQrOnRegion(video, Math.floor((vw - rw) / 2), Math.floor((vh - rh) / 2), rw, rh, 720, false);
             }
-            if (!hit && window.jsQR) {
-              var img = fgCtx.getImageData(0, 0, outW, outH);
-              var qr = window.jsQR(img.data, outW, outH, { inversionAttempts: 'dontInvert' });
-              if (qr && qr.data) hit = qr.data;
+
+            /* Lapis 3: Mirror Flip Pass (khusus webcam laptop/PC yang terbalik horizontal) */
+            if (!hit && (fgUi.frameTick % 4 === 0)) {
+              hit = runJsQrOnRegion(video, cx, cy, cw, ch, 680, true);
             }
-          }
-        } catch (err) {}
+          } catch (qrErr) {}
+        }
 
         if (hit) {
           var clean = String(hit).trim();
           var now = Date.now();
-          if (!fgUi.cooldown[clean] || (now - fgUi.cooldown[clean] > 2800)) {
+          if (!fgUi.cooldown[clean] || (now - fgUi.cooldown[clean] > 2600)) {
             fgUi.cooldown[clean] = now;
             handleFgRawScan(clean);
           }
         }
         fgUi.camBusy = false;
-      }, 135);
+      }, 125);
     } catch (err) {
-      if (pill) {
-        pill.className = 'rvs-cam-pill err';
-        pill.textContent = '❌ Izin kamera ditolak — Izinkan Kamera di browser';
-      }
+      if (pill) { pill.className = 'rvs-cam-pill err'; pill.textContent = '❌ Izin kamera ditolak browser'; }
     }
   }
 
-  /* ═══ 5. PROSES HASIL SCAN (MODE SCAN QR FG & MODE STO RAK A) ═══ */
+  /* ═══ 5. PROSES HASIL SCAN (CEK INFO / AMBIL PACKING / STO RAK A) ═══ */
   function handleFgRawScan(rawInput) {
     var parsed = parseFgPayloadObject(rawInput);
-    if (!parsed || !parsed.label) {
+    if (!parsed) {
       fgBeep(3, 380, 0.14);
-      flashFgCam('err', '❌ Bukan QR Label Finish Good');
-      showFgToast('❌ Bukan QR Label Finish Good', '#dc2626');
-      speakFgList(['Bukan kode Finish Good']);
+      flashFgCam('err', '❌ QR tidak dikenali');
+      showFgToast('❌ QR tidak dikenali sebagai Label FG', '#dc2626');
+      speakFgList(['Kode tidak dikenali']);
+      return;
+    }
+    if (parsed.kind === 'component_qr') {
+      fgBeep(2, 440, 0.16);
+      flashFgCam('warn', '⚠️ Itu QR Pallet Komponen, bukan FG!');
+      showFgToast('⚠️ Itu QR Room Komponen, bukan Finish Good!', '#d97706');
+      speakFgList(['Itu QR komponen, bukan Finish Good']);
+      return;
+    }
+    if (fgUi.tab === 'sto') processFgStoScan(parsed);
+    else processFgInfoOrPackScan(parsed);
+  }
+
+  async function processFgInfoOrPackScan(parsed) {
+    var code = parsed.label;
+    var hit = fgStore.boxes.find(function (b) { return b && String(b.label || '').toUpperCase() === code; });
+
+    /* Jika sedang Mode Scan Ambil Packing */
+    if (fgUi.scanActionMode === 'pack' && hit) {
+      if (hit.status === 'PACKED') {
+        fgBeep(2, 1100, 0.1);
+        flashFgCam('warn', '🟣 Sudah di Area Packing: ' + code);
+        showFgToast('🟣 ' + code + ' sudah ada di Area Packing!', '#7c3aed');
+        speakFgList(buildFgSpeechLines(hit, 'Sudah di packing'));
+        return;
+      }
+      var okMove = await actionMoveToSystemPacking(hit, false);
+      if (okMove) {
+        fgBeep(1, 960, 0.16);
+        flashFgCam('ok', '📦 Masuk Packing: ' + code);
+        fgUi.scanHistory = fgUi.scanHistory.filter(function (x) { return x.label !== code; });
+        fgUi.scanHistory.unshift({ label: code, ok: true, box: hit, time: new Date().toLocaleTimeString('id-ID') });
+        speakFgList(buildFgSpeechLines(hit, 'Masuk area packing'));
+        renderFgTabScanContent();
+      }
       return;
     }
 
-    if (fgUi.tab === 'sto') {
-      processFgStoScan(parsed);
-    } else {
-      processFgInfoScan(parsed);
-    }
-  }
-
-  function processFgInfoScan(parsed) {
-    var code = parsed.label;
-    var alreadyTop = fgUi.scanHistory.length > 0 && fgUi.scanHistory[0].label === code;
-    if (alreadyTop) {
+    if (fgUi.scanHistory.length > 0 && fgUi.scanHistory[0].label === code) {
       fgBeep(2, 1200, 0.1);
       flashFgCam('warn', '🔁 Duplikat: ' + code);
       showFgToast('🔁 DUPLIKAT: ' + code, '#d97706');
@@ -6094,41 +6186,29 @@
       return;
     }
 
-    var hit = fgStore.boxes.find(function (b) { return b && String(b.label || '').toUpperCase() === code; });
     var effBox = hit || (parsed.partName || parsed.salePno ? {
-      label: code,
-      salePno: parsed.salePno || '-',
-      prodPno: parsed.prodPno || '-',
-      customer: parsed.customer || '-',
-      partName: parsed.partName || parsed.salePno || code,
-      rack: parsed.rack || '-',
-      qty: parsed.qty || 0,
-      market: parsed.market || '',
-      prodDate: parsed.prodDate || '-',
-      status: 'RACK_A',
-      fromQrFallback: true
+      label: code, salePno: parsed.salePno || '-', prodPno: parsed.prodPno || '-',
+      customer: parsed.customer || '-', partName: parsed.partName || parsed.salePno || code,
+      rack: parsed.rack || '-', qty: parsed.qty || 0, market: parsed.market || '',
+      prodDate: parsed.prodDate || '-', status: 'RACK_A'
     } : null);
 
-    var tm = new Date().toLocaleTimeString('id-ID');
     fgUi.scanHistory = fgUi.scanHistory.filter(function (x) { return x.label !== code; });
-
     if (effBox) {
-      fgUi.scanHistory.unshift({ label: code, ok: true, box: effBox, time: tm });
+      fgUi.scanHistory.unshift({ label: code, ok: true, box: effBox, time: new Date().toLocaleTimeString('id-ID') });
       fgBeep(1, 900, 0.15);
       var locTag = effBox.status === 'PACKED' ? ('PACKING (Eks ' + (effBox.prevRack || effBox.rack) + ')') : effBox.rack;
       var msg = '✅ ' + locTag + ' · ' + (effBox.partName || effBox.salePno) + ' (' + Number(effBox.qty || 0).toLocaleString() + ' pcs)';
       flashFgCam('ok', msg);
       showFgToast(msg, effBox.status === 'PACKED' ? '#7c3aed' : '#059669');
-      /* Bacakan: PART NAME ➔ LOKASI ➔ QTY */
       speakFgList(buildFgSpeechLines(effBox, ''));
     } else {
-      fgUi.scanHistory.unshift({ label: code, ok: false, box: null, time: tm });
+      fgUi.scanHistory.unshift({ label: code, ok: false, box: null, time: new Date().toLocaleTimeString('id-ID') });
       fgBeep(3, 390, 0.15);
       flashFgCam('err', '❌ Belum masuk Cloud FG: ' + code);
       showFgToast('❌ Belum di-Sync ke Cloud FG: ' + code, '#dc2626');
       speakFgList(['Label belum terdaftar di Cloud Finish Good']);
     }
-
     renderFgTabScanContent();
   }
 
@@ -6141,14 +6221,11 @@
       speakFgList(['Duplikat']);
       return;
     }
-
     var expected = fgStore.boxes.filter(function (b) {
-      if (!b || b.status !== 'RACK_A') return false;
-      return fgUi.stoRack === 'ALL_A' ? true : (b.rack === fgUi.stoRack);
+      return b && b.status === 'RACK_A' && (fgUi.stoRack === 'ALL_A' || b.rack === fgUi.stoRack);
     });
-
     var tm = new Date().toLocaleTimeString('id-ID');
-    var inExp = expected.find(function (b) { return b.label === code; });
+    var inExp = expected.find(function (b) { return String(b.label || '').toUpperCase() === code; });
 
     if (inExp) {
       fgUi.stoScanned[code] = { st: 'ok', tm: tm, box: inExp };
@@ -6156,7 +6233,6 @@
       var okMsg = '✅ Verified: ' + inExp.rack + ' · ' + inExp.partName + ' (' + inExp.qty + ' pcs)';
       flashFgCam('ok', okMsg);
       showFgToast(okMsg, '#059669');
-
       var okTotal = Object.keys(fgUi.stoScanned).filter(function (k) { return fgUi.stoScanned[k].st === 'ok'; }).length;
       var lines = buildFgSpeechLines(inExp, '');
       if (okTotal === expected.length && expected.length > 0) {
@@ -6165,31 +6241,31 @@
       }
       speakFgList(lines);
     } else {
-      var other = fgStore.boxes.find(function (b) { return b && b.label === code; });
+      var other = fgStore.boxes.find(function (b) { return b && String(b.label || '').toUpperCase() === code; });
       if (other) {
         fgUi.stoScanned[code] = { st: 'wrong', tm: tm, box: other };
         fgBeep(2, 560, 0.2);
         var expWhere = other.status === 'PACKED' ? 'AREA PACKING' : ('RAK ' + other.rack);
-        var wMsg = '⚠️ SALAH RAK! Terdaftar di ' + expWhere;
-        flashFgCam('warn', wMsg);
-        showFgToast(wMsg, '#d97706');
+        flashFgCam('warn', '⚠️ SALAH RAK! Terdaftar di ' + expWhere);
+        showFgToast('⚠️ SALAH RAK! Terdaftar di ' + expWhere, '#d97706');
         speakFgList(buildFgSpeechLines(other, 'Salah rak'));
       } else {
-        fgUi.stoScanned[code] = { st: 'unk', tm: tm, box: null };
+        var qrFallbackName = parsed.partName ? (parsed.partName + ' (' + (parsed.rack || '-') + ')') : code;
+        fgUi.stoScanned[code] = { st: 'unk', tm: tm, box: null, note: qrFallbackName };
         fgBeep(3, 380, 0.16);
-        flashFgCam('err', '❓ Tidak terdaftar: ' + code);
-        showFgToast('❓ Tidak ada di Cloud FG: ' + code, '#dc2626');
-        speakFgList(['Label tidak terdaftar']);
+        flashFgCam('err', '❓ Belum Sync Cloud: ' + code);
+        showFgToast('❓ Belum ada di Cloud FG: ' + code, '#dc2626');
+        speakFgList(['Label belum terdaftar di Cloud']);
       }
     }
-
     renderFgTabStoContent();
   }
 
-  /* ═══ 6. MODAL CONTROLS & RENDER 3 TAB ROOM FINISH GOOD ═══ */
+  /* ═══ 6. MODAL CONTROLS & RENDER 3 TAB ROOM FINISH GOOD (100% SISTEM SENDIRI) ═══ */
   function openMobileFgRoom(prefillSearch) {
     if (!localStorage.getItem('rct_user_id')) return;
     unlockFgAudioAndVoice();
+    preloadFgQrDecoders();
     fgUi.roomOpen = true;
     if (typeof prefillSearch === 'string' && prefillSearch) {
       fgUi.search = prefillSearch;
@@ -6211,27 +6287,21 @@
 
   document.getElementById('rfgm-btn-close').onclick = closeMobileFgRoom;
   document.getElementById('rfgm-btn-sync').onclick = async function (e) {
-    var b = e.currentTarget;
-    b.textContent = '⏳';
+    var b = e.currentTarget; b.textContent = '⏳';
     await fetchFgCloudData(true);
     b.textContent = '🔄';
-    showFgToast('✅ Data Cloud Finish Good diperbarui!', '#0284c7');
+    showFgToast('✅ Data Sistem Finish Good diperbarui!', '#0284c7');
   };
   document.getElementById('rfgm-btn-voice').onclick = function (e) {
     fgUi.voiceOn = !fgUi.voiceOn;
     e.currentTarget.classList.toggle('voice-on', fgUi.voiceOn);
     e.currentTarget.textContent = fgUi.voiceOn ? '🔊' : '🔇';
-    if (fgUi.voiceOn) {
-      unlockFgAudioAndVoice();
-      speakFgList(['Suara Finish Good aktif']);
-    } else if (window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
+    if (fgUi.voiceOn) { unlockFgAudioAndVoice(); speakFgList(['Suara Finish Good aktif']); }
+    else if (window.speechSynthesis) window.speechSynthesis.cancel();
   };
 
   document.getElementById('rfgm-btn-cam-toggle').onclick = function () {
-    if (fgUi.camOpen) stopFgCamera();
-    else startFgCamera();
+    if (fgUi.camOpen) stopFgCamera(); else startFgCamera();
   };
   document.getElementById('rfgm-cam-stop').onclick = stopFgCamera;
   document.getElementById('rfgm-cam-flip').onclick = function () {
@@ -6279,21 +6349,15 @@
     var sub = document.getElementById('rfgm-sync-sub');
     if (sub) {
       sub.textContent = fgStore.state === 'loading'
-        ? '⏳ Menarik Cloud Finish Good...'
-        : ('✅ Sync FG: ' + (fgStore.syncedLabel || '-') + ' · ' + (fgUi.voiceOn ? '🔊 Suara ON' : '🔇 Mute'));
+        ? '⏳ Menarik Cloud Sistem FG...'
+        : ('✅ Sync Sistem: ' + (fgStore.syncedLabel || '-') + ' · ' + (fgUi.voiceOn ? '🔊 Suara ON' : '🔇 Mute'));
     }
-
     var scanBar = document.getElementById('rfgm-scanbar-card');
     if (scanBar) scanBar.style.display = (fgUi.tab === 'scan' || fgUi.tab === 'sto') ? 'block' : 'none';
 
-    if (fgUi.tab === 'stock') {
-      stopFgCamera();
-      renderFgTabStockContent();
-    } else if (fgUi.tab === 'scan') {
-      renderFgTabScanContent();
-    } else if (fgUi.tab === 'sto') {
-      renderFgTabStoContent();
-    }
+    if (fgUi.tab === 'stock') { stopFgCamera(); renderFgTabStockContent(); }
+    else if (fgUi.tab === 'scan') renderFgTabScanContent();
+    else if (fgUi.tab === 'sto') renderFgTabStoContent();
   }
 
   function renderFgTabStockContent() {
@@ -6304,10 +6368,7 @@
     var rackMap = {};
     allRacks.forEach(function (r) { rackMap[r] = { boxes: [], qty: 0, cov: false, dsc: false }; });
 
-    var rackABoxes = [];
-    var packedBoxes = [];
-    var totalPcsA = 0;
-
+    var rackABoxes = [], packedBoxes = [], totalPcsA = 0, totalPcsPacked = 0;
     fgStore.boxes.forEach(function (b) {
       if (!b) return;
       if (b.status === 'RACK_A') {
@@ -6317,20 +6378,14 @@
         if (!rackMap[rk]) rackMap[rk] = { boxes: [], qty: 0, cov: false, dsc: false };
         rackMap[rk].boxes.push(b);
         rackMap[rk].qty += Number(b.qty) || 0;
-        if (b.type === 'DISC') rackMap[rk].dsc = true;
-        else rackMap[rk].cov = true;
+        if (b.type === 'DISC') rackMap[rk].dsc = true; else rackMap[rk].cov = true;
       } else if (b.status === 'PACKED' && !b.hiddenBySet) {
         packedBoxes.push(b);
+        totalPcsPacked += Number(b.qty) || 0;
       }
     });
 
-    var mtPackRows = ((fgStore.mtSnap && fgStore.mtSnap.pack) || []).map(function (r) {
-      return { row: r, qty: sumMtRowFromCutoff(r) };
-    }).filter(function (x) { return x.qty > 0; });
-    var mtPackTotal = mtPackRows.reduce(function (s, x) { return s + x.qty; }, 0);
-    var scannedPackPcs = packedBoxes.reduce(function (s, b) { return s + (Number(b.qty) || 0); }, 0);
     var emptyCnt = allRacks.filter(function (r) { return rackMap[r].boxes.length === 0; }).length;
-
     var oldestMap = {};
     rackABoxes.forEach(function (b) {
       var k = b.salePno || b.prodPno;
@@ -6352,51 +6407,28 @@
       return matchFilter(b);
     });
 
-    /* Deteksi pintar apabila user ketik pencarian di tab Packing (0) padahal barangnya ada di Rak A */
     var otherTabMatches = (!filtered.length && q)
       ? (fgUi.viewStatus === 'PACKED' ? rackABoxes.filter(matchFilter) : packedBoxes.filter(matchFilter))
       : [];
 
-    var emptyStateHtml = '';
+    var isPaired = getPairedToken().length >= 15;
+    var emptyHtml = '';
     if (!filtered.length) {
       if (otherTabMatches.length > 0) {
-        var targetName = fgUi.viewStatus === 'PACKED' ? ('🏭 Stok Rak A (' + otherTabMatches.length + ' Box)') : ('📦 Area Packing (' + otherTabMatches.length + ' Box)');
-        emptyStateHtml =
-          '<div class="rvs-card" style="text-align:center;border:2px solid #10b981;background:#ecfdf5">' +
-            '<div style="font-size:12.5px;font-weight:800;color:#065f46;margin-bottom:8px">💡 Ditemukan <b>' + otherTabMatches.length + ' Box "' + esc(q) + '"</b> di tab sebelah!</div>' +
-            '<button type="button" class="rvs-btn success" id="rfgm-switch-found-tab" style="width:100%">Buka ' + esc(targetName) + ' →</button>' +
-          '</div>';
+        var tgtLbl = fgUi.viewStatus === 'PACKED' ? ('🏭 Stok Rak A (' + otherTabMatches.length + ' Box)') : ('📦 Sistem Packing (' + otherTabMatches.length + ' Box)');
+        emptyHtml = '<div class="rvs-card" style="text-align:center;border:2px solid #10b981;background:#ecfdf5"><div style="font-size:12.5px;font-weight:800;color:#065f46;margin-bottom:8px">💡 Ditemukan <b>' + otherTabMatches.length + ' Box "' + esc(q) + '"</b> di tab sebelah!</div><button type="button" class="rvs-btn success" id="rfgm-switch-found-tab" style="width:100%">Buka ' + esc(tgtLbl) + ' →</button></div>';
       } else if (fgUi.viewStatus === 'PACKED' && !q) {
-        emptyStateHtml =
-          '<div class="rvs-card" style="border-left:4px solid #7c3aed">' +
-            '<div style="font-size:12.5px;font-weight:900;color:#5b21b6;margin-bottom:4px">📦 Belum Ada Label FG Rak A yang Diambil ke Packing (0 Box)</div>' +
-            '<div style="font-size:11.5px;color:#475569;line-height:1.45">' +
-              'Daftar ini akan terisi otomatis saat box di Rak A di-klik/di-scan <b>"📦 Ambil Packing"</b> di PC (atau terpotong FIFO otomatis saat input Packing MangoTree bertambah).' +
-            '</div>' +
-            (mtPackTotal > 0 ? (
-              '<div style="margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1">' +
-                '<div style="font-size:11px;font-weight:900;color:#6d28d9;margin-bottom:5px">📊 INFO OUTPUT PACKING WMS MANGOTREE (≥ CUT-OFF ' + esc(fgStore.cutoffDm) + ': ' + mtPackTotal.toLocaleString() + ' PCS):</div>' +
-                mtPackRows.map(function (x) {
-                  return '<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:4px 0;border-bottom:1px solid #f1f5f9">' +
-                    '<span><b>' + esc(x.row.customer || '-') + '</b> · ' + esc(x.row.partName || x.row.salePno) + '</span>' +
-                    '<b style="color:#6d28d9">' + x.qty.toLocaleString() + ' pcs</b>' +
-                  '</div>';
-                }).join('') +
-              '</div>'
-            ) : '') +
-          '</div>';
+        emptyHtml = '<div class="rvs-card" style="border-left:4px solid #7c3aed"><div style="font-size:12.5px;font-weight:900;color:#5b21b6;margin-bottom:4px">📦 Area Packing Sistem Kita Masih 0 Box</div><div style="font-size:11.5px;color:#475569;line-height:1.45">100% memakai data sistem kita sendiri (tanpa data MangoTree). Klik/scan <b>"📦 Ambil Packing"</b> pada box Rak A untuk memindahkan box ke Area Packing & mengosongkan Rak A.</div></div>';
       } else {
-        emptyStateHtml = '<div style="text-align:center;padding:30px 12px;color:#64748b;font-size:12.5px">' +
-          (fgStore.state === 'loading' ? '⏳ Memuat stok Finish Good...' : 'Tidak ada box Finish Good pada filter ini.') +
-        '</div>';
+        emptyHtml = '<div style="text-align:center;padding:30px 12px;color:#64748b;font-size:12.5px">' + (fgStore.state === 'loading' ? '⏳ Memuat stok Finish Good...' : 'Tidak ada box Finish Good pada filter ini.') + '</div>';
       }
     }
 
     container.innerHTML =
       '<div class="rfgm-kpis">' +
-        '<div class="rfgm-kpi" style="border-color:#10b981"><b>' + emptyCnt + '/88</b><span>🟢 Rak Kosong</span></div>' +
-        '<div class="rfgm-kpi" style="border-color:#0284c7"><b>' + totalPcsA.toLocaleString() + '</b><span>🏭 PCS Rak A</span></div>' +
-        '<div class="rfgm-kpi" style="border-color:#7c3aed"><b>' + packedBoxes.length + ' Box</b><span>📦 ' + (scannedPackPcs > 0 ? (scannedPackPcs.toLocaleString() + ' PCS') : (mtPackTotal > 0 ? ('WMS ' + mtPackTotal.toLocaleString()) : 'Packing')) + '</span></div>' +
+        '<div class="rfgm-kpi" id="rfgm-kpi-empty" style="border-color:#10b981"><b>' + emptyCnt + '/88</b><span>🟢 Rak Kosong</span></div>' +
+        '<div class="rfgm-kpi" id="rfgm-kpi-racka" style="border-color:#0284c7"><b>' + totalPcsA.toLocaleString() + '</b><span>🏭 Rak A (' + rackABoxes.length + ' Box)</span></div>' +
+        '<div class="rfgm-kpi" id="rfgm-kpi-pack" style="border-color:#7c3aed"><b>' + totalPcsPacked.toLocaleString() + '</b><span>📦 Packing (' + packedBoxes.length + ' Box)</span></div>' +
       '</div>' +
 
       '<div class="rvs-card">' +
@@ -6413,10 +6445,7 @@
               var inf = rackMap[rk];
               var cls = !inf.boxes.length ? 'empty' : (inf.cov && inf.dsc ? 'mix' : (inf.dsc ? 'dsc' : 'cov'));
               if (fgUi.filterRack === rk) cls += ' sel';
-              return '<div class="rfgm-rcell ' + cls + '" data-rk="' + esc(rk) + '">' +
-                '<b>' + esc(rk) + '</b><br>' +
-                '<span>' + (inf.boxes.length ? (inf.boxes.length + 'b·' + inf.qty) : 'Kosong') + '</span>' +
-              '</div>';
+              return '<div class="rfgm-rcell ' + cls + '" data-rk="' + esc(rk) + '"><b>' + esc(rk) + '</b><br><span>' + (inf.boxes.length ? (inf.boxes.length + 'b·' + inf.qty) : 'Kosong') + '</span></div>';
             }).join('') +
           '</div>'
         ) : '') +
@@ -6425,22 +6454,20 @@
       '<div class="rvs-card">' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">' +
           '<button type="button" class="rvs-btn ' + (fgUi.viewStatus === 'RACK_A' ? 'success' : 'navy') + '" id="rfgm-vw-a" style="opacity:' + (fgUi.viewStatus === 'RACK_A' ? '1' : '0.5') + '">🏭 Di Rak A (' + rackABoxes.length + ')</button>' +
-          '<button type="button" class="rvs-btn" id="rfgm-vw-p" style="background:#7c3aed;opacity:' + (fgUi.viewStatus === 'PACKED' ? '1' : '0.5') + '">📦 Area Packing (' + packedBoxes.length + ')</button>' +
+          '<button type="button" class="rvs-btn" id="rfgm-vw-p" style="background:#7c3aed;opacity:' + (fgUi.viewStatus === 'PACKED' ? '1' : '0.5') + '">📦 Sistem Packing (' + packedBoxes.length + ')</button>' +
         '</div>' +
         '<input type="text" id="rfgm-q-inp" value="' + esc(fgUi.search) + '" placeholder="🔍 Cari Customer / HIC-01 / HD-65 / FG121226 / Rak..." style="width:100%;box-sizing:border-box;padding:10px 11px;border:2px solid #cbd5e1;border-radius:8px;font-size:12.5px;font-weight:800;outline:none">' +
       '</div>' +
 
       (!filtered.length
-        ? emptyStateHtml
+        ? emptyHtml
         : filtered.map(function (b) {
             var isPk = b.status === 'PACKED';
             var isFifo = !isPk && fifoSet[b.label];
-            return '<div class="rfgm-bcard' + (isPk ? ' packed' : (b.type === 'DISC' ? ' disc' : '')) + '" data-openfg="' + esc(b.label) + '">' +
-              '<div style="min-width:0;flex:1">' +
+            return '<div class="rfgm-bcard' + (isPk ? ' packed' : (b.type === 'DISC' ? ' disc' : '')) + '">' +
+              '<div style="min-width:0;flex:1;cursor:pointer" data-openfg="' + esc(b.label) + '">' +
                 '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">' +
-                  '<span style="background:' + (isPk ? '#7c3aed' : '#0f172a') + ';color:#fff;padding:2px 7px;border-radius:4px;font-family:Consolas,monospace;font-weight:900;font-size:12px">' +
-                    esc(isPk ? ('PACK · Eks ' + (b.prevRack || b.rack)) : b.rack) +
-                  '</span>' +
+                  '<span style="background:' + (isPk ? '#7c3aed' : '#0f172a') + ';color:#fff;padding:2px 7px;border-radius:4px;font-family:Consolas,monospace;font-weight:900;font-size:12px">' + esc(isPk ? ('PACK · Eks ' + (b.prevRack || b.rack)) : b.rack) + '</span>' +
                   '<span style="font-family:Consolas,monospace;font-weight:900;font-size:12.5px;color:#0a2540">' + esc(b.label) + '</span>' +
                   (isFifo ? '<span class="fgc-tag-fifo">⚡ AMBIL DULU</span>' : '') +
                 '</div>' +
@@ -6450,24 +6477,25 @@
               '</div>' +
               '<div style="text-align:right;flex-shrink:0">' +
                 '<div style="font-size:18px;font-weight:900;font-family:Consolas,monospace;color:#0f172a">' + Number(b.qty || 0).toLocaleString() + '</div>' +
-                '<div style="font-size:9.5px;font-weight:800;color:#0284c7">TAP KARTU →</div>' +
+                (isPaired
+                  ? (isPk
+                      ? '<button type="button" class="rfgm-mini-act" style="background:#ea580c" data-cancelpk="' + esc(b.label) + '">↩️ Balik Rak</button>'
+                      : '<button type="button" class="rfgm-mini-act" style="background:#7c3aed" data-movepk="' + esc(b.label) + '">📦 Packing</button>')
+                  : '<div style="font-size:9.5px;font-weight:800;color:#0284c7;cursor:pointer" data-openfg="' + esc(b.label) + '">KARTU →</div>') +
               '</div>' +
             '</div>';
           }).join('')
       );
 
+    document.getElementById('rfgm-kpi-racka').onclick = function () { fgUi.viewStatus = 'RACK_A'; renderFgTabStockContent(); };
+    document.getElementById('rfgm-kpi-pack').onclick = function () { fgUi.viewStatus = 'PACKED'; renderFgTabStockContent(); };
+    document.getElementById('rfgm-kpi-empty').onclick = function () { fgUi.showRackGrid = !fgUi.showRackGrid; renderFgTabStockContent(); };
     document.getElementById('rfgm-tog-grid').onclick = function () { fgUi.showRackGrid = !fgUi.showRackGrid; renderFgTabStockContent(); };
     var clrRk = document.getElementById('rfgm-clr-rk');
     if (clrRk) clrRk.onclick = function () { fgUi.filterRack = ''; renderFgTabStockContent(); };
 
     var swBtn = document.getElementById('rfgm-switch-found-tab');
-    if (swBtn) {
-      swBtn.onclick = function () {
-        fgUi.viewStatus = fgUi.viewStatus === 'PACKED' ? 'RACK_A' : 'PACKED';
-        fgUi.filterRack = '';
-        renderFgTabStockContent();
-      };
-    }
+    if (swBtn) swBtn.onclick = function () { fgUi.viewStatus = fgUi.viewStatus === 'PACKED' ? 'RACK_A' : 'PACKED'; fgUi.filterRack = ''; renderFgTabStockContent(); };
 
     container.querySelectorAll('.rfgm-rcell').forEach(function (c) {
       c.onclick = function () {
@@ -6490,16 +6518,26 @@
       if (again) { again.focus(); again.setSelectionRange(pos, pos); }
     };
 
-    container.querySelectorAll('[data-openfg]').forEach(function (card) {
-      card.onclick = function () {
-        var lbl = card.getAttribute('data-openfg');
+    container.querySelectorAll('[data-openfg]').forEach(function (el) {
+      el.onclick = function () {
+        var lbl = el.getAttribute('data-openfg');
         var b = fgStore.boxes.find(function (x) { return x && x.label === lbl; });
         if (!b) return;
         closeMobileFgRoom();
-        window.location.hash = 'fg=' + encodeURIComponent(b.label) +
-          '&s=' + encodeURIComponent(b.salePno || '') +
-          '&p=' + encodeURIComponent(b.prodPno || '') +
-          '&r=' + encodeURIComponent(b.rack || '');
+        window.location.hash = 'fg=' + encodeURIComponent(b.label) + '&s=' + encodeURIComponent(b.salePno || '') + '&p=' + encodeURIComponent(b.prodPno || '') + '&r=' + encodeURIComponent(b.rack || '');
+      };
+    });
+
+    container.querySelectorAll('[data-movepk]').forEach(function (btn) {
+      btn.onclick = function () {
+        var b = fgStore.boxes.find(function (x) { return x && x.label === btn.getAttribute('data-movepk'); });
+        actionMoveToSystemPacking(b, false);
+      };
+    });
+    container.querySelectorAll('[data-cancelpk]').forEach(function (btn) {
+      btn.onclick = function () {
+        var b = fgStore.boxes.find(function (x) { return x && x.label === btn.getAttribute('data-cancelpk'); });
+        actionCancelFromSystemPacking(b);
       };
     });
   }
@@ -6508,16 +6546,23 @@
     var container = document.getElementById('rfgm-view-content');
     if (!container) return;
 
+    var isPaired = getPairedToken().length >= 15;
+    var modeBarHtml = isPaired
+      ? ('<div class="rvs-card" style="padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
+          '<button type="button" class="rvs-btn ' + (fgUi.scanActionMode === 'info' ? 'success' : 'navy') + '" id="rfgm-sm-info" style="opacity:' + (fgUi.scanActionMode === 'info' ? '1' : '0.5') + '">🔍 Scan Cek Info & Suara</button>' +
+          '<button type="button" class="rvs-btn" id="rfgm-sm-pack" style="background:#7c3aed;opacity:' + (fgUi.scanActionMode === 'pack' ? '1' : '0.5') + '">📦 Scan Ambil Packing</button>' +
+        '</div>')
+      : '';
+
     var topHtml = '';
     if (fgUi.scanHistory.length > 0) {
       var top = fgUi.scanHistory[0];
       if (top.ok && top.box) {
-        var b = top.box;
-        var isPk = b.status === 'PACKED';
+        var b = top.box, isPk = b.status === 'PACKED';
         topHtml =
           '<div class="rvs-banner" style="background:' + (isPk ? 'linear-gradient(135deg,#7c3aed,#5b21b6)' : 'linear-gradient(135deg,#059669,#047857)') + '">' +
             '<div style="display:flex;justify-content:space-between;align-items:center">' +
-              '<span style="font-size:10.5px;font-weight:800;opacity:0.92">' + (isPk ? '📦 AREA PACKING' : '🟢 LOKASI RAK A') + ' · ' + esc(b.label) + '</span>' +
+              '<span style="font-size:10.5px;font-weight:800;opacity:0.92">' + (isPk ? '📦 SISTEM PACKING' : '🟢 LOKASI RAK A') + ' · ' + esc(b.label) + '</span>' +
               '<button type="button" class="rvs-icon-btn" id="rfgm-replay-voice" style="padding:3px 8px;font-size:10.5px">🔊 Ulangi Suara</button>' +
             '</div>' +
             '<div style="font-size:36px;font-weight:900;line-height:1.1;margin:4px 0">' + esc(isPk ? ('PACK (Eks ' + (b.prevRack || b.rack) + ')') : b.rack) + '</div>' +
@@ -6527,34 +6572,24 @@
             '<button type="button" class="rvs-btn navy" id="rfgm-open-fullcard" style="margin-top:10px;width:100%">📄 Buka Kartu QR Lengkap & Panduan FIFO</button>' +
           '</div>';
       } else {
-        topHtml =
-          '<div class="rvs-banner" style="background:linear-gradient(135deg,#dc2626,#991b1b)">' +
-            '<div style="font-size:11px;font-weight:800">❌ BELUM TERDAFTAR DI CLOUD FG</div>' +
-            '<div style="font-size:24px;font-weight:900;margin-top:4px">' + esc(top.label) + '</div>' +
-          '</div>';
+        topHtml = '<div class="rvs-banner" style="background:linear-gradient(135deg,#dc2626,#991b1b)"><div style="font-size:11px;font-weight:800">❌ BELUM TERDAFTAR DI CLOUD FG</div><div style="font-size:24px;font-weight:900;margin-top:4px">' + esc(top.label) + '</div></div>';
       }
     }
 
     var histHtml = fgUi.scanHistory.length === 0
-      ? '<div style="text-align:center;color:#94a3b8;padding:22px 10px;font-size:12px">Klik <b>📷 Buka Kamera</b> di atas (bisa <b>🔦 Flash</b> & <b>🔍 Zoom 1x–3x</b>).<br>Suara otomatis membacakan <b>Part Name, Lokasi Rak, dan Qty</b>!</div>'
+      ? '<div style="text-align:center;color:#94a3b8;padding:22px 10px;font-size:12px">Klik <b>📷 Buka Kamera</b> di atas (bisa <b>🔦 Flash</b> & <b>🔍 Zoom 1x–3x</b>).<br>Suara otomatis membacakan <b>Part Name ➔ Lokasi Rak ➔ Qty</b>!</div>'
       : fgUi.scanHistory.map(function (h) {
           if (h.ok && h.box) {
             return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid #f1f5f9;font-size:11.5px;gap:8px">' +
-              '<div style="min-width:0;flex:1">' +
-                '<b style="font-family:Consolas,monospace;color:#0a2540">' + esc(h.label) + '</b> · <span style="color:#047857;font-weight:800">' + esc(h.box.customer || '') + '</span>' +
-                '<div style="font-weight:900;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(h.box.partName) + '</div>' +
-              '</div>' +
-              '<div style="text-align:right;flex-shrink:0">' +
-                '<span style="background:#0a2540;color:#fff;padding:2px 7px;border-radius:4px;font-weight:800;font-family:Consolas,monospace;margin-right:5px">' + esc(h.box.status === 'PACKED' ? 'PACK' : h.box.rack) + '</span>' +
-                '<b>' + Number(h.box.qty || 0).toLocaleString() + '</b>' +
-              '</div>' +
+              '<div style="min-width:0;flex:1"><b style="font-family:Consolas,monospace;color:#0a2540">' + esc(h.label) + '</b> · <span style="color:#047857;font-weight:800">' + esc(h.box.customer || '') + '</span><div style="font-weight:900;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(h.box.partName) + '</div></div>' +
+              '<div style="text-align:right;flex-shrink:0"><span style="background:#0a2540;color:#fff;padding:2px 7px;border-radius:4px;font-weight:800;font-family:Consolas,monospace;margin-right:5px">' + esc(h.box.status === 'PACKED' ? 'PACK' : h.box.rack) + '</span><b>' + Number(h.box.qty || 0).toLocaleString() + '</b></div>' +
             '</div>';
           }
           return '<div style="display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid #fee2e2;font-size:12px;color:#dc2626"><b>' + esc(h.label) + '</b><span>❌ Belum Sync</span></div>';
         }).join('');
 
     container.innerHTML =
-      topHtml +
+      modeBarHtml + topHtml +
       '<div class="rvs-card">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
           '<div class="rvs-sec-lbl" style="margin:0">📜 HISTORY SCAN FG (' + fgUi.scanHistory.length + ')</div>' +
@@ -6563,17 +6598,20 @@
         histHtml +
       '</div>';
 
+    var smInfo = document.getElementById('rfgm-sm-info');
+    var smPack = document.getElementById('rfgm-sm-pack');
+    if (smInfo) smInfo.onclick = function () { fgUi.scanActionMode = 'info'; renderFgTabScanContent(); };
+    if (smPack) smPack.onclick = function () { fgUi.scanActionMode = 'pack'; renderFgTabScanContent(); };
+
     var replayBtn = document.getElementById('rfgm-replay-voice');
     if (replayBtn && fgUi.scanHistory[0] && fgUi.scanHistory[0].box) {
       replayBtn.onclick = function () {
         unlockFgAudioAndVoice();
-        var prev = fgUi.voiceOn;
-        fgUi.voiceOn = true;
+        var prev = fgUi.voiceOn; fgUi.voiceOn = true;
         speakFgList(buildFgSpeechLines(fgUi.scanHistory[0].box, ''));
         fgUi.voiceOn = prev;
       };
     }
-
     var openBtn = document.getElementById('rfgm-open-fullcard');
     if (openBtn && fgUi.scanHistory[0] && fgUi.scanHistory[0].box) {
       openBtn.onclick = function () {
@@ -6582,16 +6620,8 @@
         window.location.hash = 'fg=' + encodeURIComponent(b.label) + '&s=' + encodeURIComponent(b.salePno || '') + '&r=' + encodeURIComponent(b.rack || '');
       };
     }
-
     var rstBtn = document.getElementById('rfgm-scan-rst');
-    if (rstBtn) {
-      rstBtn.onclick = function () {
-        if (confirm('Hapus history scan Finish Good?')) {
-          fgUi.scanHistory = [];
-          renderFgTabScanContent();
-        }
-      };
-    }
+    if (rstBtn) rstBtn.onclick = function () { if (confirm('Hapus history scan Finish Good?')) { fgUi.scanHistory = []; renderFgTabScanContent(); } };
   }
 
   function renderFgTabStoContent() {
@@ -6600,8 +6630,7 @@
 
     var racks = getZoneARacks();
     var expected = fgStore.boxes.filter(function (b) {
-      if (!b || b.status !== 'RACK_A') return false;
-      return fgUi.stoRack === 'ALL_A' ? true : (b.rack === fgUi.stoRack);
+      return b && b.status === 'RACK_A' && (fgUi.stoRack === 'ALL_A' || b.rack === fgUi.stoRack);
     });
 
     var okCnt = 0, wrongList = [], unkList = [];
@@ -6609,7 +6638,7 @@
       var s = fgUi.stoScanned[k];
       if (s.st === 'ok') okCnt++;
       else if (s.st === 'wrong') wrongList.push({ label: k, box: s.box });
-      else unkList.push(k);
+      else unkList.push(s.note || k);
     });
     var missCnt = Math.max(0, expected.length - okCnt);
     var pct = expected.length > 0 ? Math.round((okCnt / expected.length) * 100) : 0;
@@ -6617,10 +6646,7 @@
     container.innerHTML =
       '<div class="rvs-banner">' +
         '<div class="rvs-b-top">' +
-          '<div>' +
-            '<div style="font-size:10px;font-weight:800;opacity:0.85">🎯 TARGET STO FINISH GOOD</div>' +
-            '<div class="rvs-b-name" style="font-size:22px">' + (fgUi.stoRack === 'ALL_A' ? 'SEMUA RAK A' : ('RAK ' + esc(fgUi.stoRack))) + '</div>' +
-          '</div>' +
+          '<div><div style="font-size:10px;font-weight:800;opacity:0.85">🎯 TARGET STO FINISH GOOD</div><div class="rvs-b-name" style="font-size:22px">' + (fgUi.stoRack === 'ALL_A' ? 'SEMUA RAK A' : ('RAK ' + esc(fgUi.stoRack))) + '</div></div>' +
           '<div style="text-align:right;font-size:14px;font-weight:900">' + okCnt + ' / ' + expected.length + ' (' + pct + '%)</div>' +
         '</div>' +
         '<div style="display:flex;gap:6px;margin-top:8px">' +
@@ -6644,12 +6670,15 @@
         '<div class="rvs-card" style="border-left:4px solid #f59e0b;background:#fffbeb">' +
           '<div class="rvs-sec-lbl" style="color:#92400e">⚠️ SALAH RAK / STATUS (' + wrongList.length + ')</div>' +
           wrongList.map(function (w) {
-            var expLoc = w.box.status === 'PACKED' ? 'PACKING' : w.box.rack;
-            return '<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:4px 0;border-bottom:1px solid #fde68a">' +
-              '<span><b>' + esc(w.label) + '</b> · ' + esc(w.box.partName) + '</span>' +
-              '<span style="background:#0a2540;color:#fff;padding:1px 7px;border-radius:4px;font-weight:800">Seharusnya: ' + esc(expLoc) + '</span>' +
-            '</div>';
+            return '<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:4px 0;border-bottom:1px solid #fde68a"><span><b>' + esc(w.label) + '</b> · ' + esc(w.box.partName) + '</span><span style="background:#0a2540;color:#fff;padding:1px 7px;border-radius:4px;font-weight:800">Seharusnya: ' + esc(w.box.status === 'PACKED' ? 'PACKING' : w.box.rack) + '</span></div>';
           }).join('') +
+        '</div>'
+      ) : '') +
+
+      (unkList.length > 0 ? (
+        '<div class="rvs-card" style="border-left:4px solid #8b5cf6;background:#f5f3ff">' +
+          '<div class="rvs-sec-lbl" style="color:#5b21b6">❓ BELUM SYNC DI CLOUD FG (' + unkList.length + ')</div>' +
+          '<div style="font-size:11.5px;font-weight:800">' + esc(unkList.join(', ')) + '</div>' +
         '</div>'
       ) : '') +
 
@@ -6659,31 +6688,18 @@
           '<button type="button" class="rvs-btn success" id="rfgm-sto-csv" style="padding:5px 10px;font-size:11px">📥 Export CSV</button>' +
         '</div>' +
         expected.map(function (b) {
-          var sc = fgUi.stoScanned[b.label];
+          var sc = fgUi.stoScanned[String(b.label || '').toUpperCase()];
           var ok = sc && sc.st === 'ok';
-          return '<div style="display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid #f1f5f9;font-size:11.5px;background:' + (ok ? '#f0fdf4' : '#fff') + '">' +
-            '<div><b>' + (ok ? '✅ ' : '⏳ ') + esc(b.rack) + '</b> · <span style="font-family:Consolas,monospace;font-weight:800">' + esc(b.label) + '</span>' +
-              '<div style="font-size:10.5px;color:#475569">' + esc(b.customer || '-') + ' · <b>' + esc(b.partName) + '</b></div></div>' +
-            '<div style="font-weight:900">' + Number(b.qty || 0).toLocaleString() + '</div>' +
-          '</div>';
+          return '<div style="display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid #f1f5f9;font-size:11.5px;background:' + (ok ? '#f0fdf4' : '#fff') + '"><div><b>' + (ok ? '✅ ' : '⏳ ') + esc(b.rack) + '</b> · <span style="font-family:Consolas,monospace;font-weight:800">' + esc(b.label) + '</span><div style="font-size:10.5px;color:#475569">' + esc(b.customer || '-') + ' · <b>' + esc(b.partName) + '</b></div></div><div style="font-weight:900">' + Number(b.qty || 0).toLocaleString() + '</div></div>';
         }).join('') +
       '</div>';
 
-    document.getElementById('rfgm-sto-sel').onchange = function (e) {
-      fgUi.stoRack = e.target.value;
-      fgUi.stoScanned = {};
-      renderFgTabStoContent();
-    };
-    document.getElementById('rfgm-sto-rst').onclick = function () {
-      if (confirm('Reset hasil STO Finish Good?')) {
-        fgUi.stoScanned = {};
-        renderFgTabStoContent();
-      }
-    };
+    document.getElementById('rfgm-sto-sel').onchange = function (e) { fgUi.stoRack = e.target.value; fgUi.stoScanned = {}; renderFgTabStoContent(); };
+    document.getElementById('rfgm-sto-rst').onclick = function () { if (confirm('Reset hasil STO Finish Good?')) { fgUi.stoScanned = {}; renderFgTabStoContent(); } };
     document.getElementById('rfgm-sto-csv').onclick = function () {
       var lines = ['No,Rack,Label FG,Line,Customer,Sale PNo,Part Name,Qty,STO Status,Scan Time'];
       expected.forEach(function (b, i) {
-        var sc = fgUi.stoScanned[b.label];
+        var sc = fgUi.stoScanned[String(b.label || '').toUpperCase()];
         var ok = sc && sc.st === 'ok';
         lines.push([i + 1, b.rack, b.label, '"' + (b.line || '') + '"', '"' + (b.customer || '') + '"', b.salePno, '"' + String(b.partName || '').replace(/"/g, '""') + '"', b.qty, ok ? 'VERIFIED' : 'MISSING', ok ? sc.tm : '-'].join(','));
       });
@@ -6694,12 +6710,11 @@
     };
   }
 
-  /* ═══ 7. TOMBOL PEMBUKA ROOM FG & JEMBATAN PENCARIAN (NON-INTRUSIVE) ═══ */
+  /* ═══ 7. INJECT TOMBOL ROOM FG & JEMBATAN PENCARIAN ═══ */
   function injectSearchBridgeIfNeeded() {
     if (fgStore.state !== 'loaded' || !localStorage.getItem('rct_user_id')) return;
     var h = String(window.location.hash || '').replace(/^#/, '').trim();
     if (!h || document.getElementById('rv-fg-search-bridge')) return;
-
     var q = '';
     if (h.toUpperCase().indexOf('SEARCH:') === 0) q = safeDec(h.slice(7)).trim().toUpperCase();
     else if (/^A\d+(?:-\d+)?$/i.test(h)) q = h.toUpperCase();
@@ -6710,7 +6725,6 @@
       return [b.label, b.rack, b.customer, b.partName, b.salePno, b.prodPno].join(' ').toUpperCase().indexOf(q) !== -1;
     });
     if (!hits.length) return;
-
     var content = document.getElementById('content');
     var card = content && content.querySelector('.result-card');
     if (!card) return;
@@ -6718,10 +6732,7 @@
     var wrap = document.createElement('div');
     wrap.id = 'rv-fg-search-bridge';
     wrap.style.padding = '10px 12px 4px';
-    wrap.innerHTML =
-      '<button type="button" class="rv-fg-home-btn" style="margin:0">' +
-        '🏁 Ditemukan ' + hits.length + ' Box di Room Finish Good (' + esc(q) + ') — Buka →' +
-      '</button>';
+    wrap.innerHTML = '<button type="button" class="rv-fg-home-btn" style="margin:0">🏁 Ditemukan ' + hits.length + ' Box di Room Finish Good (' + esc(q) + ') — Buka →</button>';
     wrap.querySelector('button').onclick = function () { openMobileFgRoom(q); };
     card.insertBefore(wrap, card.children[1] || null);
   }
@@ -6730,25 +6741,15 @@
     var authed = !!localStorage.getItem('rct_user_id') && !document.body.classList.contains('qr-card-mode');
     var syncBar = document.getElementById('sync-info');
     var hdrBtn = document.getElementById('rv-hdr-fg-btn');
-
-    if (!authed) {
-      if (hdrBtn) hdrBtn.remove();
-      return;
-    }
+    if (!authed) { if (hdrBtn) hdrBtn.remove(); return; }
 
     var wantFg = sessionStorage.getItem('rct_want_fg_room');
-    if (wantFg) {
-      sessionStorage.removeItem('rct_want_fg_room');
-      openMobileFgRoom(wantFg);
-    }
-
+    if (wantFg) { sessionStorage.removeItem('rct_want_fg_room'); openMobileFgRoom(wantFg); }
     if (fgStore.state === 'idle') fetchFgCloudData(false);
 
     if (syncBar && !hdrBtn) {
       var b = document.createElement('button');
-      b.type = 'button';
-      b.id = 'rv-hdr-fg-btn';
-      b.innerHTML = '🏁 Room FG';
+      b.type = 'button'; b.id = 'rv-hdr-fg-btn'; b.innerHTML = '🏁 Room FG';
       b.onclick = function () { openMobileFgRoom(''); };
       syncBar.appendChild(b);
     }
@@ -6759,15 +6760,12 @@
       var rList = content && content.querySelector('.rack-list');
       if (rList && !content.querySelector('#rv-fg-home-entry')) {
         var hb = document.createElement('button');
-        hb.type = 'button';
-        hb.id = 'rv-fg-home-entry';
-        hb.className = 'rv-fg-home-btn';
+        hb.type = 'button'; hb.id = 'rv-fg-home-entry'; hb.className = 'rv-fg-home-btn';
         hb.innerHTML = '🏁 ROOM FINISH GOOD (ZONA RAK A)';
         hb.onclick = function () { openMobileFgRoom(''); };
         rList.insertBefore(hb, rList.firstChild);
       }
     }
-
     injectSearchBridgeIfNeeded();
   }
 
@@ -6775,11 +6773,7 @@
     if (!document.hidden && (getFgQrParams() || fgUi.roomOpen)) fetchFgCloudData(true);
   });
 
-  function checkFgRoute() {
-    renderFgQrCard();
-    setTimeout(injectFgEntryButtons, 80);
-  }
-
+  function checkFgRoute() { renderFgQrCard(); setTimeout(injectFgEntryButtons, 80); }
   checkFgRoute();
   window.addEventListener('DOMContentLoaded', checkFgRoute);
   window.addEventListener('load', checkFgRoute);
