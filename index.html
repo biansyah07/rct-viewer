@@ -5152,5 +5152,1259 @@
   else window.addEventListener('DOMContentLoaded', bootAddon);
 })();
 </script>
+
+ <!-- ═════════════════════════════════════════════════════════════════════
+     ADD-ON KONEKSI QR FINISH GOOD (#fg=...) & ROOM FINISH GOOD MOBILE
+     100% Terisolasi — Tidak mengubah Room Komponen, Login, Pallet QR,
+     Packing Box QR, STO Komponen, PWA, maupun Protected Edit Lokasi.
+     ═════════════════════════════════════════════════════════════════════ -->
+<style>
+  #rct-fg-qr-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483646;
+    background: #e2e8f0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 14px 12px 34px;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  html.rct-pwa-standalone #rct-fg-qr-overlay,
+  html.rct-pwa-standalone .rfgm-hdr {
+    padding-top: calc(12px + max(20px, env(safe-area-inset-top, 20px))) !important;
+  }
+  .fgc-pill {
+    background: #047857 !important;
+    color: #ffffff !important;
+    display: inline-block;
+  }
+  .fgc-pill.disc { background: #6d28d9 !important; }
+  .fgc-pill.packed { background: #7c3aed !important; }
+  .fgc-mkt-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 900;
+    background: #fef08a;
+    color: #854d0e;
+    border: 1.5px solid #eab308;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .fgc-mkt-tag.oes { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .fgc-hero-model {
+    font-size: clamp(20px, 5.4vw, 28px);
+    font-weight: 900;
+    color: #000000;
+    line-height: 1.15;
+    letter-spacing: 0.2px;
+    word-break: break-word;
+  }
+  .fgc-this-row td { background: #eff6ff !important; }
+  .fgc-fifo-row td { background: #f0fdf4; }
+  .fgc-tag-this {
+    display: inline-block;
+    background: #0284c7;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 5px;
+  }
+  .fgc-tag-fifo {
+    display: inline-block;
+    background: #16a34a;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 5px;
+  }
+
+  /* Tombol Pembuka Room FG di Header & Beranda */
+  #rv-hdr-fg-btn {
+    background: linear-gradient(135deg, #059669, #047857);
+    border: 1px solid #6ee7b7;
+    color: #ffffff;
+    padding: 3px 9px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .rv-fg-home-btn {
+    width: 100%;
+    padding: 13px 14px;
+    border: none;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 13px;
+    color: #ffffff;
+    background: linear-gradient(135deg, #059669 0%, #065f46 100%);
+    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  /* Modal Room Finish Good Mobile */
+  #rv-fg-room-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100050;
+    background: #f1f5f9;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #rv-fg-room-modal.open { display: flex; }
+  @media (min-width: 640px) {
+    #rv-fg-room-modal {
+      max-width: 640px;
+      margin: 0 auto;
+      box-shadow: 0 0 40px rgba(0,0,0,0.5);
+    }
+  }
+  .rfgm-hdr {
+    background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%);
+    color: #fff;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 3px solid #10b981;
+    flex-shrink: 0;
+  }
+  .rfgm-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 8px 12px;
+    background: #ffffff;
+    border-bottom: 1px solid #cbd5e1;
+    flex-shrink: 0;
+  }
+  .rfgm-tab {
+    padding: 9px 6px;
+    border-radius: 8px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 800;
+    font-size: 11.5px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .rfgm-tab.active {
+    background: #059669;
+    border-color: #059669;
+    color: #ffffff;
+  }
+  .rfgm-body {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 12px 36px;
+  }
+  .rfgm-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .rfgm-kpi {
+    background: #fff;
+    border-radius: 10px;
+    padding: 9px 8px;
+    text-align: center;
+    border-bottom: 3px solid #10b981;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .rfgm-kpi b { display: block; font-size: 18px; font-weight: 900; color: #0f172a; }
+  .rfgm-kpi span { font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+  .rfgm-rgrid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    max-height: 175px;
+    overflow-y: auto;
+    padding: 4px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    margin-top: 6px;
+  }
+  .rfgm-rcell {
+    padding: 6px 4px;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 10.5px;
+    border: 1.5px solid #cbd5e1;
+    cursor: pointer;
+    background: #fff;
+  }
+  .rfgm-rcell.empty { background: #f0fdf4; border-color: #86efac; color: #166534; }
+  .rfgm-rcell.cov { background: #e0f2fe; border-color: #38bdf8; color: #0c4a6e; }
+  .rfgm-rcell.dsc { background: #f3e8ff; border-color: #c084fc; color: #581c87; }
+  .rfgm-rcell.mix { background: #fef3c7; border-color: #f59e0b; color: #78350f; }
+  .rfgm-rcell.sel { outline: 2.5px solid #0f172a; }
+  .rfgm-bcard {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #059669;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .rfgm-bcard.packed { border-left-color: #7c3aed; background: #faf5ff; }
+  .rfgm-bcard.disc { border-left-color: #6d28d9; }
+
+  @media print {
+    body.fg-qr-card-mode > *:not(#rct-fg-qr-overlay) { display: none !important; }
+    body.fg-qr-card-mode #rct-fg-qr-overlay {
+      position: static !important;
+      background: #fff !important;
+      padding: 0 !important;
+      display: block !important;
+      overflow: visible !important;
+    }
+    body.fg-qr-card-mode .valeo-card {
+      width: 185mm !important;
+      max-width: 185mm !important;
+      margin: 0 auto !important;
+      box-shadow: none !important;
+      border: 1.5px solid #1e293b !important;
+    }
+    body.fg-qr-card-mode .vc-sync-banner,
+    body.fg-qr-card-mode .vc-actions,
+    #rv-fg-room-modal { display: none !important; }
+  }
+</style>
+
+<div id="rv-fg-room-modal">
+  <div class="rfgm-hdr">
+    <div>
+      <div style="font-size:14.5px;font-weight:900;letter-spacing:0.3px">🏁 ROOM FINISH GOOD — ZONA RAK A</div>
+      <div style="font-size:10px;opacity:0.88;margin-top:2px" id="rfgm-sync-sub">Sinkron Cloud rct-fg-stock.json</div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button type="button" class="rvs-icon-btn" id="rfgm-btn-sync" title="Sync Cloud FG">🔄</button>
+      <button type="button" class="rvs-icon-btn close" id="rfgm-btn-close">✕</button>
+    </div>
+  </div>
+  <div class="rfgm-tabs">
+    <div class="rfgm-tab active" data-fgtab="stock">📊 RAK A & STOK</div>
+    <div class="rfgm-tab" data-fgtab="scan">📷 SCAN QR FG</div>
+    <div class="rfgm-tab" data-fgtab="sto">🎯 STO RAK A</div>
+  </div>
+  <div class="rfgm-body" id="rfgm-body"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var GIST_ID = 'b74c1d01a673dfb257e766ac144c42ee';
+  var FG_RAW_URL = 'https://gist.githubusercontent.com/biansyah07/' + GIST_ID + '/raw/rct-fg-stock.json';
+
+  var fgStore = {
+    state: 'idle', // 'idle' | 'loading' | 'loaded' | 'error'
+    updatedAt: 0,
+    syncedLabel: '',
+    boxes: [],
+    lastFreedRacks: {},
+    partMeta: {}
+  };
+
+  var fgUi = {
+    roomOpen: false,
+    tab: 'stock', // 'stock' | 'scan' | 'sto'
+    viewStatus: 'RACK_A', // 'RACK_A' | 'PACKED'
+    filterRack: '',
+    showRackGrid: false,
+    search: '',
+    lastScannedBox: null,
+    lastScannedRaw: '',
+    stoRack: 'ALL_A',
+    stoScanned: {},
+    camStream: null,
+    camTimer: null,
+    camBusy: false,
+    detector: null,
+    cooldown: {}
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '\x26amp;')
+      .replace(/</g, '\x26lt;')
+      .replace(/>/g, '\x26gt;')
+      .replace(/"/g, '\x26quot;');
+  }
+
+  function safeDec(v) {
+    var s = String(v == null ? '' : v);
+    try { return decodeURIComponent(s); } catch (e) { return s; }
+  }
+
+  var PHC_VALEO_SVG =
+    '<svg class="vc-logo-svg" viewBox="0 0 256 68" xmlns="http://www.w3.org/2000/svg" aria-label="PHC Valeo">' +
+    '<path fill="#EA4405" fill-rule="evenodd" d="M2,31 C2,20 10,14 20,14 C31,14 38,21 38,31 C38,41 31,48 21,48 C16,48 13.5,46.5 12,44.5 L12,60 L2,60 Z M19.5,23 C15,23 12,26.3 12,31 C12,35.7 15,39 19.5,39 C24,39 27.5,35.7 27.5,31 C27.5,26.3 24,23 19.5,23 Z"/>' +
+    '<path fill="#EA4405" d="M41,14 H51 V26.5 H61 V14 H71 V48 H61 V35.5 H51 V48 H41 Z"/>' +
+    '<path fill="#EA4405" d="M105.5,23.5 L97,27.5 C95.6,24.6 93,23 89.8,23 C85,23 81.8,26.4 81.8,31 C81.8,35.6 85,39 89.8,39 C93,39 95.6,37.4 97,34.5 L105.5,38.5 C102.6,44.4 96.9,48 89.8,48 C79.2,48 71.8,40.8 71.8,31 C71.8,21.2 79.2,14 89.8,14 C96.9,14 102.6,17.6 105.5,23.5 Z"/>' +
+    '<text x="116" y="45" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="40" letter-spacing="-1.2" fill="#82BE00">Valeo</text>' +
+    '<path fill="#4A6578" d="M107,45 L134,55.5 Q188,50 252,53 Q188,53.5 129.5,65 Z"/>' +
+    '</svg>';
+
+  /* ═══ 1. DETEKSI URL QR FINISH GOOD (#fg=FG121226-012&...) ═══ */
+  function getFgQrParams() {
+    var h = String(window.location.hash || '').replace(/^#/, '').trim();
+    if (!h) return null;
+    var raw = /^fg=/i.test(h) ? h : (/^fg=/i.test(safeDec(h)) ? safeDec(h) : '');
+    if (!raw) return null;
+    var p = new URLSearchParams(raw);
+    var fgCode = String(p.get('fg') || '').trim().toUpperCase();
+    if (!fgCode) return null;
+    return {
+      label: fgCode,
+      salePno: String(p.get('s') || '').trim().toUpperCase(),
+      prodPno: String(p.get('p') || '').trim().toUpperCase(),
+      rack: String(p.get('r') || '').trim().toUpperCase(),
+      lineRaw: String(p.get('ln') || '').trim().toUpperCase(),
+      market: String(p.get('mk') || '').trim().toUpperCase(),
+      qty: Number(p.get('q') || 0) || 0,
+      prodDate: String(p.get('d') || '').trim(),
+      customer: String(p.get('c') || '').trim(),
+      partName: String(p.get('n') || '').trim()
+    };
+  }
+
+  function parseFgCodeFromAnyScan(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return '';
+    var dec = safeDec(s);
+    var mUrl = dec.match(/[#&?]fg=((?:FG|SET)\d{6}-\d+(?:-[A-Z0-9]+)?)/i);
+    if (mUrl) return mUrl[1].toUpperCase();
+    var mCode = dec.match(/\b((?:FG|SET)\d{6}-\d+(?:-[A-Z0-9]+)?)\b/i);
+    return mCode ? mCode[1].toUpperCase() : '';
+  }
+
+  function getZoneARacks() {
+    var list = [];
+    for (var b = 1; b <= 22; b++) {
+      for (var l = 1; l <= 4; l++) list.push('A' + b + '-' + l);
+    }
+    return list;
+  }
+
+  /* ═══ 2. FETCH REAL-TIME CLOUD GIST (rct-fg-stock.json) ═══ */
+  var isPullingFg = false;
+  async function fetchFgCloudData(forceRender) {
+    if (isPullingFg) return;
+    isPullingFg = true;
+    if (fgStore.state === 'idle') fgStore.state = 'loading';
+    if (getFgQrParams()) renderFgQrCard();
+
+    try {
+      var parsed = null;
+      try {
+        var apiRes = await fetch('https://api.github.com/gists/' + GIST_ID + '?_fg=' + Date.now(), { cache: 'no-store' });
+        if (apiRes.ok) {
+          var meta = await apiRes.json();
+          var f = meta && meta.files && meta.files['rct-fg-stock.json'];
+          if (f) {
+            if (!f.truncated && typeof f.content === 'string') {
+              parsed = JSON.parse(f.content);
+            } else if (f.raw_url) {
+              var rawSha = await fetch(f.raw_url, { cache: 'no-store' });
+              if (rawSha.ok) parsed = JSON.parse(await rawSha.text());
+            }
+          }
+        }
+      } catch (e1) {}
+
+      if (!parsed) {
+        var rawRes = await fetch(FG_RAW_URL + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!rawRes.ok) throw new Error('HTTP ' + rawRes.status);
+        parsed = JSON.parse(await rawRes.text());
+      }
+
+      if (parsed && Array.isArray(parsed.boxes)) {
+        fgStore.boxes = parsed.boxes;
+        fgStore.lastFreedRacks = parsed.lastFreedRacks || {};
+        fgStore.partMeta = parsed.partMeta || {};
+        fgStore.updatedAt = parsed.updatedAt || Date.now();
+        fgStore.syncedLabel = parsed.updatedAt
+          ? new Date(parsed.updatedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })
+          : ((parsed.mtSnapshot && parsed.mtSnapshot.syncedAt) || 'Terbaru');
+        fgStore.state = 'loaded';
+      } else {
+        fgStore.state = 'loaded';
+      }
+    } catch (err) {
+      fgStore.state = 'error';
+    } finally {
+      isPullingFg = false;
+      if (getFgQrParams()) renderFgQrCard();
+      if (fgUi.roomOpen || forceRender) renderFgRoomBody();
+      injectSearchBridgeIfNeeded();
+    }
+  }
+
+  /* ═══ 3. RENDER KARTU QR FINISH GOOD — PHC VALEO (TANPA LOGIN) ═══ */
+  function formatLineDisplay(lnRaw, fallbackLine) {
+    if (fallbackLine) return fallbackLine;
+    var u = String(lnRaw || '').toUpperCase();
+    if (!u) return 'FINISH GOOD';
+    if (u.indexOf('SET') !== -1) return 'PACKED SET';
+    var p = u.indexOf('DISC') !== -1 ? 'DISC' : 'COVER';
+    var l = u.indexOf('LINEB') !== -1 || /_B$/.test(u) ? 'LINE B' : 'LINE A';
+    return p + ' · ' + l;
+  }
+
+  function getFifoSiblingsForPart(salePno, prodPno) {
+    return fgStore.boxes
+      .filter(function (b) {
+        if (!b || b.status !== 'RACK_A') return false;
+        if (salePno && b.salePno === salePno) return true;
+        if (!salePno && prodPno && b.prodPno === prodPno) return true;
+        return false;
+      })
+      .sort(function (a, b) {
+        var ka = String(a.prodDate || '') + '_' + String(a.createdAt || 0);
+        var kb = String(b.prodDate || '') + '_' + String(b.createdAt || 0);
+        return ka < kb ? -1 : (ka > kb ? 1 : 0);
+      });
+  }
+
+  function renderFgQrCard() {
+    var qr = getFgQrParams();
+    var existing = document.getElementById('rct-fg-qr-overlay');
+
+    if (!qr) {
+      if (existing) existing.remove();
+      document.body.classList.remove('fg-qr-card-mode');
+      if (!/^#label=/i.test(window.location.hash || '')) {
+        document.body.classList.remove('qr-card-mode');
+      }
+      return false;
+    }
+
+    if (fgStore.state === 'idle') {
+      fetchFgCloudData(false);
+    }
+
+    document.body.classList.add('qr-card-mode', 'fg-qr-card-mode');
+
+    var hit = fgStore.boxes.find(function (b) {
+      return b && String(b.label || '').toUpperCase() === qr.label;
+    });
+
+    var savedM = (qr.prodPno && fgStore.partMeta[qr.prodPno]) || {};
+    var labelCode = (hit && hit.label) || qr.label;
+    var salePno = (hit && hit.salePno) || qr.salePno || savedM.salePno || '-';
+    var prodPno = (hit && hit.prodPno) || qr.prodPno || '-';
+    var customer = (hit && hit.customer) || qr.customer || savedM.customer || 'VPHA FINISH GOOD';
+    var partName = (hit && hit.partName) || qr.partName || salePno;
+    var market = (hit && hit.market) || qr.market || savedM.market || '';
+    var prodDate = (hit && hit.prodDate) || qr.prodDate || '-';
+    var qty = hit ? (Number(hit.qty) || 0) : qr.qty;
+    var lineTitle = formatLineDisplay(qr.lineRaw, hit && (hit.line || hit.type));
+    var isDisc = /DISC/i.test(lineTitle);
+    var isPacked = hit && hit.status === 'PACKED';
+    var liveRack = hit ? (isPacked ? ('📦 AREA PACKING (Eks ' + (hit.prevRack || hit.rack || '-') + ')') : (hit.rack || '-')) : (qr.rack || '-');
+    var movedNote = (hit && !isPacked && qr.rack && hit.rack && qr.rack !== hit.rack) ? qr.rack : '';
+
+    var bannerClass = 'loading';
+    var bannerText = '⏳ Menarik status & lokasi Rak A Finish Good real-time...';
+
+    if (fgStore.state === 'loaded') {
+      if (hit) {
+        if (isPacked) {
+          bannerClass = 'wait';
+          bannerText = '🟣 SUDAH DIAMBIL LINE PACKING (' + (hit.packedAt || 'Siap Delivery') + ')';
+        } else {
+          bannerClass = 'live';
+          bannerText = '🟢 REAL-TIME FINISH GOOD · AKTIF DI RAK ' + (hit.rack || '-') + ' · Sync: ' + (fgStore.syncedLabel || 'Terbaru');
+        }
+      } else {
+        bannerClass = 'wait';
+        bannerText = '🟡 Label FG baru belum masuk Sync Cloud — Klik Sync Cloud di PC Room FG';
+      }
+    } else if (fgStore.state === 'error') {
+      bannerClass = 'wait';
+      bannerText = '⚠️ Offline / Gagal baca Cloud — Menampilkan data dari QR Label';
+    }
+
+    var siblings = fgStore.state === 'loaded' ? getFifoSiblingsForPart(salePno !== '-' ? salePno : '', prodPno !== '-' ? prodPno : '') : [];
+    var sameRackBoxes = (hit && !isPacked)
+      ? fgStore.boxes.filter(function (b) { return b && b.status === 'RACK_A' && b.rack === hit.rack; })
+      : [];
+    var sameRackQty = sameRackBoxes.reduce(function (s, b) { return s + (Number(b.qty) || 0); }, 0);
+
+    var rowsHtml = '';
+    if (siblings.length > 0) {
+      var totalPartQty = 0;
+      siblings.forEach(function (sb, idx) {
+        totalPartQty += Number(sb.qty) || 0;
+        var isThis = String(sb.label || '').toUpperCase() === labelCode;
+        var isFifoOldest = idx === 0;
+        rowsHtml +=
+          '<tr class="' + (isThis ? 'fgc-this-row' : (isFifoOldest ? 'fgc-fifo-row' : '')) + '">' +
+            '<td class="vc-td-center">' + (idx + 1) + '</td>' +
+            '<td class="vc-td-center"><b style="font-family:Consolas,monospace;background:#0f172a;color:#fff;padding:2px 7px;border-radius:4px">' + esc(sb.rack) + '</b></td>' +
+            '<td class="vc-td-part">' + esc(sb.label) +
+              (isThis ? '<span class="fgc-tag-this">🎯 BOX INI</span>' : '') +
+            '</td>' +
+            '<td class="vc-td-center">' + esc(sb.prodDate || '-') +
+              (isFifoOldest ? '<span class="fgc-tag-fifo">⚡ AMBIL DULU</span>' : '') +
+            '</td>' +
+            '<td class="vc-td-qty">' + Number(sb.qty || 0).toLocaleString('en-US') + '</td>' +
+          '</tr>';
+      });
+      rowsHtml +=
+        '<tr class="pbv-tfoot">' +
+          '<td colspan="4" style="text-align:right;padding-right:10px">TOTAL PART INI DI RAK A (' + siblings.length + ' BOX)</td>' +
+          '<td class="vc-td-qty">' + totalPartQty.toLocaleString('en-US') + '</td>' +
+        '</tr>';
+    } else {
+      rowsHtml =
+        '<tr class="fgc-this-row">' +
+          '<td class="vc-td-center">1</td>' +
+          '<td class="vc-td-center"><b>' + esc(isPacked ? 'PACKED' : (qr.rack || '-')) + '</b></td>' +
+          '<td class="vc-td-part">' + esc(labelCode) + '<span class="fgc-tag-this">🎯 BOX INI</span></td>' +
+          '<td class="vc-td-center">' + esc(prodDate) + '</td>' +
+          '<td class="vc-td-qty">' + Number(qty || 0).toLocaleString('en-US') + '</td>' +
+        '</tr>';
+    }
+
+    var mktHtml = market
+      ? '<span class="fgc-mkt-tag' + (market === 'OES' ? ' oes' : '') + '">' + esc(market) + '</span>'
+      : '';
+
+    var locBadges = '';
+    if (sameRackBoxes.length > 0) {
+      locBadges += '<span class="pbv-loc-sum">ISI RAK ' + esc(hit.rack) + ': ' + sameRackBoxes.length + ' BOX · ' + sameRackQty.toLocaleString('en-US') + ' PCS</span>';
+    }
+    if (movedNote) {
+      locBadges += '<span class="pbv-moved-note">Pindah dari ' + esc(movedNote) + '</span>';
+    }
+
+    if (existing) existing.remove();
+    var ov = document.createElement('div');
+    ov.id = 'rct-fg-qr-overlay';
+    ov.innerHTML =
+      '<div class="vc-sync-banner ' + bannerClass + '"><span>' + esc(bannerText) + '</span></div>' +
+      '<div class="valeo-card">' +
+        '<div class="vc-top">' +
+          '<div class="vc-brand">' +
+            PHC_VALEO_SVG +
+            '<div class="vc-brand-divider"></div>' +
+            '<div class="vc-company">PT. VALEO PYEONGHWA<div style="font-size:10px;color:#059669;font-weight:900">ROOM FINISH GOOD</div></div>' +
+          '</div>' +
+          '<div class="vc-code-box">' +
+            '<div class="vc-code-pill fgc-pill' + (isPacked ? ' packed' : (isDisc ? ' disc' : '')) + '">🏁 ' + esc(lineTitle) + '</div>' +
+            '<div class="vc-code-val" style="font-size:clamp(20px,5.5vw,28px)">' + esc(labelCode) + '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="vc-info">' +
+          '<div>FG LOCATION</div><div>:</div>' +
+          '<div class="pbv-loc-wrap"><span class="vc-info-loc' + (isPacked ? ' is-empty' : '') + '" style="' + (isPacked ? 'color:#6d28d9' : '') + '">' + esc(liveRack) + '</span>' + locBadges + '</div>' +
+          '<div>CUSTOMER</div><div>:</div><div style="font-size:16px;font-weight:900;color:#0f172a">' + esc(customer) + mktHtml + '</div>' +
+          '<div>PART NAME</div><div>:</div><div class="fgc-hero-model">' + esc(partName) + '</div>' +
+          '<div>SALE / PROD</div><div>:</div><div style="font-family:Consolas,monospace;font-size:14.5px;font-weight:900">' + esc(salePno) + ' <span style="color:#64748b;font-weight:700">/ ' + esc(prodPno) + '</span></div>' +
+          '<div>QTY PALLET</div><div>:</div><div style="font-size:18px;font-weight:900;color:#047857">' + Number(qty || 0).toLocaleString('en-US') + ' PCS <span style="font-size:12px;color:#475569;font-weight:700">· Prod: ' + esc(prodDate) + '</span></div>' +
+        '</div>' +
+
+        '<div style="font-size:10.5px;font-weight:900;color:#047857;margin:4px 0 5px;text-transform:uppercase">📋 STOK & PANDUAN FIFO PART INI DI ZONA RAK A:</div>' +
+        '<div class="vc-table-wrap">' +
+          '<table class="vc-table">' +
+            '<thead><tr><th style="width:9%">NO</th><th style="width:18%">RAK A</th><th style="width:31%">LABEL FG</th><th style="width:26%">TGL PROD / FIFO</th><th style="width:16%">QTY</th></tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+          '</table>' +
+        '</div>' +
+
+        '<div class="vc-footer">' +
+          '<div class="vc-footer-bar">' +
+            '<div class="vc-bar-navy-left"></div><div class="vc-bar-green"></div><div class="vc-bar-green"></div><div class="vc-bar-navy-line"></div>' +
+          '</div>' +
+          '<div class="vc-tagline">DRIVING A BETTER TOMORROW</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="vc-actions">' +
+        '<button type="button" class="vc-btn refresh" id="fgc-btn-refresh">🔄 Refresh Status</button>' +
+        '<button type="button" class="vc-btn print" onclick="window.print()">🖨️ Print A4</button>' +
+        '<button type="button" class="vc-btn" style="background:#059669" id="fgc-btn-openroom">🏁 Room FG</button>' +
+        '<button type="button" class="vc-btn portal" id="fgc-btn-wms">🏠 Komponen</button>' +
+      '</div>';
+
+    document.body.appendChild(ov);
+
+    document.getElementById('fgc-btn-refresh').onclick = function () {
+      fetchFgCloudData(true);
+    };
+    document.getElementById('fgc-btn-openroom').onclick = function () {
+      sessionStorage.setItem('rct_want_fg_room', salePno !== '-' ? salePno : labelCode);
+      window.location.hash = '';
+      setTimeout(function () {
+        if (localStorage.getItem('rct_user_id')) {
+          openMobileFgRoom(salePno !== '-' ? salePno : labelCode);
+        }
+      }, 80);
+    };
+    document.getElementById('fgc-btn-wms').onclick = function () {
+      window.location.hash = '';
+    };
+    return true;
+  }
+
+  /* Hook aman tanpa mengganggu #label=... dan mode=packbox */
+  var prevRefreshHook = window.__refreshValeoLabelCard;
+  window.__refreshValeoLabelCard = function () {
+    if (typeof prevRefreshHook === 'function') prevRefreshHook();
+    if (getFgQrParams()) renderFgQrCard();
+  };
+
+  /* ═══ 4. ROOM FINISH GOOD MOBILE (TERPISAH DARI ROOM KOMPONEN) ═══ */
+  function stopFgCam() {
+    if (fgUi.camTimer) { clearInterval(fgUi.camTimer); fgUi.camTimer = null; }
+    if (fgUi.camStream) {
+      fgUi.camStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      fgUi.camStream = null;
+    }
+    fgUi.camBusy = false;
+  }
+
+  function playFgBeep(ok) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      var osc = ctx.createOscillator();
+      var g = ctx.createGain();
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.frequency.value = ok ? 920 : 380;
+      g.gain.setValueAtTime(0.2, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.16);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.16);
+    } catch (e) {}
+  }
+
+  function speakFgIndo(text) {
+    try {
+      if (!window.speechSynthesis || !text) return;
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'id-ID';
+      u.rate = 1.3;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function openMobileFgRoom(prefillSearch) {
+    if (!localStorage.getItem('rct_user_id')) return;
+    fgUi.roomOpen = true;
+    if (typeof prefillSearch === 'string') fgUi.search = prefillSearch;
+    document.getElementById('rv-fg-room-modal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    if (fgStore.state === 'idle' || fgStore.state === 'error') {
+      fetchFgCloudData(true);
+    }
+    renderFgRoomBody();
+  }
+  window.__openMobileFgRoom = openMobileFgRoom;
+
+  function closeMobileFgRoom() {
+    stopFgCam();
+    fgUi.roomOpen = false;
+    document.getElementById('rv-fg-room-modal').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('rfgm-btn-close').onclick = closeMobileFgRoom;
+  document.getElementById('rfgm-btn-sync').onclick = async function (e) {
+    var b = e.currentTarget;
+    b.textContent = '⏳';
+    await fetchFgCloudData(true);
+    b.textContent = '🔄';
+  };
+
+  document.querySelectorAll('.rfgm-tab').forEach(function (tb) {
+    tb.onclick = function () {
+      stopFgCam();
+      fgUi.tab = tb.getAttribute('data-fgtab');
+      document.querySelectorAll('.rfgm-tab').forEach(function (x) {
+        x.classList.toggle('active', x === tb);
+      });
+      renderFgRoomBody();
+    };
+  });
+
+  async function startFgLiveCam(videoElId, statusElId, onCodeHit) {
+    stopFgCam();
+    var video = document.getElementById(videoElId);
+    var pill = document.getElementById(statusElId);
+    if (!video) return;
+
+    if (!fgUi.detector && 'BarcodeDetector' in window) {
+      try { fgUi.detector = new window.BarcodeDetector({ formats: ['qr_code', 'code_128'] }); } catch (e) {}
+    }
+    if (!window.jsQR) {
+      var sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+      document.head.appendChild(sc);
+    }
+
+    try {
+      var stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      });
+      fgUi.camStream = stream;
+      video.srcObject = stream;
+      await video.play();
+      if (pill) pill.textContent = '🎯 Arahkan kamera ke QR Finish Good...';
+
+      var cvs = document.createElement('canvas');
+      var cx = cvs.getContext('2d', { willReadFrequently: true });
+
+      fgUi.camTimer = setInterval(async function () {
+        if (fgUi.camBusy || !video || video.readyState < 2 || !video.videoWidth) return;
+        fgUi.camBusy = true;
+        var hit = '';
+        try {
+          if (fgUi.detector) {
+            var r = await fgUi.detector.detect(video);
+            if (r && r.length > 0 && r[0].rawValue) hit = r[0].rawValue;
+          }
+          if (!hit && window.jsQR) {
+            var ratio = video.videoWidth > 640 ? (640 / video.videoWidth) : 1;
+            cvs.width = Math.floor(video.videoWidth * ratio);
+            cvs.height = Math.floor(video.videoHeight * ratio);
+            cx.drawImage(video, 0, 0, cvs.width, cvs.height);
+            var im = cx.getImageData(0, 0, cvs.width, cvs.height);
+            var q = window.jsQR(im.data, cvs.width, cvs.height, { inversionAttempts: 'dontInvert' });
+            if (q && q.data) hit = q.data;
+          }
+        } catch (e) {}
+
+        if (hit) {
+          var now = Date.now();
+          if (!fgUi.cooldown[hit] || (now - fgUi.cooldown[hit] > 2600)) {
+            fgUi.cooldown[hit] = now;
+            onCodeHit(hit);
+          }
+        }
+        fgUi.camBusy = false;
+      }, 150);
+    } catch (err) {
+      if (pill) pill.textContent = '❌ Izin kamera ditolak browser';
+    }
+  }
+
+  function renderFgRoomBody() {
+    var body = document.getElementById('rfgm-body');
+    var sub = document.getElementById('rfgm-sync-sub');
+    if (!body || !fgUi.roomOpen) return;
+
+    if (sub) {
+      sub.textContent = fgStore.state === 'loading'
+        ? '⏳ Menarik Cloud Finish Good...'
+        : ('✅ Sync FG: ' + (fgStore.syncedLabel || '-') + ' · ' + fgStore.boxes.length + ' histori box');
+    }
+
+    if (fgUi.tab === 'stock') renderFgTabStock(body);
+    else if (fgUi.tab === 'scan') renderFgTabScan(body);
+    else if (fgUi.tab === 'sto') renderFgTabSto(body);
+  }
+
+  function renderFgTabStock(body) {
+    var allRacks = getZoneARacks();
+    var rackMap = {};
+    allRacks.forEach(function (r) { rackMap[r] = { boxes: [], qty: 0, cov: false, dsc: false }; });
+
+    var rackABoxes = [];
+    var packedBoxes = [];
+    var totalPcsA = 0;
+
+    fgStore.boxes.forEach(function (b) {
+      if (!b) return;
+      if (b.status === 'RACK_A') {
+        rackABoxes.push(b);
+        totalPcsA += Number(b.qty) || 0;
+        var rk = String(b.rack || '').toUpperCase();
+        if (!rackMap[rk]) rackMap[rk] = { boxes: [], qty: 0, cov: false, dsc: false };
+        rackMap[rk].boxes.push(b);
+        rackMap[rk].qty += Number(b.qty) || 0;
+        if (b.type === 'DISC') rackMap[rk].dsc = true;
+        else rackMap[rk].cov = true;
+      } else if (b.status === 'PACKED' && !b.hiddenBySet) {
+        packedBoxes.push(b);
+      }
+    });
+
+    var emptyCnt = allRacks.filter(function (r) { return rackMap[r].boxes.length === 0; }).length;
+
+    /* Tentukan FIFO tertua per Sale P/No */
+    var oldestMap = {};
+    rackABoxes.forEach(function (b) {
+      var k = b.salePno || b.prodPno;
+      var sk = String(b.prodDate || '') + '_' + String(b.createdAt || 0);
+      if (!oldestMap[k] || sk < oldestMap[k].sk) oldestMap[k] = { sk: sk, lbl: b.label };
+    });
+    var fifoSet = {};
+    Object.keys(oldestMap).forEach(function (k) { fifoSet[oldestMap[k].lbl] = true; });
+
+    var q = (fgUi.search || '').trim().toUpperCase();
+    var src = fgUi.viewStatus === 'PACKED' ? packedBoxes : rackABoxes;
+    var filtered = src.filter(function (b) {
+      if (fgUi.viewStatus === 'RACK_A' && fgUi.filterRack && b.rack !== fgUi.filterRack) return false;
+      if (!q) return true;
+      return [b.label, b.rack, b.prevRack || '', b.customer, b.partName, b.salePno, b.prodPno, b.line, b.market].join(' ').toUpperCase().indexOf(q) !== -1;
+    });
+
+    body.innerHTML =
+      '<div class="rfgm-kpis">' +
+        '<div class="rfgm-kpi" style="border-color:#10b981"><b>' + emptyCnt + '/88</b><span>🟢 Rak Kosong</span></div>' +
+        '<div class="rfgm-kpi" style="border-color:#0284c7"><b>' + totalPcsA.toLocaleString() + '</b><span>🏭 PCS Rak A</span></div>' +
+        '<div class="rfgm-kpi" style="border-color:#7c3aed"><b>' + packedBoxes.length + '</b><span>📦 Box Packing</span></div>' +
+      '</div>' +
+
+      '<div class="rvs-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+          '<span style="font-size:11px;font-weight:900;color:#0f172a">🗺️ PETA 88 RAK ZONA A ' + (fgUi.filterRack ? ('(Filter: ' + esc(fgUi.filterRack) + ')') : '') + '</span>' +
+          '<div style="display:flex;gap:5px">' +
+            (fgUi.filterRack ? '<button type="button" class="rvs-btn danger" id="rfgm-clr-rk" style="padding:4px 8px;font-size:10px">✕ Reset</button>' : '') +
+            '<button type="button" class="rvs-btn navy" id="rfgm-tog-grid" style="padding:4px 9px;font-size:10.5px">' + (fgUi.showRackGrid ? 'Tutup Peta' : 'Buka 88 Rak') + '</button>' +
+          '</div>' +
+        '</div>' +
+        (fgUi.showRackGrid ? (
+          '<div class="rfgm-rgrid">' +
+            allRacks.map(function (rk) {
+              var inf = rackMap[rk];
+              var cls = !inf.boxes.length ? 'empty' : (inf.cov && inf.dsc ? 'mix' : (inf.dsc ? 'dsc' : 'cov'));
+              if (fgUi.filterRack === rk) cls += ' sel';
+              return '<div class="rfgm-rcell ' + cls + '" data-rk="' + esc(rk) + '">' +
+                '<b>' + esc(rk) + '</b><br>' +
+                '<span>' + (inf.boxes.length ? (inf.boxes.length + 'b·' + inf.qty) : 'Kosong') + '</span>' +
+              '</div>';
+            }).join('') +
+          '</div>'
+        ) : '') +
+      '</div>' +
+
+      '<div class="rvs-card">' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">' +
+          '<button type="button" class="rvs-btn ' + (fgUi.viewStatus === 'RACK_A' ? 'success' : 'navy') + '" id="rfgm-vw-a" style="opacity:' + (fgUi.viewStatus === 'RACK_A' ? '1' : '0.55') + '">🏭 Di Rak A (' + rackABoxes.length + ')</button>' +
+          '<button type="button" class="rvs-btn" id="rfgm-vw-p" style="background:#7c3aed;opacity:' + (fgUi.viewStatus === 'PACKED' ? '1' : '0.55') + '">📦 Area Packing (' + packedBoxes.length + ')</button>' +
+        '</div>' +
+        '<input type="text" id="rfgm-q-inp" value="' + esc(fgUi.search) + '" placeholder="🔍 Cari Customer / HIC-01 / ID43890 / FG121226 / Rak..." style="width:100%;padding:10px 11px;border:2px solid #cbd5e1;border-radius:8px;font-size:12.5px;font-weight:800;outline:none">' +
+      '</div>' +
+
+      (!filtered.length
+        ? '<div style="text-align:center;padding:30px 12px;color:#64748b;font-size:12.5px">' +
+            (fgStore.state === 'loading' ? '⏳ Memuat stok Finish Good...' : 'Tidak ada box Finish Good pada filter ini.') +
+          '</div>'
+        : filtered.map(function (b) {
+            var isPk = b.status === 'PACKED';
+            var isFifo = !isPk && fifoSet[b.label];
+            return '<div class="rfgm-bcard' + (isPk ? ' packed' : (b.type === 'DISC' ? ' disc' : '')) + '" data-openfg="' + esc(b.label) + '">' +
+              '<div style="min-width:0;flex:1">' +
+                '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">' +
+                  '<span style="background:' + (isPk ? '#7c3aed' : '#0f172a') + ';color:#fff;padding:2px 7px;border-radius:4px;font-family:Consolas,monospace;font-weight:900;font-size:12px">' +
+                    esc(isPk ? ('PACK · Eks ' + (b.prevRack || b.rack)) : b.rack) +
+                  '</span>' +
+                  '<span style="font-family:Consolas,monospace;font-weight:900;font-size:12.5px;color:#0a2540">' + esc(b.label) + '</span>' +
+                  (isFifo ? '<span class="fgc-tag-fifo">⚡ AMBIL DULU</span>' : '') +
+                '</div>' +
+                '<div style="font-size:11.5px;font-weight:900;color:#047857;margin-top:4px">' + esc(b.customer || '-') + (b.market ? (' [' + esc(b.market) + ']') : '') + '</div>' +
+                '<div style="font-size:13.5px;font-weight:900;color:#0f172a;line-height:1.2;margin-top:1px">' + esc(b.partName || '-') + '</div>' +
+                '<div style="font-size:10.5px;color:#64748b;font-family:Consolas,monospace;margin-top:3px">Sale: <b>' + esc(b.salePno) + '</b> · ' + esc(b.line || b.type) + ' · ' + esc(b.prodDate || '-') + '</div>' +
+              '</div>' +
+              '<div style="text-align:right;flex-shrink:0">' +
+                '<div style="font-size:18px;font-weight:900;font-family:Consolas,monospace;color:#0f172a">' + Number(b.qty || 0).toLocaleString() + '</div>' +
+                '<div style="font-size:9.5px;font-weight:800;color:#0284c7">TAP KARTU →</div>' +
+              '</div>' +
+            '</div>';
+          }).join('')
+      );
+
+    document.getElementById('rfgm-tog-grid').onclick = function () { fgUi.showRackGrid = !fgUi.showRackGrid; renderFgTabStock(body); };
+    var clrRk = document.getElementById('rfgm-clr-rk');
+    if (clrRk) clrRk.onclick = function () { fgUi.filterRack = ''; renderFgTabStock(body); };
+
+    body.querySelectorAll('.rfgm-rcell').forEach(function (c) {
+      c.onclick = function () {
+        var rk = c.getAttribute('data-rk');
+        fgUi.viewStatus = 'RACK_A';
+        fgUi.filterRack = fgUi.filterRack === rk ? '' : rk;
+        renderFgTabStock(body);
+      };
+    });
+
+    document.getElementById('rfgm-vw-a').onclick = function () { fgUi.viewStatus = 'RACK_A'; renderFgTabStock(body); };
+    document.getElementById('rfgm-vw-p').onclick = function () { fgUi.viewStatus = 'PACKED'; renderFgTabStock(body); };
+
+    var qInp = document.getElementById('rfgm-q-inp');
+    qInp.oninput = function () {
+      fgUi.search = qInp.value;
+      var pos = qInp.selectionStart;
+      renderFgTabStock(body);
+      var again = document.getElementById('rfgm-q-inp');
+      if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+    };
+
+    body.querySelectorAll('[data-openfg]').forEach(function (card) {
+      card.onclick = function () {
+        var lbl = card.getAttribute('data-openfg');
+        var b = fgStore.boxes.find(function (x) { return x && x.label === lbl; });
+        if (!b) return;
+        closeMobileFgRoom();
+        window.location.hash = 'fg=' + encodeURIComponent(b.label) +
+          '&s=' + encodeURIComponent(b.salePno || '') +
+          '&p=' + encodeURIComponent(b.prodPno || '') +
+          '&r=' + encodeURIComponent(b.rack || '');
+      };
+    });
+  }
+
+  function handleFgScanHit(rawText) {
+    var code = parseFgCodeFromAnyScan(rawText);
+    if (!code) {
+      playFgBeep(false);
+      speakFgIndo('Bukan kode Finish Good');
+      return;
+    }
+    var hit = fgStore.boxes.find(function (b) { return b && String(b.label || '').toUpperCase() === code; });
+    fgUi.lastScannedRaw = code;
+    fgUi.lastScannedBox = hit || null;
+
+    if (hit) {
+      playFgBeep(true);
+      if (hit.status === 'PACKED') {
+        speakFgIndo('Sudah diambil area packing, ' + hit.qty + ' pieces');
+      } else {
+        speakFgIndo('Rak ' + String(hit.rack || '').replace('-', ' ') + ', ' + hit.qty + ' pieces');
+      }
+    } else {
+      playFgBeep(false);
+      speakFgIndo('Label belum masuk sinkron cloud');
+    }
+
+    var resBox = document.getElementById('rfgm-scan-result');
+    if (resBox) resBox.innerHTML = buildScanResultHtml();
+  }
+
+  function buildScanResultHtml() {
+    if (!fgUi.lastScannedRaw) {
+      return '<div style="text-align:center;color:#94a3b8;padding:18px;font-size:12px">Arahkan kamera ke QR Label Finish Good A4 atau ketik kode FG...</div>';
+    }
+    var b = fgUi.lastScannedBox;
+    if (!b) {
+      return '<div class="rvs-banner" style="background:linear-gradient(135deg,#dc2626,#991b1b)">' +
+        '<div style="font-size:11px;font-weight:800">⚠️ BELUM DITEMUKAN DI CLOUD FG</div>' +
+        '<div style="font-size:22px;font-weight:900;margin-top:4px">' + esc(fgUi.lastScannedRaw) + '</div>' +
+        '<div style="font-size:11px;margin-top:4px">Klik Sync Cloud di PC Room Finish Good terlebih dahulu.</div>' +
+      '</div>';
+    }
+    var isPk = b.status === 'PACKED';
+    return '<div class="rvs-banner" style="background:' + (isPk ? 'linear-gradient(135deg,#7c3aed,#5b21b6)' : 'linear-gradient(135deg,#059669,#047857)') + '">' +
+      '<div style="font-size:10.5px;font-weight:800;opacity:0.9">' + (isPk ? '📦 SUDAH DI AREA PACKING' : '🟢 AKTIF DI ZONA RAK A') + ' · ' + esc(b.label) + '</div>' +
+      '<div style="font-size:34px;font-weight:900;line-height:1.1;margin:4px 0">' + esc(isPk ? ('PACKING (Eks ' + (b.prevRack || b.rack) + ')') : b.rack) + '</div>' +
+      '<div style="font-size:13px;font-weight:900">' + esc(b.customer || '-') + (b.market ? (' [' + esc(b.market) + ']') : '') + '</div>' +
+      '<div style="font-size:16px;font-weight:900;margin-top:2px;color:#fef08a">' + esc(b.partName || '-') + '</div>' +
+      '<div style="font-size:12px;margin-top:5px;font-family:Consolas,monospace">Sale: <b>' + esc(b.salePno) + '</b> · Qty: <b>' + Number(b.qty || 0).toLocaleString() + ' PCS</b></div>' +
+      '<button type="button" class="rvs-btn navy" id="rfgm-open-fullcard" style="margin-top:10px;width:100%">📄 Buka Kartu QR Lengkap & Cek FIFO</button>' +
+    '</div>';
+  }
+
+  function renderFgTabScan(body) {
+    body.innerHTML =
+      '<div class="rvs-cam-box open">' +
+        '<div class="rvs-cam-bar"><span>📷 LIVE SCANNER FINISH GOOD</span></div>' +
+        '<div class="rvs-cam-stage">' +
+          '<video class="rvs-video" id="rfgm-cam-vid" playsinline webkit-playsinline muted autoplay></video>' +
+          '<div class="rvs-reticle"><div class="rvs-laser"></div></div>' +
+          '<div class="rvs-cam-pill" id="rfgm-cam-pill">⏳ Membuka kamera...</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rvs-card">' +
+        '<div class="rvs-scan-row">' +
+          '<input type="text" id="rfgm-manual-inp" placeholder="FG121226-012..." autocomplete="off">' +
+          '<button type="button" class="rvs-btn success" id="rfgm-manual-go">CEK</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="rfgm-scan-result">' + buildScanResultHtml() + '</div>';
+
+    startFgLiveCam('rfgm-cam-vid', 'rfgm-cam-pill', function (raw) {
+      handleFgScanHit(raw);
+      bindOpenFullCardBtn();
+    });
+
+    function bindOpenFullCardBtn() {
+      var btn = document.getElementById('rfgm-open-fullcard');
+      if (btn && fgUi.lastScannedBox) {
+        btn.onclick = function () {
+          var b = fgUi.lastScannedBox;
+          closeMobileFgRoom();
+          window.location.hash = 'fg=' + encodeURIComponent(b.label) + '&s=' + encodeURIComponent(b.salePno || '') + '&r=' + encodeURIComponent(b.rack || '');
+        };
+      }
+    }
+    bindOpenFullCardBtn();
+
+    var go = function () {
+      var inp = document.getElementById('rfgm-manual-inp');
+      if (!inp.value.trim()) return;
+      handleFgScanHit(inp.value.trim());
+      inp.value = '';
+      bindOpenFullCardBtn();
+    };
+    document.getElementById('rfgm-manual-go').onclick = go;
+    document.getElementById('rfgm-manual-inp').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+  }
+
+  function renderFgTabSto(body) {
+    var racks = getZoneARacks();
+    var expected = fgStore.boxes.filter(function (b) {
+      if (!b || b.status !== 'RACK_A') return false;
+      return fgUi.stoRack === 'ALL_A' ? true : (b.rack === fgUi.stoRack);
+    });
+
+    var okCnt = 0, wrongCnt = 0, unkCnt = 0;
+    Object.keys(fgUi.stoScanned).forEach(function (k) {
+      var s = fgUi.stoScanned[k].st;
+      if (s === 'ok') okCnt++;
+      else if (s === 'wrong') wrongCnt++;
+      else unkCnt++;
+    });
+    var missCnt = Math.max(0, expected.length - okCnt);
+
+    body.innerHTML =
+      '<div class="rvs-card">' +
+        '<div style="display:flex;gap:6px;margin-bottom:8px">' +
+          '<select id="rfgm-sto-sel" style="flex:1;padding:9px;border:1.5px solid #cbd5e1;border-radius:8px;font-weight:800">' +
+            '<option value="ALL_A"' + (fgUi.stoRack === 'ALL_A' ? ' selected' : '') + '>📍 Semua Rak A (' + fgStore.boxes.filter(function (x) { return x && x.status === 'RACK_A'; }).length + ' Box)</option>' +
+            racks.map(function (r) { return '<option value="' + esc(r) + '"' + (fgUi.stoRack === r ? ' selected' : '') + '>Rak ' + esc(r) + '</option>'; }).join('') +
+          '</select>' +
+          '<button type="button" class="rvs-btn cam" id="rfgm-sto-cam">📷 Kamera</button>' +
+          '<button type="button" class="rvs-btn danger" id="rfgm-sto-rst">🔄</button>' +
+        '</div>' +
+        '<div class="rvs-cam-box" id="rfgm-sto-cambox">' +
+          '<div class="rvs-cam-stage">' +
+            '<video class="rvs-video" id="rfgm-sto-vid" playsinline webkit-playsinline muted autoplay></video>' +
+            '<div class="rvs-reticle"><div class="rvs-laser"></div></div>' +
+            '<div class="rvs-cam-pill" id="rfgm-sto-pill">🎯 Scan QR FG untuk STO...</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="rvs-scan-row">' +
+          '<input type="text" id="rfgm-sto-inp" placeholder="Scan / Ketik Label FG..." autocomplete="off">' +
+          '<button type="button" class="rvs-btn success" id="rfgm-sto-go">OK</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="rvs-kpis">' +
+        '<div class="rvs-kpi ok"><b>' + okCnt + '</b><span>✅ Verified</span></div>' +
+        '<div class="rvs-kpi miss"><b>' + missCnt + '</b><span>❌ Missing</span></div>' +
+        '<div class="rvs-kpi wrong"><b>' + wrongCnt + '</b><span>⚠️ Salah Rak</span></div>' +
+        '<div class="rvs-kpi unk"><b>' + unkCnt + '</b><span>❓ Unknown</span></div>' +
+      '</div>' +
+
+      '<div class="rvs-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+          '<span class="rvs-sec-lbl" style="margin:0">📋 DAFTAR BOX (' + expected.length + ')</span>' +
+          '<button type="button" class="rvs-btn success" id="rfgm-sto-csv" style="padding:5px 10px;font-size:11px">📥 Export CSV</button>' +
+        '</div>' +
+        expected.map(function (b) {
+          var sc = fgUi.stoScanned[b.label];
+          var ok = sc && sc.st === 'ok';
+          return '<div style="display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid #f1f5f9;font-size:11.5px;background:' + (ok ? '#f0fdf4' : '#fff') + '">' +
+            '<div><b>' + (ok ? '✅ ' : '⏳ ') + esc(b.rack) + '</b> · <span style="font-family:Consolas,monospace;font-weight:800">' + esc(b.label) + '</span>' +
+              '<div style="font-size:10.5px;color:#475569">' + esc(b.customer || '-') + ' · <b>' + esc(b.partName) + '</b></div></div>' +
+            '<div style="font-weight:900">' + Number(b.qty || 0).toLocaleString() + '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+
+    function verifyStoFg(raw) {
+      var code = parseFgCodeFromAnyScan(raw);
+      if (!code) return;
+      var tm = new Date().toLocaleTimeString('id-ID');
+      var inExp = expected.find(function (b) { return b.label === code; });
+      if (inExp) {
+        fgUi.stoScanned[code] = { st: 'ok', tm: tm };
+        playFgBeep(true);
+        speakFgIndo('Oke ' + String(inExp.rack || '').replace('-', ' '));
+      } else {
+        var other = fgStore.boxes.find(function (b) { return b && b.label === code; });
+        if (other) {
+          fgUi.stoScanned[code] = { st: 'wrong', tm: tm };
+          playFgBeep(false);
+          speakFgIndo('Salah rak, terdaftar di ' + (other.status === 'PACKED' ? 'area packing' : other.rack));
+        } else {
+          fgUi.stoScanned[code] = { st: 'unk', tm: tm };
+          playFgBeep(false);
+          speakFgIndo('Tidak terdaftar');
+        }
+      }
+      stopFgCam();
+      renderFgTabSto(body);
+    }
+
+    document.getElementById('rfgm-sto-sel').onchange = function (e) {
+      stopFgCam();
+      fgUi.stoRack = e.target.value;
+      fgUi.stoScanned = {};
+      renderFgTabSto(body);
+    };
+    document.getElementById('rfgm-sto-rst').onclick = function () {
+      if (confirm('Reset hasil STO Finish Good?')) { stopFgCam(); fgUi.stoScanned = {}; renderFgTabSto(body); }
+    };
+    document.getElementById('rfgm-sto-cam').onclick = function () {
+      var cbox = document.getElementById('rfgm-sto-cambox');
+      if (cbox.classList.contains('open')) {
+        stopFgCam();
+        cbox.classList.remove('open');
+      } else {
+        cbox.classList.add('open');
+        startFgLiveCam('rfgm-sto-vid', 'rfgm-sto-pill', verifyStoFg);
+      }
+    };
+    document.getElementById('rfgm-sto-go').onclick = function () {
+      var inp = document.getElementById('rfgm-sto-inp');
+      if (inp.value.trim()) { verifyStoFg(inp.value.trim()); inp.value = ''; }
+    };
+    document.getElementById('rfgm-sto-inp').onkeydown = function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('rfgm-sto-go').click(); }
+    };
+    document.getElementById('rfgm-sto-csv').onclick = function () {
+      var lines = ['No,Rack,Label FG,Line,Customer,Sale PNo,Part Name,Qty,STO Status'];
+      expected.forEach(function (b, i) {
+        var ok = fgUi.stoScanned[b.label] && fgUi.stoScanned[b.label].st === 'ok';
+        lines.push([i + 1, b.rack, b.label, '"' + (b.line || '') + '"', '"' + (b.customer || '') + '"', b.salePno, '"' + String(b.partName || '').replace(/"/g, '""') + '"', b.qty, ok ? 'VERIFIED' : 'MISSING'].join(','));
+      });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'STO_FG_' + fgUi.stoRack + '_' + Date.now() + '.csv';
+      a.click();
+    };
+  }
+
+  /* ═══ 5. INJECT TOMBOL ROOM FG & JEMBATAN PENCARIAN (NON-INTRUSIVE) ═══ */
+  function injectSearchBridgeIfNeeded() {
+    if (fgStore.state !== 'loaded' || !localStorage.getItem('rct_user_id')) return;
+    var h = String(window.location.hash || '').replace(/^#/, '').trim();
+    if (!h || document.getElementById('rv-fg-search-bridge')) return;
+
+    var q = '';
+    if (h.toUpperCase().indexOf('SEARCH:') === 0) q = safeDec(h.slice(7)).trim().toUpperCase();
+    else if (/^A\d+(?:-\d+)?$/i.test(h)) q = h.toUpperCase();
+    if (!q) return;
+
+    var hits = fgStore.boxes.filter(function (b) {
+      if (!b || (b.status !== 'RACK_A' && b.status !== 'PACKED')) return false;
+      if (b.hiddenBySet) return false;
+      return [b.label, b.rack, b.customer, b.partName, b.salePno, b.prodPno].join(' ').toUpperCase().indexOf(q) !== -1;
+    });
+    if (!hits.length) return;
+
+    var content = document.getElementById('content');
+    var card = content && content.querySelector('.result-card');
+    if (!card) return;
+
+    var wrap = document.createElement('div');
+    wrap.id = 'rv-fg-search-bridge';
+    wrap.style.padding = '10px 12px 4px';
+    wrap.innerHTML =
+      '<button type="button" class="rv-fg-home-btn" style="margin:0">' +
+        '🏁 Ditemukan ' + hits.length + ' Box di Room Finish Good (' + esc(q) + ') — Buka →' +
+      '</button>';
+    wrap.querySelector('button').onclick = function () { openMobileFgRoom(q); };
+    card.insertBefore(wrap, card.children[1] || null);
+  }
+
+  function injectFgEntryButtons() {
+    var authed = !!localStorage.getItem('rct_user_id') && !document.body.classList.contains('qr-card-mode');
+    var syncBar = document.getElementById('sync-info');
+    var hdrBtn = document.getElementById('rv-hdr-fg-btn');
+
+    if (!authed) {
+      if (hdrBtn) hdrBtn.remove();
+      return;
+    }
+
+    /* Jika baru login setelah klik "🏁 Room FG" dari Kartu QR FG, langsung buka Room FG */
+    var wantFg = sessionStorage.getItem('rct_want_fg_room');
+    if (wantFg) {
+      sessionStorage.removeItem('rct_want_fg_room');
+      openMobileFgRoom(wantFg);
+    }
+
+    if (fgStore.state === 'idle') fetchFgCloudData(false);
+
+    if (syncBar && !hdrBtn) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'rv-hdr-fg-btn';
+      b.innerHTML = '🏁 Room FG';
+      b.onclick = function () { openMobileFgRoom(''); };
+      syncBar.appendChild(b);
+    }
+
+    var hash = String(window.location.hash || '').replace(/^#/, '').trim();
+    if (!hash) {
+      var content = document.getElementById('content');
+      var rList = content && content.querySelector('.rack-list');
+      if (rList && !content.querySelector('#rv-fg-home-entry')) {
+        var hb = document.createElement('button');
+        hb.type = 'button';
+        hb.id = 'rv-fg-home-entry';
+        hb.className = 'rv-fg-home-btn';
+        hb.innerHTML = '🏁 ROOM FINISH GOOD (ZONA RAK A)';
+        hb.onclick = function () { openMobileFgRoom(''); };
+        rList.insertBefore(hb, rList.firstChild);
+      }
+    }
+
+    injectSearchBridgeIfNeeded();
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && (getFgQrParams() || fgUi.roomOpen)) {
+      fetchFgCloudData(true);
+    }
+  });
+
+  function checkFgRoute() {
+    renderFgQrCard();
+    setTimeout(injectFgEntryButtons, 80);
+  }
+
+  checkFgRoute();
+  window.addEventListener('DOMContentLoaded', checkFgRoute);
+  window.addEventListener('load', checkFgRoute);
+  window.addEventListener('hashchange', checkFgRoute);
+  setInterval(injectFgEntryButtons, 1300);
+})();
+</script>
 </body>
 </html>
