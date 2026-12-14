@@ -5154,15 +5154,16 @@
 </script>
 
  <!-- ═════════════════════════════════════════════════════════════════════
-     ADD-ON KONEKSI QR FINISH GOOD (#fg=...) & ROOM FINISH GOOD MOBILE V3
-     - Packing 100% Murni Sistem Sendiri (rct-fg-stock.json, Tanpa MangoTree)
-     - Fix Total QR Scanner STO & Live Scan (3-Pass HD + Multi-CDN jsQR)
-     - Voice On/Off (🔊/🔇: Part Name ➔ Lokasi ➔ Qty), Flash (🔦), Zoom 1x-3x
-     - 100% Terisolasi — Tidak mengubah fitur Room Komponen yang sudah ada
+     ADD-ON FINISH GOOD V4 — INTEGRATED ZONE A/SEARCH & FULL MOBILE ADMIN
+     - Tampil langsung di Beranda (Zone A), Detail Rak A1-1..A22-4, & Global Search
+     - Full Edit Lokasi Rak & Rapihin Data (Qty, Part Name, Customer, P/No, Line, OEM/OES)
+     - Tambah Box Manual, Geser 1 Rak, Scan Pindah Rak Cepat, Parsial Packing & Delivery
+     - Live Scanner 3-Pass + Suara Indonesia (Part Name ➔ Lokasi ➔ Qty) + Flash + Zoom
+     - Aman dengan Kunci Pair HP + PIN Staff (Kompatibel penuh dengan PIN Edit Komponen)
      ═════════════════════════════════════════════════════════════════════ -->
 <style>
   #rct-fg-qr-overlay {
-    position: fixed; inset: 0; z-index: 2147483646; background: #e2e8f0; overflow-y: auto;
+    position: fixed; inset: 0; z-index: 2147483645; background: #e2e8f0; overflow-y: auto;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
     padding: 14px 12px 34px; font-family: Arial, Helvetica, sans-serif;
   }
@@ -5202,6 +5203,8 @@
     box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35); cursor: pointer;
     display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px;
   }
+
+  /* Modal Room Finish Good Mobile */
   #rv-fg-room-modal {
     position: fixed; inset: 0; z-index: 100050; background: #f1f5f9;
     display: none; flex-direction: column; overflow: hidden;
@@ -5225,39 +5228,84 @@
   }
   .rfgm-tab.active { background: #059669; border-color: #059669; color: #ffffff; }
   .rfgm-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 12px 36px; }
-  .rfgm-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; }
+  .rfgm-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
   .rfgm-kpi {
-    background: #fff; border-radius: 10px; padding: 9px 8px; text-align: center;
+    background: #fff; border-radius: 10px; padding: 8px 4px; text-align: center;
     border-bottom: 3px solid #10b981; box-shadow: 0 1px 3px rgba(0,0,0,0.05); cursor: pointer;
   }
-  .rfgm-kpi b { display: block; font-size: 17px; font-weight: 900; color: #0f172a; }
-  .rfgm-kpi span { font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+  .rfgm-kpi b { display: block; font-size: 15.5px; font-weight: 900; color: #0f172a; }
+  .rfgm-kpi span { font-size: 8.5px; font-weight: 800; color: #64748b; text-transform: uppercase; }
   .rfgm-rgrid {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; max-height: 175px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; max-height: 185px;
     overflow-y: auto; padding: 4px; background: #f8fafc; border: 1px solid #cbd5e1;
     border-radius: 8px; margin-top: 6px;
   }
   .rfgm-rcell {
     padding: 6px 4px; border-radius: 6px; text-align: center; font-size: 10.5px;
-    border: 1.5px solid #cbd5e1; cursor: pointer; background: #fff;
+    border: 1.5px solid #cbd5e1; cursor: pointer; background: #fff; line-height: 1.2;
   }
   .rfgm-rcell.empty { background: #f0fdf4; border-color: #86efac; color: #166534; }
   .rfgm-rcell.cov { background: #e0f2fe; border-color: #38bdf8; color: #0c4a6e; }
   .rfgm-rcell.dsc { background: #f3e8ff; border-color: #c084fc; color: #581c87; }
   .rfgm-rcell.mix { background: #fef3c7; border-color: #f59e0b; color: #78350f; }
-  .rfgm-rcell.sel { outline: 2.5px solid #0f172a; }
+  .rfgm-rcell.sel { outline: 2.5px solid #0f172a; font-weight: 900; }
   .rfgm-bcard {
     background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #059669;
-    border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    border-radius: 10px; padding: 10px 11px; margin-bottom: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
   }
   .rfgm-bcard.packed { border-left-color: #7c3aed; background: #faf5ff; }
+  .rfgm-bcard.deliv { border-left-color: #0284c7; background: #f0f9ff; }
   .rfgm-bcard.disc { border-left-color: #6d28d9; }
-  .rfgm-mini-act {
-    margin-top: 6px; padding: 5px 9px; border: none; border-radius: 6px;
-    font-size: 10.5px; font-weight: 800; color: #fff; cursor: pointer;
+  .rfgm-act-row {
+    display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px;
+    padding-top: 7px; border-top: 1px dashed #e2e8f0;
   }
+  .rfgm-abtn {
+    padding: 5px 9px; border: none; border-radius: 6px; font-size: 10.5px;
+    font-weight: 800; color: #fff; cursor: pointer; background: #0f172a;
+  }
+  .rfgm-abtn:active { transform: scale(0.96); }
+  .rfgm-abtn.edit { background: #ea580c; }
+  .rfgm-abtn.pack { background: #7c3aed; }
+  .rfgm-abtn.part { background: #475569; }
+  .rfgm-abtn.ship { background: #059669; }
+  .rfgm-abtn.qr { background: #0284c7; }
   #rfgm-video { transition: transform 0.18s ease; transform-origin: center center; }
+
+  /* Modal Editor Data & Lokasi FG (Tembus Semua Layer termasuk QR Mode) */
+  #rfgm-edit-modal {
+    position: fixed; inset: 0; z-index: 2147483647; background: rgba(15,23,42,0.85);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    display: none; align-items: flex-end; justify-content: center; padding: 0;
+  }
+  html body #rfgm-edit-modal.open,
+  html body.qr-card-mode > #rfgm-edit-modal.open {
+    display: flex !important; visibility: visible !important; opacity: 1 !important;
+  }
+  @media (min-width: 640px) {
+    #rfgm-edit-modal { align-items: center; padding: 16px; }
+    .rfge-box { border-radius: 16px !important; }
+  }
+  .rfge-box {
+    background: #f8fafc; color: #0f172a; width: 100%; max-width: 540px; max-height: 92vh;
+    border-radius: 18px 18px 0 0; display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 -12px 40px rgba(0,0,0,0.5); padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .rfge-hdr {
+    background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%); color: #fff;
+    padding: 13px 15px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 3px solid #ea580c; gap: 8px;
+  }
+  .rfge-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 13px; }
+  .rfge-lbl { font-size: 10.5px; font-weight: 900; color: #475569; text-transform: uppercase; margin-bottom: 4px; display: block; }
+  .rfge-inp, .rfge-sel {
+    width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1.8px solid #cbd5e1;
+    border-radius: 8px; font-size: 13px; font-weight: 800; color: #0f172a; background: #fff; outline: none;
+  }
+  .rfge-inp:focus, .rfge-sel:focus { border-color: #059669; }
+  .rfge-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 9px; }
+  .rfge-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin-bottom: 9px; }
 
   @media print {
     body.fg-qr-card-mode > *:not(#rct-fg-qr-overlay) { display: none !important; }
@@ -5271,17 +5319,18 @@
     }
     body.fg-qr-card-mode .vc-sync-banner,
     body.fg-qr-card-mode .vc-actions,
-    #rv-fg-room-modal { display: none !important; }
+    #rv-fg-room-modal, #rfgm-edit-modal { display: none !important; }
   }
 </style>
 
 <div id="rv-fg-room-modal">
   <div class="rfgm-hdr">
     <div>
-      <div style="font-size:14.5px;font-weight:900;letter-spacing:0.3px">🏁 ROOM FINISH GOOD — ZONA RAK A</div>
-      <div style="font-size:10px;opacity:0.88;margin-top:2px" id="rfgm-sync-sub">Sistem Mandiri · Kamera & Suara Aktif</div>
+      <div style="font-size:14px;font-weight:900;letter-spacing:0.2px">🏁 ROOM FINISH GOOD — ADMIN & RAK A</div>
+      <div style="font-size:10px;opacity:0.88;margin-top:2px" id="rfgm-sync-sub">Sinkron Cloud Real-Time</div>
     </div>
-    <div style="display:flex;gap:6px;align-items:center">
+    <div style="display:flex;gap:5px;align-items:center">
+      <button type="button" class="rvs-icon-btn" id="rfgm-btn-add" style="background:#ea580c;border-color:#fdba74" title="Tambah Box FG Manual">➕ Box</button>
       <button type="button" class="rvs-icon-btn" id="rfgm-btn-sync" title="Sync Cloud FG">🔄</button>
       <button type="button" class="rvs-icon-btn voice-on" id="rfgm-btn-voice" title="On/Off Suara">🔊</button>
       <button type="button" class="rvs-icon-btn close" id="rfgm-btn-close">✕</button>
@@ -5289,20 +5338,19 @@
   </div>
 
   <div class="rfgm-tabs">
-    <div class="rfgm-tab active" data-fgtab="stock">📊 RAK A & PACKING</div>
-    <div class="rfgm-tab" data-fgtab="scan">📷 SCAN QR FG</div>
+    <div class="rfgm-tab active" data-fgtab="stock">📊 DATA & RAK A</div>
+    <div class="rfgm-tab" data-fgtab="scan">📷 SCAN / PINDAH</div>
     <div class="rfgm-tab" data-fgtab="sto">🎯 STO RAK A</div>
   </div>
 
   <div class="rfgm-body">
-    <!-- PANEL KAMERA PRO (DIPAKAI BERSAMA OLEH SCAN QR FG & STO RAK A) -->
     <div class="rvs-cam-box" id="rfgm-cam-box">
       <div class="rvs-cam-bar">
         <span>📷 LIVE SCANNER FG</span>
         <div class="rvs-cam-ctrls">
-          <button type="button" class="rvs-cbtn" id="rfgm-cam-torch" style="display:none" title="Flash / Senter">🔦</button>
-          <button type="button" class="rvs-cbtn" id="rfgm-cam-zoom" title="Mode Zoom Jarak Jauh">🔍 1x</button>
-          <button type="button" class="rvs-cbtn" id="rfgm-cam-flip" title="Balik Kamera">🔄</button>
+          <button type="button" class="rvs-cbtn" id="rfgm-cam-torch" style="display:none">🔦</button>
+          <button type="button" class="rvs-cbtn" id="rfgm-cam-zoom">🔍 1x</button>
+          <button type="button" class="rvs-cbtn" id="rfgm-cam-flip">🔄</button>
           <button type="button" class="rvs-cbtn stop" id="rfgm-cam-stop">⏹️ Tutup</button>
         </div>
       </div>
@@ -5313,16 +5361,31 @@
       </div>
     </div>
 
-    <!-- BAR TOMBOL KAMERA + INPUT MANUAL -->
     <div class="rvs-card" id="rfgm-scanbar-card" style="display:none">
       <div class="rvs-scan-row">
         <button type="button" class="rvs-btn cam" id="rfgm-btn-cam-toggle">📷 Buka Kamera</button>
-        <input type="text" id="rfgm-scan-input" placeholder="Ketik / Tembak QR Label FG..." autocomplete="off" enterkeyhint="done" style="box-sizing:border-box">
+        <input type="text" id="rfgm-scan-input" placeholder="Ketik / Scan Label FG..." autocomplete="off" enterkeyhint="done" style="box-sizing:border-box">
         <button type="button" class="rvs-btn navy" id="rfgm-btn-scan-go">OK</button>
       </div>
     </div>
 
     <div id="rfgm-view-content"></div>
+  </div>
+</div>
+
+<div id="rfgm-edit-modal">
+  <div class="rfge-box" onclick="event.stopPropagation()">
+    <div class="rfge-hdr">
+      <div>
+        <div style="font-size:14px;font-weight:900" id="rfge-title">✏️ EDIT DATA & LOKASI FG</div>
+        <div style="font-size:10px;opacity:0.88;margin-top:2px" id="rfge-sub">Tersimpan langsung ke Cloud PC & HP</div>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center">
+        <button type="button" class="rvs-icon-btn" id="rfge-lock-btn" style="display:none;background:#ea580c">🔒 Kunci</button>
+        <button type="button" class="rvs-icon-btn close" id="rfge-close-btn">✕</button>
+      </div>
+    </div>
+    <div class="rfge-body" id="rfge-body"></div>
   </div>
 </div>
 
@@ -5334,8 +5397,28 @@
   var FG_FILE = 'rct-fg-stock.json';
   var FG_RAW_URL = 'https://gist.githubusercontent.com/biansyah07/' + GIST_ID + '/raw/' + FG_FILE;
   var TOKEN_KEY = 'RCT_GITHUB_TOKEN';
+  var PIN_HASH_KEY = 'RVE_SEC_PIN_HASH_V1';
+  var PIN_OWNER_KEY = 'RVE_SEC_PIN_OWNER_V1';
+
+  var STAFF_MAP = {
+    '18': 'VPH18 - Adm.RB', '39': 'VPH39 - Spv.AB', '10': 'VPH10 - PMgr.SG',
+    '21': 'VPH21 - Danang', '77': 'VPH77 - Fiki', '01': 'VPH01 - Wh.Park'
+  };
+
+  var VPHA_CUSTOMERS = [
+    'SUZUKI', 'DAIHATSU', 'TOYOTA', 'ASTRA OTOPARTS, PT', 'PT HYUNDAI MOTOR INDONESIA',
+    'PT. GLOBAL AUTOPARTS PRATAMA.', 'FUSO', 'KTB', 'KTC', 'PANCA INDAH BEARING, CV.',
+    'PHC KOREA', 'PT CAKRA INDONESIA AUTOPART', 'SELIM (CUSTOMER)', 'DIESEL GARAGE',
+    'VPHI (COLOMBIA)', 'VPHI (MK)', 'VALEO PYEONGHWA INTERNATIONAL',
+    'VALEO PYEONGHWA INTERNATIONAL (PHILIPINE)', 'VPHI (HANKOOK AUTOMOTIVE PARTS CO.,LTD)',
+    'VPHI (ZF BRAZIL)', 'VS BRAZIL', 'VS MEXICO', 'VSINDIA',
+    'GLOBAL AUTOIMPEX & INDUSTRIES PVT. LTD.', 'PJ POWERTRAIN CO., LTD.',
+    'U&K INN0VATION CORP-ANWAR', 'U&K INN0VATION CORP-UZBEK'
+  ];
+
   var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var fgAudioCtx = null;
+  var fgUnlockedUntil = 0; // Sesi unlock 15 menit untuk rapihin banyak data
 
   var fgStore = {
     state: 'idle',
@@ -5352,15 +5435,17 @@
     roomOpen: false,
     voiceOn: true,
     selectedVoice: null,
-    tab: 'stock', // 'stock' | 'scan' | 'sto'
-    scanActionMode: 'info', // 'info' | 'pack'
-    viewStatus: 'RACK_A',   // 'RACK_A' | 'PACKED'
+    tab: 'stock',
+    scanActionMode: 'info', // 'info' | 'move' | 'pack'
+    quickMoveRack: 'A1-1',
+    viewStatus: 'RACK_A',   // 'RACK_A' | 'PACKED' | 'DELIVERED'
     filterRack: '',
     showRackGrid: false,
     search: '',
     scanHistory: [],
     stoRack: 'ALL_A',
     stoScanned: {},
+    editCtx: null, // { mode: 'edit'|'add'|'bulk_rack', label, fromRack, showMap }
     camOpen: false,
     facing: 'environment',
     stream: null,
@@ -5376,7 +5461,8 @@
     camTimer: null,
     camBusy: false,
     frameTick: 0,
-    cooldown: {}
+    cooldown: {},
+    lastEnhancedSig: ''
   };
 
   function esc(s) {
@@ -5392,11 +5478,70 @@
     try { return decodeURIComponent(s); } catch (e) { return s; }
   }
 
-  function getPairedToken() {
-    return String(localStorage.getItem(TOKEN_KEY) || '').trim();
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function todayIso() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function todaySixDigit() { var d = new Date(); return pad2(d.getDate()) + pad2(d.getMonth() + 1) + String(d.getFullYear()).slice(-2); }
+  function nowWib() { return new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }); }
+
+  function getZoneARacks() {
+    var list = [];
+    for (var b = 1; b <= 22; b++) {
+      for (var l = 1; l <= 4; l++) list.push('A' + b + '-' + l);
+    }
+    fgStore.boxes.forEach(function (x) {
+      if (x && x.status === 'RACK_A' && /^A\d+-\d+[A-Z]*$/i.test(x.rack || '') && list.indexOf(x.rack.toUpperCase()) === -1) {
+        list.push(x.rack.toUpperCase());
+      }
+    });
+    return list.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
   }
 
-  /* ═══ PRELOAD DECODER QR SEJAK AWAL (3 SERVER CDN CADANGAN + SAFE BARCODEDETECTOR) ═══ */
+  function buildRackMap() {
+    var map = {};
+    getZoneARacks().forEach(function (r) { map[r] = { boxes: [], qty: 0, parts: [], cov: false, dsc: false }; });
+    fgStore.boxes.forEach(function (b) {
+      if (!b || b.status !== 'RACK_A') return;
+      var rk = String(b.rack || '').toUpperCase();
+      if (!map[rk]) map[rk] = { boxes: [], qty: 0, parts: [], cov: false, dsc: false };
+      map[rk].boxes.push(b);
+      map[rk].qty += Number(b.qty) || 0;
+      if (b.type === 'DISC') map[rk].dsc = true; else map[rk].cov = true;
+      var pt = b.salePno || b.prodPno || b.partName;
+      if (pt && map[rk].parts.indexOf(pt) === -1) map[rk].parts.push(pt);
+    });
+    return map;
+  }
+
+  function findFirstEmptyRack() {
+    var map = buildRackMap();
+    var racks = Object.keys(map);
+    for (var i = 0; i < racks.length; i++) {
+      if (map[racks[i]].boxes.length === 0) return racks[i];
+    }
+    return 'A1-1';
+  }
+
+  /* ═══ 1. SECURITY GATE (KOMPATIBEL DENGAN TOKEN & PIN EDIT KOMPONEN) ═══ */
+  function hashSecretPin(pin, owner) {
+    var str = 'VPHA_WMS_GUARD_2026::' + String(owner || '') + '::' + String(pin || '');
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (var i = 0, ch; i < str.length; i++) {
+      ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+
+  function getPairedToken() { return String(localStorage.getItem(TOKEN_KEY) || '').trim(); }
+  function isPaired() { return getPairedToken().length >= 15; }
+  function isPinReady() { return !!(localStorage.getItem(PIN_HASH_KEY) && localStorage.getItem(PIN_OWNER_KEY)); }
+  function isEditUnlocked() { return isPaired() && isPinReady() && Date.now() < fgUnlockedUntil; }
+  function touchEditSession() { if (isEditUnlocked()) fgUnlockedUntil = Date.now() + 15 * 60 * 1000; }
+
+  /* ═══ 2. PRELOAD QR DECODERS & AUDIO VOICE (PART NAME ➔ LOKASI ➔ QTY) ═══ */
   function preloadFgQrDecoders() {
     if (!fgUi.detectorChecked) {
       fgUi.detectorChecked = true;
@@ -5415,19 +5560,18 @@
       'https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js',
       'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'
     ];
-    function tryLoad(idx) {
-      if (window.jsQR || idx >= cdns.length) { fgUi.jsQrLoading = false; return; }
+    function tryLoad(i) {
+      if (window.jsQR || i >= cdns.length) { fgUi.jsQrLoading = false; return; }
       var s = document.createElement('script');
-      s.src = cdns[idx];
+      s.src = cdns[i];
       s.onload = function () { fgUi.jsQrLoading = false; };
-      s.onerror = function () { tryLoad(idx + 1); };
+      s.onerror = function () { tryLoad(i + 1); };
       document.head.appendChild(s);
     }
     tryLoad(0);
   }
   preloadFgQrDecoders();
 
-  /* ═══ 1. ENGINE AUDIO BEEP & SUARA INDONESIA (PART NAME ➔ LOKASI ➔ QTY) ═══ */
   function unlockFgAudioAndVoice() {
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
@@ -5436,9 +5580,7 @@
     } catch (e) {}
     try {
       if (window.speechSynthesis && fgUi.voiceOn) {
-        var u = new SpeechSynthesisUtterance('');
-        u.volume = 0;
-        window.speechSynthesis.speak(u);
+        var u = new SpeechSynthesisUtterance(''); u.volume = 0; window.speechSynthesis.speak(u);
       }
     } catch (e) {}
   }
@@ -5453,15 +5595,12 @@
         (function (idx) {
           setTimeout(function () {
             try {
-              var osc = fgAudioCtx.createOscillator();
-              var g = fgAudioCtx.createGain();
-              osc.connect(g);
-              g.connect(fgAudioCtx.destination);
+              var osc = fgAudioCtx.createOscillator(), g = fgAudioCtx.createGain();
+              osc.connect(g); g.connect(fgAudioCtx.destination);
               osc.frequency.value = freq || 880;
               g.gain.setValueAtTime(0.22, fgAudioCtx.currentTime);
               g.gain.exponentialRampToValueAtTime(0.01, fgAudioCtx.currentTime + (dur || 0.14));
-              osc.start();
-              osc.stop(fgAudioCtx.currentTime + (dur || 0.14));
+              osc.start(); osc.stop(fgAudioCtx.currentTime + (dur || 0.14));
             } catch (e) {}
           }, idx * ((dur || 0.14) * 1000 + 55));
         })(i);
@@ -5475,8 +5614,7 @@
     fgUi.selectedVoice =
       vs.find(function (v) { return /damayanti|gadis/i.test(v.name); }) ||
       vs.find(function (v) { return /^id/i.test(v.lang); }) ||
-      vs.find(function (v) { return /^ms/i.test(v.lang); }) ||
-      null;
+      vs.find(function (v) { return /^ms/i.test(v.lang); }) || null;
   }
   if (window.speechSynthesis) {
     pickFgIndoVoice();
@@ -5490,10 +5628,7 @@
     try {
       if (!fgUi.selectedVoice) pickFgIndoVoice();
       var u = new SpeechSynthesisUtterance(txt);
-      u.lang = 'id-ID';
-      u.rate = isIOS ? 1.18 : 1.46;
-      u.pitch = 1.04;
-      u.volume = 1.0;
+      u.lang = 'id-ID'; u.rate = isIOS ? 1.18 : 1.46; u.pitch = 1.04; u.volume = 1.0;
       if (fgUi.selectedVoice) u.voice = fgUi.selectedVoice;
       u.onend = function () { setTimeout(drainFgVoice, 25); };
       u.onerror = function () { setTimeout(drainFgVoice, 25); };
@@ -5533,24 +5668,20 @@
   function spellFgPartName(partName) {
     var s = String(partName || '').trim();
     if (!s || s === '-') return 'Part tanpa nama';
-    s = s.replace(/Ø/g, ' diameter ');
-    s = s.replace(/(\d+)\s*[xX×]\s*(\d+)/g, '$1 kali $2');
-    s = s.replace(/[()\/\-_,]+/g, ' ');
-    s = s.replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z])/g, '$1 $2');
-    var keepWords = {
+    s = s.replace(/Ø/g, ' diameter ').replace(/(\d+)\s*[xX×]\s*(\d+)/g, '$1 kali $2')
+         .replace(/[()\/\-_,]+/g, ' ').replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z])/g, '$1 $2');
+    var keep = {
       'SUZUKI':1,'TOYOTA':1,'DAIHATSU':1,'HYUNDAI':1,'ASTRA':1,'FUSO':1,'VALEO':1,
       'COVER':1,'DISC':1,'SET':1,'NEW':1,'FACING':1,'CLUTCH':1,'ASSY':1,'EXPORT':1,
       'KALI':1,'DIAMETER':1,'COLOMBIA':1,'BRAZIL':1,'MEXICO':1,'INDIA':1,'KOREA':1
     };
     return s.split(/\s+/).filter(Boolean).map(function (tk) {
       if (/^\d+$/.test(tk)) {
-        if (tk.length > 1 && tk.charAt(0) === '0') {
-          return tk.split('').map(function (d) { return numToIndoWords(+d); }).join(' ');
-        }
+        if (tk.length > 1 && tk.charAt(0) === '0') return tk.split('').map(function (d) { return numToIndoWords(+d); }).join(' ');
         return numToIndoWords(+tk);
       }
       var up = tk.toUpperCase();
-      if (keepWords[up] || (up.length >= 4 && /[AEIOU]/.test(up))) return tk;
+      if (keep[up] || (up.length >= 4 && /[AEIOU]/.test(up))) return tk;
       return up.split('').join(' ');
     }).join(' ');
   }
@@ -5560,7 +5691,7 @@
     var pSpeech = spellFgPartName(boxObj.partName || boxObj.salePno);
     var locSpeech = boxObj.status === 'PACKED'
       ? ('Area packing, asal rak ' + spellFgRack(boxObj.prevRack || boxObj.rack))
-      : ('Lokasi Rak ' + spellFgRack(boxObj.rack));
+      : (boxObj.status === 'DELIVERED' ? 'Sudah terkirim delivery' : ('Lokasi Rak ' + spellFgRack(boxObj.rack)));
     var qtySpeech = numToIndoWords(boxObj.qty || 0) + ' pis';
     var lines = [];
     if (prefixAlert) lines.push(prefixAlert);
@@ -5610,22 +5741,20 @@
     '<path fill="#4A6578" d="M107,45 L134,55.5 Q188,50 252,53 Q188,53.5 129.5,65 Z"/>' +
     '</svg>';
 
-  /* ═══ 2. PARSER QR FINISH GOOD ULTRA-TOLERAN & CLOUD SYNC MURNI ═══ */
+  /* ═══ 3. PARSER QR & ATOMIC CLOUD GIST ENGINE (READ + WRITE ANTI-BENTROK) ═══ */
   function parseFgPayloadObject(rawStr) {
     var s = String(rawStr || '').trim();
     if (!s) return null;
     var dec = safeDec(s);
+    try { dec = safeDec(dec); } catch (e) {}
 
-    /* 1. Cek URL QR Finish Good (#fg=FG121226-016&... atau ?fg=1#fg=FG121226-016&...) */
     var idxHashFg = dec.search(/[#&?]fg=(?:FG|SET)\d{6}/i);
     if (idxHashFg !== -1) {
-      var qPart = dec.slice(idxHashFg + 1);
-      var p = new URLSearchParams(qPart);
+      var p = new URLSearchParams(dec.slice(idxHashFg + 1));
       var code = String(p.get('fg') || '').trim().toUpperCase();
       if (code) {
         return {
-          kind: 'fg',
-          label: code,
+          kind: 'fg', label: code,
           salePno: String(p.get('s') || '').trim().toUpperCase(),
           prodPno: String(p.get('p') || '').trim().toUpperCase(),
           rack: String(p.get('r') || '').trim().toUpperCase(),
@@ -5639,16 +5768,14 @@
       }
     }
 
-    /* 2. Tangkap kode FG / SET dimanapun (termasuk jika simbol '-' berubah jadi '/' atau '_' oleh scanner gun) */
-    var mCode = dec.match(/\b(FG|SET)\s*(\d{6})[\-\/_](\d{2,4}(?:[\-\/_][A-Z0-9]+)?)\b/i);
+    var mCode = dec.match(/(FG|SET)\s*(\d{6})\s*[\-\/_.\s;]*\s*(\d{2,4})(?:[\-\/_]([A-Z0-9]+))?/i);
     if (mCode) {
       return {
         kind: 'fg',
-        label: (mCode[1] + mCode[2] + '-' + mCode[3].replace(/[\/_]/g, '-')).toUpperCase()
+        label: (mCode[1] + mCode[2] + '-' + String(mCode[3]).padStart(3, '0') + (mCode[4] ? '-' + mCode[4] : '')).toUpperCase()
       };
     }
 
-    /* 3. Deteksi jika yang ter-scan ternyata QR Pallet Komponen (#label=121226-001) */
     if (/label=C?\d{6}-\d+/i.test(dec) || /^C?\d{6}-\d{3,4}$/i.test(dec)) {
       return { kind: 'component_qr' };
     }
@@ -5663,17 +5790,21 @@
     return (res && res.kind === 'fg') ? res : null;
   }
 
-  function getZoneARacks() {
-    var list = [];
-    for (var b = 1; b <= 22; b++) {
-      for (var l = 1; l <= 4; l++) list.push('A' + b + '-' + l);
-    }
-    return list;
+  function applyParsedDocToStore(parsed) {
+    if (!parsed || !Array.isArray(parsed.boxes)) return;
+    fgStore.rawDoc = parsed;
+    fgStore.boxes = parsed.boxes;
+    fgStore.lastFreedRacks = parsed.lastFreedRacks || {};
+    fgStore.partMeta = parsed.partMeta || {};
+    fgStore.updatedAt = parsed.updatedAt || Date.now();
+    fgStore.syncedLabel = parsed.updatedAt ? new Date(parsed.updatedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : 'Terbaru';
+    fgStore.state = 'loaded';
+    fgUi.lastEnhancedSig = '';
   }
 
   var isPullingFg = false;
   async function fetchFgCloudData(forceRender) {
-    if (isPullingFg) return;
+    if (isPullingFg) return fgStore.rawDoc;
     isPullingFg = true;
     if (fgStore.state === 'idle') fgStore.state = 'loading';
     if (getFgQrParams()) renderFgQrCard();
@@ -5703,56 +5834,86 @@
         parsed = JSON.parse(await rawRes.text());
       }
 
-      if (parsed && Array.isArray(parsed.boxes)) {
-        fgStore.rawDoc = parsed;
-        fgStore.boxes = parsed.boxes;
-        fgStore.lastFreedRacks = parsed.lastFreedRacks || {};
-        fgStore.partMeta = parsed.partMeta || {};
-        fgStore.updatedAt = parsed.updatedAt || Date.now();
-        fgStore.syncedLabel = parsed.updatedAt
-          ? new Date(parsed.updatedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })
-          : 'Terbaru';
-        fgStore.state = 'loaded';
-      } else {
-        fgStore.state = 'loaded';
-      }
+      if (parsed && Array.isArray(parsed.boxes)) applyParsedDocToStore(parsed);
+      else fgStore.state = 'loaded';
     } catch (err) {
       fgStore.state = 'error';
     } finally {
       isPullingFg = false;
       if (getFgQrParams()) renderFgQrCard();
       if (fgUi.roomOpen || forceRender) renderFgRoomView();
-      injectSearchBridgeIfNeeded();
+      enhanceMainViewerWithFg();
     }
+    return fgStore.rawDoc;
   }
 
-  /* Simpan Perubahan Packing Sistem Mandiri Langsung ke rct-fg-stock.json */
-  async function saveFgSystemToCloud(logAction, logDetail) {
+  /* Atomic Cloud Commit: Tarik JSON Terbaru -> Modifikasi -> PATCH ke Gist (Anti-Timpa Data PC) */
+  async function commitFgMutation(mutatorFn, logAction, logDetail) {
     var tok = getPairedToken();
-    if (tok.length < 15 || !fgStore.rawDoc) return false;
+    if (tok.length < 15) {
+      openFgEditorModal({ mode: 'auth_only' });
+      return false;
+    }
     fgStore.savingCloud = true;
     try {
-      fgStore.rawDoc.boxes = fgStore.boxes;
-      fgStore.rawDoc.lastFreedRacks = fgStore.lastFreedRacks;
-      fgStore.rawDoc.updatedAt = Date.now();
-      fgStore.rawDoc.history = Array.isArray(fgStore.rawDoc.history) ? fgStore.rawDoc.history : [];
+      var latestDoc = null;
+      var apiRes = await fetch('https://api.github.com/gists/' + GIST_ID + '?_fgw=' + Date.now(), {
+        cache: 'no-store',
+        headers: { 'Authorization': 'token ' + tok }
+      });
+      if (apiRes.ok) {
+        var meta = await apiRes.json();
+        var f = meta && meta.files && meta.files[FG_FILE];
+        if (f) {
+          latestDoc = (!f.truncated && typeof f.content === 'string')
+            ? JSON.parse(f.content)
+            : await (await fetch(f.raw_url, { cache: 'no-store' })).json();
+        }
+      }
+      if (!latestDoc || !Array.isArray(latestDoc.boxes)) {
+        latestDoc = fgStore.rawDoc || { boxes: [], partMeta: {}, lastFreedRacks: {}, history: [], autoLinkPacking: false };
+      }
+
+      latestDoc.boxes = Array.isArray(latestDoc.boxes) ? latestDoc.boxes : [];
+      latestDoc.partMeta = latestDoc.partMeta || {};
+      latestDoc.lastFreedRacks = latestDoc.lastFreedRacks || {};
+      latestDoc.history = Array.isArray(latestDoc.history) ? latestDoc.history : [];
+      latestDoc.autoLinkPacking = false;
+
+      var okMut = mutatorFn(latestDoc);
+      if (okMut === false) { fgStore.savingCloud = false; return false; }
+
+      latestDoc.updatedAt = Date.now();
+      var byWho = localStorage.getItem(PIN_OWNER_KEY) || localStorage.getItem('rct_user_id') || 'HP-ADMIN';
       if (logAction) {
-        fgStore.rawDoc.history.unshift({
+        latestDoc.history.unshift({
           ts: Date.now(),
-          time: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }),
-          action: logAction,
+          time: nowWib(),
+          action: logAction + ' [' + byWho + ']',
           detail: logDetail || ''
         });
+        if (latestDoc.history.length > 400) latestDoc.history = latestDoc.history.slice(0, 400);
       }
-      var filesObj = {};
-      filesObj[FG_FILE] = { content: JSON.stringify(fgStore.rawDoc, null, 2) };
-      var res = await fetch('https://api.github.com/gists/' + GIST_ID, {
+
+      var filesPayload = {};
+      filesPayload[FG_FILE] = { content: JSON.stringify(latestDoc, null, 2) };
+      var patchRes = await fetch('https://api.github.com/gists/' + GIST_ID, {
         method: 'PATCH',
         headers: { 'Authorization': 'token ' + tok, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ files: filesObj })
+        body: JSON.stringify({ files: filesPayload })
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      fgStore.syncedLabel = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+      if (!patchRes.ok) {
+        if (patchRes.status === 401 || patchRes.status === 403) {
+          localStorage.removeItem(TOKEN_KEY);
+          fgUnlockedUntil = 0;
+        }
+        throw new Error('HTTP ' + patchRes.status);
+      }
+
+      applyParsedDocToStore(latestDoc);
+      if (getFgQrParams()) renderFgQrCard();
+      if (fgUi.roomOpen) renderFgRoomView();
+      enhanceMainViewerWithFg();
       return true;
     } catch (e) {
       alert('❌ Gagal simpan ke Cloud FG: ' + e.message);
@@ -5762,89 +5923,851 @@
     }
   }
 
-  async function actionMoveToSystemPacking(box, skipConfirm) {
-    if (!box) return false;
-    if (getPairedToken().length < 15) {
-      alert('🔒 Untuk memindahkan stok ke Area Packing langsung dari HP, lakukan Pair HP terlebih dahulu (sama seperti Pair Edit Lokasi) atau proses dari PC Room FG.');
-      return false;
+  /* ═══ 4. AKSI CEPAT SIKLUS & MODAL EDITOR LENGKAP (RAPIHIN DATA & LOKASI) ═══ */
+  function requireUnlockedOrOpenGate(retryContext) {
+    if (isEditUnlocked()) {
+      touchEditSession();
+      return true;
     }
-    if (box.status === 'PACKED') {
-      showFgToast('⚠️ ' + box.label + ' sudah di Area Packing', '#d97706');
-      return false;
-    }
-    var oldRack = box.rack;
-    if (!skipConfirm) {
-      var ok = confirm(
-        '📦 AMBIL KE SISTEM PACKING (KOSONGKAN RAK)\n' +
-        '──────────────────────────────────\n' +
-        '• Label FG  : ' + box.label + '\n' +
-        '• Customer  : ' + (box.customer || '-') + '\n' +
-        '• Part Name : ' + (box.partName || '-') + '\n' +
-        '• Qty       : ' + Number(box.qty || 0).toLocaleString() + ' PCS\n' +
-        '• Dari Rak  : ' + oldRack + ' ➔ AREA PACKING\n\nLanjutkan?'
-      );
-      if (!ok) return false;
-    }
-    box.prevRack = oldRack;
-    box.status = 'PACKED';
-    box.packedAt = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
-    box.packedTs = Date.now();
-    box.packSource = 'MOBILE-PACKING';
-
-    var remInRack = fgStore.boxes.filter(function (x) { return x && x.status === 'RACK_A' && x.rack === oldRack; }).length;
-    if (remInRack === 0) {
-      fgStore.lastFreedRacks[oldRack] = { ts: Date.now(), time: new Date().toLocaleTimeString('id-ID'), lastPart: box.salePno || '-' };
-    }
-    var saved = await saveFgSystemToCloud('AMBIL PACKING (VIEWER)', box.label + ' (' + box.qty + ' pcs) dari ' + oldRack + ' -> PACKING');
-    if (saved) showFgToast('✅ ' + box.label + ' masuk Packing' + (remInRack === 0 ? (' · Rak ' + oldRack + ' KOSONG!') : ''), '#7c3aed');
-    renderFgRoomView();
-    return saved;
+    openFgEditorModal(retryContext || { mode: 'auth_only' });
+    return false;
   }
 
-  async function actionCancelFromSystemPacking(box) {
-    if (!box || box.status !== 'PACKED') return false;
-    if (getPairedToken().length < 15) {
-      alert('🔒 Perangkat belum di-Pair untuk ubah status Cloud. Silakan Cancel dari PC Room FG atau Pair HP dulu.');
-      return false;
+  async function quickActionMoveToPacking(labelCode, isPartial) {
+    if (!requireUnlockedOrOpenGate({ mode: 'edit', label: labelCode })) return false;
+    var preview = fgStore.boxes.find(function (x) { return x && x.label === labelCode; });
+    if (!preview || preview.status !== 'RACK_A') return false;
+
+    var curQty = Number(preview.qty) || 0;
+    var takeQty = curQty;
+    if (isPartial && curQty > 1) {
+      var ask = prompt('✂️ AMBIL PARSIAL KE PACKING\nLabel: ' + preview.label + ' (' + preview.partName + ')\nStok Rak ' + preview.rack + ': ' + curQty + ' PCS\n\nMasukkan jumlah PCS yang diambil ke Packing:', String(curQty));
+      if (ask === null) return false;
+      takeQty = Math.floor(Number(String(ask).replace(/[^0-9]/g, '')) || 0);
+      if (takeQty <= 0 || takeQty > curQty) { alert('❌ Jumlah tidak valid!'); return false; }
+    } else {
+      if (!confirm('📦 Pindahkan ' + preview.label + ' (' + preview.partName + ' · ' + curQty + ' PCS) dari Rak ' + preview.rack + ' ke AREA PACKING?')) return false;
     }
-    var defRack = (box.prevRack && /^A\d+-\d+$/i.test(box.prevRack)) ? box.prevRack : 'A1-1';
-    var ask = prompt('↩️ CANCEL PACKING — Kembalikan ' + box.label + ' (' + box.partName + ') ke Rak A mana?', defRack);
+
+    var oldRk = preview.rack;
+    var ok = await commitFgMutation(function (doc) {
+      var b = doc.boxes.find(function (x) { return x && x.label === labelCode && x.status === 'RACK_A'; });
+      if (!b) { alert('⚠️ Box tidak lagi berada di Rak A.'); return false; }
+      if (takeQty < Number(b.qty)) {
+        b.qty = Number(b.qty) - takeQty;
+        var seq = 1;
+        while (doc.boxes.some(function (x) { return x && x.label === b.label + '-PK' + seq; })) seq++;
+        doc.boxes.unshift(Object.assign({}, b, {
+          label: b.label + '-PK' + seq, parentLabel: b.label, prevRack: b.rack,
+          qty: takeQty, status: 'PACKED', packedAt: nowWib(), packedTs: Date.now(), packSource: 'HP-PARSIAL'
+        }));
+      } else {
+        b.prevRack = b.rack;
+        b.status = 'PACKED';
+        b.packedAt = nowWib();
+        b.packedTs = Date.now();
+        b.packSource = 'HP-PACKING';
+        var rem = doc.boxes.filter(function (x) { return x && x.status === 'RACK_A' && x.rack === oldRk; }).length;
+        if (rem === 0) doc.lastFreedRacks[oldRk] = { ts: Date.now(), time: new Date().toLocaleTimeString('id-ID'), lastPart: b.salePno || '-' };
+      }
+      return true;
+    }, isPartial && takeQty < curQty ? 'PARSIAL PACKING' : 'MASUK PACKING', labelCode + ' (' + takeQty + ' pcs) dari ' + oldRk);
+
+    if (ok) showFgToast('📦 ' + labelCode + ' (' + takeQty + ' pcs) masuk Packing!', '#7c3aed');
+    return ok;
+  }
+
+  async function quickActionShipDelivery(labelCode) {
+    if (!requireUnlockedOrOpenGate({ mode: 'edit', label: labelCode })) return false;
+    var preview = fgStore.boxes.find(function (x) { return x && x.label === labelCode; });
+    if (!preview) return false;
+    if (!confirm('🚚 Konfirmasi ' + preview.label + ' (' + preview.partName + ' · ' + preview.qty + ' PCS) SELESAI DELIVERY / TERKIRIM?')) return false;
+
+    var ok = await commitFgMutation(function (doc) {
+      var b = doc.boxes.find(function (x) { return x && x.label === labelCode; });
+      if (!b) return false;
+      b.prevRack = b.prevRack || b.rack || 'A1-1';
+      b.status = 'DELIVERED';
+      b.deliveredAt = nowWib();
+      b.deliveredTs = Date.now();
+      return true;
+    }, 'DELIVERY TERKIRIM', labelCode + ' (' + preview.partName + ' · ' + preview.qty + ' pcs)');
+
+    if (ok) showFgToast('🚚 ' + labelCode + ' ditandai Terkirim!', '#059669');
+    return ok;
+  }
+
+  async function quickActionReturnToRack(labelCode) {
+    if (!requireUnlockedOrOpenGate({ mode: 'edit', label: labelCode })) return false;
+    var preview = fgStore.boxes.find(function (x) { return x && x.label === labelCode; });
+    if (!preview) return false;
+    var defRk = (preview.prevRack && /^A\d+-\d+/i.test(preview.prevRack)) ? preview.prevRack : findFirstEmptyRack();
+    var ask = prompt('↩️ KEMBALIKAN KE RAK A\nMasukkan Rak A tujuan untuk ' + preview.label + ' (' + preview.partName + '):', defRk);
     if (ask === null) return false;
-    var tgt = ask.trim().toUpperCase() || defRack;
-    if (!/^A\d+-\d+[A-Z]*$/.test(tgt)) {
-      alert('❌ Format Rak wajib Zona A (A1-1 s/d A22-4)!');
-      return false;
-    }
-    box.status = 'RACK_A';
-    box.rack = tgt;
-    delete box.packedAt;
-    delete box.packedTs;
-    delete fgStore.lastFreedRacks[tgt];
-    var saved = await saveFgSystemToCloud('CANCEL PACKING (VIEWER)', box.label + ' dikembalikan ke Rak ' + tgt);
-    if (saved) showFgToast('↩️ ' + box.label + ' kembali ke Rak ' + tgt, '#059669');
-    renderFgRoomView();
-    return saved;
+    var tgt = ask.trim().toUpperCase() || defRk;
+    if (!/^A\d+-\d+[A-Z]*$/.test(tgt)) { alert('❌ Format Rak wajib A1-1 s/d A22-4!'); return false; }
+
+    var ok = await commitFgMutation(function (doc) {
+      var b = doc.boxes.find(function (x) { return x && x.label === labelCode; });
+      if (!b) return false;
+      if (b.parentLabel) {
+        var parent = doc.boxes.find(function (x) { return x && x.label === b.parentLabel && x.status === 'RACK_A'; });
+        if (parent) {
+          parent.qty = (Number(parent.qty) || 0) + (Number(b.qty) || 0);
+          doc.boxes = doc.boxes.filter(function (x) { return x.label !== labelCode; });
+          return true;
+        }
+      }
+      b.status = 'RACK_A';
+      b.rack = tgt;
+      delete b.packedAt; delete b.packedTs; delete b.deliveredAt; delete b.deliveredTs;
+      delete doc.lastFreedRacks[tgt];
+      return true;
+    }, 'KEMBALI KE RAK A', labelCode + ' -> Rak ' + tgt);
+
+    if (ok) showFgToast('↩️ ' + labelCode + ' kembali ke Rak ' + tgt, '#059669');
+    return ok;
   }
 
-  /* ═══ 3. KARTU QR FINISH GOOD LUAR (#fg=...) ═══ */
+  function openFgEditorModal(ctx) {
+    fgUi.editCtx = Object.assign({ mode: 'edit', showMap: false }, ctx || {});
+    document.getElementById('rfgm-edit-modal').classList.add('open');
+    renderFgEditorModalBody();
+  }
+  window.__openFgEditorModal = openFgEditorModal;
+
+  function closeFgEditorModal() {
+    document.getElementById('rfgm-edit-modal').classList.remove('open');
+    fgUi.editCtx = null;
+  }
+
+  document.getElementById('rfge-close-btn').onclick = closeFgEditorModal;
+  document.getElementById('rfgm-edit-modal').onclick = function (e) {
+    if (e.target.id === 'rfgm-edit-modal') closeFgEditorModal();
+  };
+  document.getElementById('rfge-lock-btn').onclick = function () {
+    fgUnlockedUntil = 0;
+    renderFgEditorModalBody();
+  };
+
+  function getKnownPartsCatalog() {
+    var list = [], seen = {};
+    fgStore.boxes.forEach(function (b) {
+      if (!b || !b.partName || b.isSetBundle) return;
+      var k = (b.salePno || '') + '|' + b.partName;
+      if (seen[k]) return;
+      seen[k] = 1;
+      list.push({
+        salePno: b.salePno || '', prodPno: b.prodPno || '', customer: b.customer || '',
+        partName: b.partName || '', type: b.type || 'COVER', lineCode: b.lineCode || 'LINE A', market: b.market || ''
+      });
+    });
+    Object.keys(fgStore.partMeta || {}).forEach(function (prod) {
+      var m = fgStore.partMeta[prod];
+      var k = (m.salePno || prod) + '|META';
+      if (!seen[k] && m.salePno) {
+        seen[k] = 1;
+        list.push({
+          salePno: m.salePno, prodPno: prod, customer: m.customer || '',
+          partName: m.salePno, type: m.prodType || 'COVER', lineCode: m.lineCode || 'LINE A', market: m.market || ''
+        });
+      }
+    });
+    return list;
+  }
+
+  function renderFgEditorModalBody() {
+    var body = document.getElementById('rfge-body');
+    var titleEl = document.getElementById('rfge-title');
+    var subEl = document.getElementById('rfge-sub');
+    var lockBtn = document.getElementById('rfge-lock-btn');
+    if (!body || !fgUi.editCtx) return;
+
+    var ctx = fgUi.editCtx;
+    lockBtn.style.display = isEditUnlocked() ? 'inline-block' : 'none';
+
+    /* GERBANG 1: BELUM PAIR TOKEN GITHUB */
+    if (!isPaired()) {
+      titleEl.textContent = '🔒 OTORISASI PERANGKAT EDIT';
+      subEl.textContent = 'Hubungkan HP dengan Cloud Gist RCT (1x Saja)';
+      body.innerHTML =
+        '<div class="rvs-card" style="border:2px solid #ea580c">' +
+          '<div style="font-size:12.5px;line-height:1.5;color:#334155;margin-bottom:10px">' +
+            'Untuk merapikan data & lokasi Finish Good dari HP, masukkan <b>Token Cloud PC</b> (atau gunakan menu <b>Pair Edit</b> di header aplikasi):' +
+          '</div>' +
+          '<label class="rfge-lbl">Token GitHub / Pair Code PC</label>' +
+          '<input type="password" class="rfge-inp" id="rfge-tok-inp" placeholder="ghp_xxxx / github_pat_xxxx" style="font-family:Consolas,monospace;margin-bottom:10px">' +
+          '<button type="button" class="rvs-btn success" id="rfge-tok-save" style="width:100%;padding:12px">✅ Simpan Otorisasi HP</button>' +
+        '</div>';
+      document.getElementById('rfge-tok-save').onclick = function () {
+        var raw = String(document.getElementById('rfge-tok-inp').value || '').trim();
+        var m = raw.match(/#rct-pair=([^&#\s]+)/i);
+        if (m && m[1]) { try { raw = atob(decodeURIComponent(m[1])).trim(); } catch (e) {} }
+        if (raw.length < 15) return alert('❌ Token tidak valid!');
+        localStorage.setItem(TOKEN_KEY, raw);
+        renderFgEditorModalBody();
+      };
+      return;
+    }
+
+    /* GERBANG 2: BELUM BUAT PIN STAFF */
+    if (!isPinReady()) {
+      titleEl.textContent = '🛡️ BUAT PIN STAFF WAREHOUSE';
+      subEl.textContent = 'Pengaman Edit Data & Lokasi Rak (1x Saja)';
+      body.innerHTML =
+        '<div class="rvs-card" style="border:2px solid #0284c7">' +
+          '<div style="margin-bottom:9px"><label class="rfge-lbl">No. ID Staff VPH (2 Digit, misal: 18 / 39 / 21)</label><input type="tel" maxlength="4" class="rfge-inp" id="rfge-stf-id" placeholder="18"></div>' +
+          '<div style="margin-bottom:11px"><label class="rfge-lbl">Buat PIN Rahasia (4 - 6 Angka)</label><input type="password" inputmode="numeric" maxlength="6" class="rfge-inp" id="rfge-stf-pin" placeholder="••••" style="text-align:center;font-size:20px;letter-spacing:5px"></div>' +
+          '<button type="button" class="rvs-btn success" id="rfge-pin-create" style="width:100%;padding:12px">🔒 Aktifkan PIN & Buka Akses</button>' +
+        '</div>';
+      document.getElementById('rfge-pin-create').onclick = function () {
+        var id = String(document.getElementById('rfge-stf-id').value || '').replace(/[^0-9]/g, '');
+        var pin = String(document.getElementById('rfge-stf-pin').value || '').replace(/[^0-9]/g, '');
+        if (!STAFF_MAP[id]) return alert('❌ ID Staff tidak terdaftar!');
+        if (pin.length < 4) return alert('❌ PIN minimal 4 angka!');
+        localStorage.setItem(PIN_OWNER_KEY, STAFF_MAP[id]);
+        localStorage.setItem(PIN_HASH_KEY, hashSecretPin(pin, STAFF_MAP[id]));
+        fgUnlockedUntil = Date.now() + 15 * 60 * 1000;
+        if (ctx.mode === 'auth_only') closeFgEditorModal();
+        else renderFgEditorModalBody();
+      };
+      return;
+    }
+
+    /* GERBANG 3: VERIFIKASI PIN (SESI 15 MENIT AGAR ENAK RAPIHIN BANYAK DATA) */
+    if (!isEditUnlocked()) {
+      var owner = localStorage.getItem(PIN_OWNER_KEY) || '';
+      titleEl.textContent = '🔒 MASUKKAN PIN PENGAMAN';
+      subEl.textContent = 'PIC: ' + owner + ' (Terbuka 15 menit setelah login)';
+      body.innerHTML =
+        '<div class="rvs-card" style="text-align:center;padding:16px">' +
+          '<div style="font-size:12px;color:#475569;margin-bottom:10px">Masukkan PIN yang sama dengan PIN Edit Lokasi Rak:</div>' +
+          '<input type="password" inputmode="numeric" maxlength="6" class="rfge-inp" id="rfge-pin-unlock" placeholder="••••" style="text-align:center;font-size:22px;letter-spacing:6px;margin-bottom:10px">' +
+          '<button type="button" class="rvs-btn success" id="rfge-btn-unlock" style="width:100%;padding:12px;font-size:13px">🔓 Buka Kunci Edit (15 Menit)</button>' +
+        '</div>';
+      var doUnlock = function () {
+        var v = String(document.getElementById('rfge-pin-unlock').value || '').replace(/[^0-9]/g, '');
+        if (hashSecretPin(v, owner) === localStorage.getItem(PIN_HASH_KEY)) {
+          fgUnlockedUntil = Date.now() + 15 * 60 * 1000;
+          if (ctx.mode === 'auth_only') {
+            closeFgEditorModal();
+            showFgToast('🔓 Mode Admin FG Aktif (15 Menit)', '#059669');
+            if (fgUi.roomOpen) renderFgRoomView();
+          } else {
+            renderFgEditorModalBody();
+          }
+        } else {
+          alert('❌ PIN Salah!');
+          document.getElementById('rfge-pin-unlock').value = '';
+        }
+      };
+      document.getElementById('rfge-btn-unlock').onclick = doUnlock;
+      var uInp = document.getElementById('rfge-pin-unlock');
+      uInp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); doUnlock(); } };
+      setTimeout(function () { uInp.focus(); }, 80);
+      return;
+    }
+
+    touchEditSession();
+    var rMap = buildRackMap();
+    var allRacks = Object.keys(rMap);
+
+    /* MODE A: GESER SEMUA ISI 1 RAK SEKALIGUS */
+    if (ctx.mode === 'bulk_rack') {
+      var fromRk = String(ctx.fromRack || '').toUpperCase();
+      var inFrom = rMap[fromRk] ? rMap[fromRk].boxes : [];
+      titleEl.textContent = '⇄ GESER SEMUA ISI RAK ' + fromRk;
+      subEl.textContent = inFrom.length + ' Box akan dipindahkan sekaligus';
+      var defTarget = ctx.draftRack || findFirstEmptyRack();
+      body.innerHTML =
+        '<div class="rvs-card">' +
+          '<div style="font-size:12px;font-weight:800;margin-bottom:8px;color:#047857">Memindahkan ' + inFrom.length + ' Box dari <b>' + esc(fromRk) + '</b> ke Rak A tujuan:</div>' +
+          '<label class="rfge-lbl">Pilih Rak A Tujuan</label>' +
+          '<select class="rfge-sel" id="rfge-bulk-to" style="margin-bottom:12px;font-family:Consolas,monospace">' +
+            allRacks.filter(function (r) { return r !== fromRk; }).map(function (rk) {
+              var inf = rMap[rk];
+              var txt = inf.boxes.length === 0 ? ('🟢 ' + rk + ' — KOSONG') : ('🔴 ' + rk + ' — Terisi ' + inf.boxes.length + ' Box (' + inf.parts.join(', ') + ')');
+              return '<option value="' + esc(rk) + '"' + (rk === defTarget ? ' selected' : '') + '>' + esc(txt) + '</option>';
+            }).join('') +
+          '</select>' +
+          '<button type="button" class="rvs-btn success" id="rfge-bulk-go" style="width:100%;padding:12px">💾 Pindahkan Semua Sekarang</button>' +
+        '</div>';
+      document.getElementById('rfge-bulk-go').onclick = async function (e) {
+        var toRk = document.getElementById('rfge-bulk-to').value;
+        e.currentTarget.textContent = '⏳ Menyimpan...';
+        var ok = await commitFgMutation(function (doc) {
+          var cnt = 0;
+          doc.boxes.forEach(function (b) {
+            if (b && b.status === 'RACK_A' && String(b.rack || '').toUpperCase() === fromRk) {
+              b.rack = toRk; cnt++;
+            }
+          });
+          if (!cnt) return false;
+          delete doc.lastFreedRacks[toRk];
+          return true;
+        }, 'GESER 1 RAK', 'Semua isi ' + fromRk + ' -> ' + toRk);
+        if (ok) {
+          closeFgEditorModal();
+          showFgToast('✅ Isi Rak ' + fromRk + ' pindah ke ' + toRk, '#059669');
+          if (String(location.hash || '').toUpperCase() === '#' + fromRk) location.hash = toRk;
+        }
+      };
+      return;
+    }
+
+    /* MODE B & C: EDIT BOX EXISTING ATAU TAMBAH BOX BARU */
+    var isAdd = ctx.mode === 'add';
+    var origBox = !isAdd ? fgStore.boxes.find(function (b) { return b && b.label === ctx.label; }) : null;
+    if (!isAdd && !origBox) {
+      body.innerHTML = '<div class="rvs-card">⚠️ Label <b>' + esc(ctx.label) + '</b> belum masuk Cloud. Klik Sync Cloud di PC dulu.</div>';
+      return;
+    }
+
+    var d = ctx.draft || (isAdd ? {
+      rack: ctx.prefillRack || findFirstEmptyRack(),
+      status: 'RACK_A',
+      qty: '200',
+      stdQty: '200',
+      customer: '',
+      partName: '',
+      salePno: '',
+      prodPno: '',
+      type: 'COVER',
+      lineCode: 'LINE A',
+      market: '',
+      prodDate: todayIso()
+    } : {
+      rack: (origBox.status === 'RACK_A' ? origBox.rack : (origBox.prevRack || findFirstEmptyRack())) || 'A1-1',
+      status: origBox.status || 'RACK_A',
+      qty: String(origBox.qty || 0),
+      customer: origBox.customer || '',
+      partName: origBox.partName || '',
+      salePno: origBox.salePno || '',
+      prodPno: origBox.prodPno || '',
+      type: origBox.type || 'COVER',
+      lineCode: origBox.lineCode || 'LINE A',
+      market: origBox.market || '',
+      prodDate: origBox.prodDate || todayIso()
+    });
+    ctx.draft = d;
+
+    titleEl.textContent = isAdd ? '➕ TAMBAH BOX FG KE RAK A' : ('✏️ RAPIHIN: ' + origBox.label);
+    subEl.textContent = isAdd ? 'Otomatis membuat kode Label FG & masuk Cloud' : ('Asal: ' + (origBox.status === 'RACK_A' ? ('Rak ' + origBox.rack) : origBox.status));
+
+    var catalog = isAdd ? getKnownPartsCatalog() : [];
+
+    body.innerHTML =
+      (isAdd && catalog.length > 0 ? (
+        '<div style="margin-bottom:9px">' +
+          '<label class="rfge-lbl" style="color:#0284c7">⚡ Isi Cepat dari Kamus Part yang Sudah Ada</label>' +
+          '<select class="rfge-sel" id="rfge-cat-pick">' +
+            '<option value="">— Pilih Part untuk Auto-Fill (atau ketik manual di bawah) —</option>' +
+            catalog.map(function (c, i) {
+              return '<option value="' + i + '">' + esc((c.customer ? c.customer + ' · ' : '') + c.partName + ' (' + c.salePno + ')') + '</option>';
+            }).join('') +
+          '</select>' +
+        '</div>'
+      ) : '') +
+
+      '<div class="rvs-card" style="padding:10px;border:1.8px solid #10b981;background:#f0fdf4;margin-bottom:10px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">' +
+          '<label class="rfge-lbl" style="margin:0;color:#065f46">📍 Lokasi Rak Zona A & Status</label>' +
+          '<div style="display:flex;gap:4px">' +
+            '<button type="button" class="rfgm-abtn ship" id="rfge-pick-empty" style="padding:3px 7px">🟢 Rak Kosong</button>' +
+            '<button type="button" class="rfgm-abtn qr" id="rfge-tog-map" style="padding:3px 7px">' + (ctx.showMap ? 'Tutup Peta' : '🗺️ Peta 88 Rak') + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="rfge-grid2" style="margin-bottom:0">' +
+          '<select class="rfge-sel" id="rfge-f-rack" style="font-family:Consolas,monospace">' +
+            allRacks.map(function (rk) {
+              var inf = rMap[rk];
+              var same = d.salePno && inf.parts.indexOf(d.salePno) !== -1;
+              var tag = inf.boxes.length === 0 ? ('🟢 ' + rk + ' (Kosong)') : (same ? ('⭐ ' + rk + ' (' + inf.boxes.length + 'b·Sama)') : ('🔴 ' + rk + ' (' + inf.boxes.length + 'b·' + inf.parts[0] + ')'));
+              return '<option value="' + esc(rk) + '"' + (d.rack === rk ? ' selected' : '') + '>' + esc(tag) + '</option>';
+            }).join('') +
+          '</select>' +
+          '<select class="rfge-sel" id="rfge-f-status">' +
+            '<option value="RACK_A"' + (d.status === 'RACK_A' ? ' selected' : '') + '>🏭 Aktif di Rak A</option>' +
+            '<option value="PACKED"' + (d.status === 'PACKED' ? ' selected' : '') + '>📦 Area Packing</option>' +
+            '<option value="DELIVERED"' + (d.status === 'DELIVERED' ? ' selected' : '') + '>🚚 Selesai Delivery</option>' +
+          '</select>' +
+        '</div>' +
+        (ctx.showMap ? (
+          '<div class="rfgm-rgrid" style="margin-top:8px">' +
+            allRacks.map(function (rk) {
+              var inf = rMap[rk];
+              var cls = !inf.boxes.length ? 'empty' : (inf.cov && inf.dsc ? 'mix' : (inf.dsc ? 'dsc' : 'cov'));
+              if (d.rack === rk) cls += ' sel';
+              return '<div class="rfgm-rcell ' + cls + '" data-pickrk="' + esc(rk) + '"><b>' + esc(rk) + '</b><br><span>' + (inf.boxes.length ? (inf.boxes.length + 'b·' + inf.qty) : 'Kosong') + '</span></div>';
+            }).join('') +
+          '</div>'
+        ) : '') +
+      '</div>' +
+
+      (isAdd ? (
+        '<div class="rfge-grid2">' +
+          '<div><label class="rfge-lbl">Total Qty (PCS)</label><input type="number" class="rfge-inp" id="rfge-f-qty" value="' + esc(d.qty) + '"></div>' +
+          '<div><label class="rfge-lbl">Kapasitas / Box (PCS)</label><input type="number" class="rfge-inp" id="rfge-f-stdqty" value="' + esc(d.stdQty) + '"></div>' +
+        '</div>'
+      ) : (
+        '<div class="rfge-grid2">' +
+          '<div><label class="rfge-lbl">Qty Pallet / Box (PCS)</label><input type="number" class="rfge-inp" id="rfge-f-qty" value="' + esc(d.qty) + '"></div>' +
+          '<div><label class="rfge-lbl">Tgl Produksi</label><input type="date" class="rfge-inp" id="rfge-f-date" value="' + esc(d.prodDate) + '"></div>' +
+        '</div>'
+      )) +
+
+      '<div style="margin-bottom:8px">' +
+        '<label class="rfge-lbl">Customer</label>' +
+        '<input type="text" list="rfge-cust-dl" class="rfge-inp" id="rfge-f-cust" value="' + esc(d.customer) + '" placeholder="SUZUKI / VPHI (COLOMBIA)..." style="text-transform:uppercase">' +
+        '<datalist id="rfge-cust-dl">' + VPHA_CUSTOMERS.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+      '</div>' +
+
+      '<div style="margin-bottom:8px">' +
+        '<label class="rfge-lbl">Part Name / Model</label>' +
+        '<input type="text" class="rfge-inp" id="rfge-f-name" value="' + esc(d.partName) + '" placeholder="HIC-01 180CPR270 VM">' +
+      '</div>' +
+
+      '<div class="rfge-grid2">' +
+        '<div><label class="rfge-lbl">Sale P/No</label><input type="text" class="rfge-inp" id="rfge-f-sale" value="' + esc(d.salePno) + '" style="text-transform:uppercase;font-family:Consolas,monospace"></div>' +
+        '<div><label class="rfge-lbl">Product P/No</label><input type="text" class="rfge-inp" id="rfge-f-prod" value="' + esc(d.prodPno) + '" style="text-transform:uppercase;font-family:Consolas,monospace"></div>' +
+      '</div>' +
+
+      '<div class="rfge-grid3">' +
+        '<div><label class="rfge-lbl">Produk</label><select class="rfge-sel" id="rfge-f-type"><option value="COVER"' + (d.type === 'COVER' ? ' selected' : '') + '>COVER</option><option value="DISC"' + (d.type === 'DISC' ? ' selected' : '') + '>DISC</option><option value="SET"' + (d.type === 'SET' ? ' selected' : '') + '>SET</option></select></div>' +
+        '<div><label class="rfge-lbl">Line</label><select class="rfge-sel" id="rfge-f-line"><option value="LINE A"' + (d.lineCode === 'LINE A' ? ' selected' : '') + '>LINE A</option><option value="LINE B"' + (d.lineCode === 'LINE B' ? ' selected' : '') + '>LINE B</option></select></div>' +
+        '<div><label class="rfge-lbl">OEM / OES</label><select class="rfge-sel" id="rfge-f-mkt"><option value=""' + (!d.market ? ' selected' : '') + '>—</option><option value="OEM"' + (d.market === 'OEM' ? ' selected' : '') + '>OEM</option><option value="OES"' + (d.market === 'OES' ? ' selected' : '') + '>OES</option><option value="EXPORT"' + (d.market === 'EXPORT' ? ' selected' : '') + '>EXPORT</option></select></div>' +
+      '</div>' +
+
+      '<button type="button" class="rvs-btn success" id="rfge-btn-save" style="width:100%;padding:13px;font-size:13.5px;margin-top:4px">' +
+        (isAdd ? '➕ SIMPAN BOX BARU KE CLOUD' : '💾 SIMPAN PERUBAHAN KE CLOUD') +
+      '</button>' +
+      (!isAdd ? '<button type="button" class="rvs-btn danger" id="rfge-btn-del" style="width:100%;padding:10px;font-size:12px;margin-top:8px">🗑️ Hapus Permanen Box Ini</button>' : '');
+
+    function syncDraft() {
+      d.rack = document.getElementById('rfge-f-rack').value;
+      d.status = document.getElementById('rfge-f-status').value;
+      d.qty = document.getElementById('rfge-f-qty').value;
+      if (isAdd && document.getElementById('rfge-f-stdqty')) d.stdQty = document.getElementById('rfge-f-stdqty').value;
+      if (!isAdd && document.getElementById('rfge-f-date')) d.prodDate = document.getElementById('rfge-f-date').value;
+      d.customer = (document.getElementById('rfge-f-cust').value || '').trim().toUpperCase();
+      d.partName = (document.getElementById('rfge-f-name').value || '').trim();
+      d.salePno = (document.getElementById('rfge-f-sale').value || '').trim().toUpperCase();
+      d.prodPno = (document.getElementById('rfge-f-prod').value || '').trim().toUpperCase();
+      d.type = document.getElementById('rfge-f-type').value;
+      d.lineCode = document.getElementById('rfge-f-line').value;
+      d.market = document.getElementById('rfge-f-mkt').value;
+    }
+
+    var catSel = document.getElementById('rfge-cat-pick');
+    if (catSel) {
+      catSel.onchange = function () {
+        syncDraft();
+        var picked = catalog[Number(catSel.value)];
+        if (!picked) return;
+        d.customer = picked.customer; d.partName = picked.partName;
+        d.salePno = picked.salePno; d.prodPno = picked.prodPno;
+        d.type = picked.type; d.lineCode = picked.lineCode; d.market = picked.market;
+        renderFgEditorModalBody();
+      };
+    }
+
+    document.getElementById('rfge-pick-empty').onclick = function () { syncDraft(); d.rack = findFirstEmptyRack(); renderFgEditorModalBody(); };
+    document.getElementById('rfge-tog-map').onclick = function () { syncDraft(); ctx.showMap = !ctx.showMap; renderFgEditorModalBody(); };
+    body.querySelectorAll('[data-pickrk]').forEach(function (el) {
+      el.onclick = function () { syncDraft(); d.rack = el.getAttribute('data-pickrk'); d.status = 'RACK_A'; renderFgEditorModalBody(); };
+    });
+
+    document.getElementById('rfge-btn-save').onclick = async function (e) {
+      syncDraft();
+      var qNum = Number(d.qty) || 0;
+      if (qNum <= 0) return alert('❌ Qty harus lebih dari 0!');
+      if (!d.partName && !d.salePno) return alert('❌ Isi minimal Part Name atau Sale P/No!');
+      var btn = e.currentTarget;
+      btn.disabled = true; btn.textContent = '⏳ Menyimpan ke Cloud...';
+
+      if (isAdd) {
+        var stdCap = Math.max(1, Number(d.stdQty) || qNum);
+        var okAdd = await commitFgMutation(function (doc) {
+          var six = todaySixDigit();
+          var maxSeq = (doc.seqDate === six) ? (Number(doc.seqNum) || 0) : 0;
+          var rx = new RegExp('^FG' + six + '-(\\d+)');
+          doc.boxes.forEach(function (x) {
+            var m = String((x && x.label) || '').match(rx);
+            if (m && Number(m[1]) > maxSeq) maxSeq = Number(m[1]);
+          });
+          var rem = qNum;
+          while (rem > 0) {
+            var chunk = Math.min(rem, stdCap);
+            rem -= chunk;
+            maxSeq++;
+            var newLbl = 'FG' + six + '-' + String(maxSeq).padStart(3, '0');
+            doc.boxes.unshift({
+              label: newLbl, type: d.type, lineCode: d.lineCode,
+              line: d.type === 'SET' ? 'PACKED SET' : (d.type + ' · ' + d.lineCode),
+              market: d.market, rack: d.rack, prevRack: d.rack,
+              salePno: d.salePno || d.prodPno || '-', prodPno: d.prodPno || d.salePno || '-',
+              customer: d.customer, partName: d.partName || d.salePno,
+              prodDate: d.prodDate || todayIso(), qty: chunk, status: d.status,
+              packedAt: d.status === 'PACKED' ? nowWib() : undefined,
+              deliveredAt: d.status === 'DELIVERED' ? nowWib() : undefined,
+              createdAt: Date.now()
+            });
+          }
+          doc.seqDate = six; doc.seqNum = maxSeq;
+          if (d.prodPno || d.salePno) {
+            doc.partMeta[d.prodPno || d.salePno] = { salePno: d.salePno || d.prodPno, customer: d.customer, market: d.market, prodType: d.type, lineCode: d.lineCode };
+          }
+          if (d.status === 'RACK_A') delete doc.lastFreedRacks[d.rack];
+          return true;
+        }, 'TAMBAH BOX HP', (d.partName || d.salePno) + ' (' + qNum + ' pcs) -> ' + d.rack);
+
+        if (okAdd) { closeFgEditorModal(); showFgToast('✅ Box baru tersimpan di ' + d.rack, '#059669'); }
+        else { btn.disabled = false; btn.textContent = '➕ SIMPAN BOX BARU KE CLOUD'; }
+      } else {
+        var okEdit = await commitFgMutation(function (doc) {
+          var b = doc.boxes.find(function (x) { return x && x.label === origBox.label; });
+          if (!b) return false;
+          var oldRack = b.rack;
+          b.qty = qNum;
+          b.customer = d.customer;
+          b.partName = d.partName || d.salePno;
+          b.salePno = d.salePno || d.prodPno;
+          b.prodPno = d.prodPno || d.salePno;
+          b.type = d.type;
+          b.lineCode = d.lineCode;
+          b.line = d.type === 'SET' ? 'PACKED SET' : (d.type + ' · ' + d.lineCode);
+          b.market = d.market;
+          b.prodDate = d.prodDate;
+
+          if (d.status === 'RACK_A') {
+            b.rack = d.rack;
+            b.status = 'RACK_A';
+            delete b.packedAt; delete b.packedTs; delete b.deliveredAt; delete b.deliveredTs;
+            delete doc.lastFreedRacks[d.rack];
+          } else if (d.status === 'PACKED') {
+            b.prevRack = b.status === 'RACK_A' ? oldRack : (b.prevRack || d.rack);
+            b.rack = d.rack;
+            b.status = 'PACKED';
+            b.packedAt = b.packedAt || nowWib();
+            b.packedTs = b.packedTs || Date.now();
+          } else if (d.status === 'DELIVERED') {
+            b.prevRack = b.prevRack || oldRack || d.rack;
+            b.status = 'DELIVERED';
+            b.deliveredAt = b.deliveredAt || nowWib();
+            b.deliveredTs = b.deliveredTs || Date.now();
+          }
+          if (b.prodPno) {
+            doc.partMeta[b.prodPno] = { salePno: b.salePno, customer: b.customer, market: b.market, prodType: b.type, lineCode: b.lineCode };
+          }
+          return true;
+        }, 'EDIT DATA/RAK HP', origBox.label + ' -> ' + (d.status === 'RACK_A' ? ('Rak ' + d.rack) : d.status) + ' (' + qNum + ' pcs · ' + d.partName + ')');
+
+        if (okEdit) { closeFgEditorModal(); showFgToast('✅ ' + origBox.label + ' berhasil diperbarui!', '#059669'); }
+        else { btn.disabled = false; btn.textContent = '💾 SIMPAN PERUBAHAN KE CLOUD'; }
+      }
+    };
+
+    var delBtn = document.getElementById('rfge-btn-del');
+    if (delBtn) {
+      delBtn.onclick = async function () {
+        if (!confirm('🗑️ Hapus permanen box [' + origBox.label + '] (' + origBox.partName + ' · ' + origBox.qty + ' pcs)?')) return;
+        var okDel = await commitFgMutation(function (doc) {
+          doc.boxes = doc.boxes.filter(function (x) { return x && x.label !== origBox.label && x.hiddenBySet !== origBox.label; });
+          return true;
+        }, 'HAPUS BOX HP', origBox.label + ' (' + origBox.partName + ')');
+        if (okDel) { closeFgEditorModal(); showFgToast('🗑️ ' + origBox.label + ' dihapus', '#dc2626'); }
+      };
+    }
+  }
+
+  /* ═══ 5. INTEGRASI LANGSUNG KE DALAM RCT VIEWER UTAMA (BERANDA, ZONE A, RAK A, & SEARCH) ═══ */
+  function buildFgCardUnifiedHtml(b, fifoSet) {
+    var isPk = b.status === 'PACKED';
+    var isDl = b.status === 'DELIVERED';
+    var isFifo = !isPk && !isDl && fifoSet && fifoSet[b.label];
+    var locBadge = isPk ? ('📦 PACKING (Eks ' + (b.prevRack || b.rack) + ')') : (isDl ? '🚚 TERKIRIM' : ('📍 ' + b.rack));
+    var locBg = isPk ? '#7c3aed' : (isDl ? '#0284c7' : '#0f172a');
+
+    return '<div class="rfgm-bcard' + (isPk ? ' packed' : (isDl ? ' deliv' : (b.type === 'DISC' ? ' disc' : ''))) + '">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
+        '<div style="min-width:0;flex:1">' +
+          '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">' +
+            '<span style="background:' + locBg + ';color:#fff;padding:2px 7px;border-radius:4px;font-family:Consolas,monospace;font-weight:900;font-size:11.5px">' + esc(locBadge) + '</span>' +
+            '<span style="font-family:Consolas,monospace;font-weight:900;font-size:12.5px;color:#0a2540">' + esc(b.label) + '</span>' +
+            (isFifo ? '<span class="fgc-tag-fifo">⚡ AMBIL DULU</span>' : '') +
+          '</div>' +
+          '<div style="font-size:11.5px;font-weight:900;color:#047857;margin-top:4px">' + esc(b.customer || '-') + (b.market ? (' [' + esc(b.market) + ']') : '') + '</div>' +
+          '<div style="font-size:14px;font-weight:900;color:#0f172a;line-height:1.2;margin-top:1px">' + esc(b.partName || '-') + '</div>' +
+          '<div style="font-size:10.5px;color:#64748b;font-family:Consolas,monospace;margin-top:3px">Sale: <b>' + esc(b.salePno || '-') + '</b> · ' + esc(b.line || b.type) + ' · ' + esc(b.prodDate || '-') + '</div>' +
+        '</div>' +
+        '<div style="text-align:right;flex-shrink:0">' +
+          '<div style="font-size:19px;font-weight:900;font-family:Consolas,monospace;color:#0f172a">' + Number(b.qty || 0).toLocaleString() + '</div>' +
+          '<div style="font-size:9.5px;font-weight:800;color:#64748b">' + (b.isSetBundle ? 'SET' : 'PCS') + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rfgm-act-row">' +
+        '<button type="button" class="rfgm-abtn edit" data-fgedit="' + esc(b.label) + '">✏️ Edit / Lokasi</button>' +
+        (b.status === 'RACK_A'
+          ? '<button type="button" class="rfgm-abtn pack" data-fgpack="' + esc(b.label) + '">📦 Packing</button>' +
+            '<button type="button" class="rfgm-abtn part" data-fgpart="' + esc(b.label) + '">✂️ Parsial</button>'
+          : (b.status === 'PACKED'
+              ? '<button type="button" class="rfgm-abtn ship" data-fgship="' + esc(b.label) + '">🚚 Kirim</button>' +
+                '<button type="button" class="rfgm-abtn part" data-fgback="' + esc(b.label) + '">↩️ Balik Rak</button>'
+              : '<button type="button" class="rfgm-abtn part" data-fgback="' + esc(b.label) + '">↩️ Batal Kirim</button>')) +
+        '<button type="button" class="rfgm-abtn qr" data-fgqr="' + esc(b.label) + '">📄 Kartu QR</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function bindFgCardActionButtons(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('[data-fgedit]').forEach(function (btn) {
+      btn.onclick = function (e) { e.stopPropagation(); openFgEditorModal({ mode: 'edit', label: btn.getAttribute('data-fgedit') }); };
+    });
+    rootEl.querySelectorAll('[data-fgpack]').forEach(function (btn) {
+      btn.onclick = function (e) { e.stopPropagation(); quickActionMoveToPacking(btn.getAttribute('data-fgpack'), false); };
+    });
+    rootEl.querySelectorAll('[data-fgpart]').forEach(function (btn) {
+      btn.onclick = function (e) { e.stopPropagation(); quickActionMoveToPacking(btn.getAttribute('data-fgpart'), true); };
+    });
+    rootEl.querySelectorAll('[data-fgship]').forEach(function (btn) {
+      btn.onclick = function (e) { e.stopPropagation(); quickActionShipDelivery(btn.getAttribute('data-fgship')); };
+    });
+    rootEl.querySelectorAll('[data-fgback]').forEach(function (btn) {
+      btn.onclick = function (e) { e.stopPropagation(); quickActionReturnToRack(btn.getAttribute('data-fgback')); };
+    });
+    rootEl.querySelectorAll('[data-fgqr]').forEach(function (btn) {
+      btn.onclick = function (e) {
+        e.stopPropagation();
+        var b = fgStore.boxes.find(function (x) { return x && x.label === btn.getAttribute('data-fgqr'); });
+        if (!b) return;
+        closeMobileFgRoom();
+        window.location.hash = 'fg=' + encodeURIComponent(b.label) + '&s=' + encodeURIComponent(b.salePno || '') + '&p=' + encodeURIComponent(b.prodPno || '') + '&r=' + encodeURIComponent(b.rack || '');
+      };
+    });
+  }
+
+  function computeFifoSet() {
+    var oldest = {}, out = {};
+    fgStore.boxes.forEach(function (b) {
+      if (!b || b.status !== 'RACK_A') return;
+      var k = b.salePno || b.prodPno || b.partName;
+      var sk = String(b.prodDate || '') + '_' + String(b.createdAt || 0);
+      if (!oldest[k] || sk < oldest[k].sk) oldest[k] = { sk: sk, lbl: b.label };
+    });
+    Object.keys(oldest).forEach(function (k) { out[oldest[k].lbl] = true; });
+    return out;
+  }
+
+  /* Render Finish Good Langsung di Dalam Halaman Utama RCT Viewer (Home, #A, #A1..A22, #A1-1..A22-4, #SEARCH) */
+  function enhanceMainViewerWithFg() {
+    var authed = !!localStorage.getItem('rct_user_id') && !document.body.classList.contains('qr-card-mode');
+    var syncBar = document.getElementById('sync-info');
+    var hdrBtn = document.getElementById('rv-hdr-fg-btn');
+
+    if (!authed) {
+      if (hdrBtn) hdrBtn.remove();
+      return;
+    }
+
+    var wantFg = sessionStorage.getItem('rct_want_fg_room');
+    if (wantFg) {
+      sessionStorage.removeItem('rct_want_fg_room');
+      openMobileFgRoom(wantFg === '__OPEN__' ? '' : wantFg);
+    }
+
+    if (fgStore.state === 'idle') { fetchFgCloudData(false); return; }
+
+    if (syncBar && !hdrBtn) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.id = 'rv-hdr-fg-btn'; b.innerHTML = '🏁 Room FG';
+      b.onclick = function () { openMobileFgRoom(''); };
+      syncBar.appendChild(b);
+    }
+
+    if (fgStore.state !== 'loaded') return;
+
+    var content = document.getElementById('content');
+    if (!content) return;
+    var hash = String(window.location.hash || '').replace(/^#/, '').trim();
+    var upper = hash.toUpperCase();
+    var activeRackABoxes = fgStore.boxes.filter(function (x) { return x && x.status === 'RACK_A'; });
+    var totalFgPcs = activeRackABoxes.reduce(function (s, x) { return s + (Number(x.qty) || 0); }, 0);
+
+    /* 1. BERANDA (#) — Munculkan Tombol Room FG & Zone A di Daftar Browse Zone */
+    if (!hash) {
+      var rList = content.querySelector('.rack-list');
+      if (rList && !content.querySelector('#rv-fg-home-entry')) {
+        var hb = document.createElement('button');
+        hb.type = 'button'; hb.id = 'rv-fg-home-entry'; hb.className = 'rv-fg-home-btn';
+        hb.innerHTML = '🏁 ROOM FINISH GOOD (' + activeRackABoxes.length + ' Box · ' + totalFgPcs.toLocaleString() + ' PCS)';
+        hb.onclick = function () { openMobileFgRoom(''); };
+        rList.insertBefore(hb, rList.firstChild);
+      }
+      if (rList && !rList.querySelector('a[href="#A"]')) {
+        var zLink = document.createElement('a');
+        zLink.className = 'navigate-btn zone';
+        zLink.style.cssText = 'margin-top:6px;background:linear-gradient(135deg,#059669 0%,#047857 100%)';
+        zLink.href = '#A';
+        zLink.innerHTML = '📍 ZONE A (FINISH GOOD · ' + activeRackABoxes.length + ' Box)';
+        var firstZoneA = rList.querySelector('a.navigate-btn.zone');
+        if (firstZoneA) rList.insertBefore(zLink, firstZoneA);
+        else rList.appendChild(zLink);
+      }
+      return;
+    }
+
+    var sig = upper + '_' + fgStore.updatedAt + '_' + fgStore.boxes.length;
+
+    /* 2. HALAMAN ZONE A (#A) */
+    if (upper === 'A') {
+      if (content.getAttribute('data-fg-sig') === sig) return;
+      var subMap = {};
+      for (var sIdx = 1; sIdx <= 22; sIdx++) subMap['A' + sIdx] = { n: 0, pcs: 0 };
+      activeRackABoxes.forEach(function (bx) {
+        var m = String(bx.rack || '').toUpperCase().match(/^(A\d+)/);
+        if (m) {
+          if (!subMap[m[1]]) subMap[m[1]] = { n: 0, pcs: 0 };
+          subMap[m[1]].n++;
+          subMap[m[1]].pcs += Number(bx.qty) || 0;
+        }
+      });
+      content.setAttribute('data-fg-sig', sig);
+      content.innerHTML =
+        '<div class="result-card">' +
+          '<div class="result-header rack">' +
+            '<div class="result-icon">🏁</div>' +
+            '<div class="result-title">ZONE A — FINISH GOOD</div>' +
+            '<div class="result-sub">' + activeRackABoxes.length + ' Box Aktif · ' + totalFgPcs.toLocaleString() + ' PCS</div>' +
+          '</div>' +
+          '<div class="rack-list">' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px">' +
+              '<button type="button" class="rv-fg-home-btn" id="fgv-za-room" style="margin:0;padding:11px">🏁 Panel Room FG</button>' +
+              '<button type="button" class="rv-fg-home-btn" id="fgv-za-add" style="margin:0;padding:11px;background:linear-gradient(135deg,#ea580c,#c2410c)">➕ Tambah Box</button>' +
+            '</div>' +
+            Object.keys(subMap).map(function (sub) {
+              var st = subMap[sub];
+              return '<a href="#' + sub + '" style="text-decoration:none;color:inherit"><div class="rack-item ' + (st.n ? 'full' : 'empty') + '"><div class="ri-addr">' + sub + '</div><div class="ri-info">' + (st.n ? ('<b>' + st.n + '</b> Box · <b>' + st.pcs.toLocaleString() + '</b> pcs') : '🟢 Kosong (4 Rak)') + '</div><div class="ri-fill">' + (st.n || '0') + '</div></div></a>';
+            }).join('') +
+            '<a href="#" class="navigate-btn" style="margin-top:12px">🏠 Beranda</a>' +
+          '</div>' +
+        '</div>';
+      document.getElementById('fgv-za-room').onclick = function () { openMobileFgRoom(''); };
+      document.getElementById('fgv-za-add').onclick = function () { openFgEditorModal({ mode: 'add' }); };
+      return;
+    }
+
+    /* 3. HALAMAN SUB-ZONE A (#A1 s/d #A22) */
+    var mSub = upper.match(/^(A(?:[1-9]|1\d|2[0-2]))$/);
+    if (mSub) {
+      if (content.getAttribute('data-fg-sig') === sig) return;
+      var subId = mSub[1];
+      var rMap = buildRackMap();
+      var subRacks = [subId + '-1', subId + '-2', subId + '-3', subId + '-4'];
+      content.setAttribute('data-fg-sig', sig);
+      content.innerHTML =
+        '<div class="result-card">' +
+          '<div class="result-header sub">' +
+            '<div class="result-icon">🔷</div>' +
+            '<div class="result-title">' + subId + ' (FINISH GOOD)</div>' +
+          '</div>' +
+          '<div class="rack-list">' +
+            subRacks.map(function (rk) {
+              var inf = rMap[rk] || { boxes: [], qty: 0, parts: [] };
+              return '<a href="#' + rk + '" style="text-decoration:none;color:inherit"><div class="rack-item ' + (inf.boxes.length ? 'full' : 'empty') + '"><div class="ri-addr">' + rk + '</div><div class="ri-info">' + (inf.boxes.length ? ('<b>' + inf.boxes.length + '</b> Box · <b>' + inf.qty.toLocaleString() + '</b> pcs<div style="font-size:10px;color:#047857;font-weight:800">' + esc(inf.parts.join(', ')) + '</div>') : '🟢 Rak Kosong') + '</div><div class="ri-fill">' + (inf.boxes.length || '—') + '</div></div></a>';
+            }).join('') +
+            '<a class="navigate-btn zone" href="#A" style="margin-top:10px">🏢 Kembali ke Zone A</a>' +
+          '</div>' +
+        '</div>';
+      return;
+    }
+
+    /* 4. HALAMAN DETAIL RAK A (#A1-1 s/d #A22-4) */
+    var mRack = upper.match(/^(A(?:[1-9]|1\d|2[0-2])-\d+[A-Z]*)$/);
+    if (mRack) {
+      if (content.getAttribute('data-fg-sig') === sig) return;
+      var rkAddr = mRack[1];
+      var subPrefix = rkAddr.split('-')[0];
+      var boxesInRack = activeRackABoxes.filter(function (x) { return String(x.rack || '').toUpperCase() === rkAddr; });
+      var rkPcs = boxesInRack.reduce(function (s, x) { return s + (Number(x.qty) || 0); }, 0);
+      var fifoSet = computeFifoSet();
+
+      content.setAttribute('data-fg-sig', sig);
+      content.innerHTML =
+        '<div class="result-card">' +
+          '<div class="result-header rack">' +
+            '<div class="result-icon">📍</div>' +
+            '<div class="result-title">' + esc(rkAddr) + '</div>' +
+            '<div class="result-sub">Detail Rak Finish Good</div>' +
+          '</div>' +
+          '<div class="stats-grid">' +
+            '<div class="stat-item"><div class="stat-val">' + boxesInRack.length + '</div><div class="stat-lbl">Box FG</div></div>' +
+            '<div class="stat-item"><div class="stat-val">' + rkPcs.toLocaleString() + '</div><div class="stat-lbl">Total PCS</div></div>' +
+            '<div class="stat-item"><div class="stat-val">' + (boxesInRack.length ? 'TERISI' : 'KOSONG') + '</div><div class="stat-lbl">Status</div></div>' +
+          '</div>' +
+          '<div style="padding:10px 12px 4px;display:flex;gap:6px;flex-wrap:wrap">' +
+            '<button type="button" class="rvs-btn" id="fgv-rk-add" style="flex:1;background:#ea580c">➕ Tambah Box di ' + esc(rkAddr) + '</button>' +
+            (boxesInRack.length > 0 ? '<button type="button" class="rvs-btn navy" id="fgv-rk-bulk" style="flex:1">⇄ Geser Isi Rak</button>' : '') +
+          '</div>' +
+          (!boxesInRack.length
+            ? '<div class="empty-state"><div class="empty-icon">🟢</div><div style="font-weight:800;color:#059669">Rak ' + esc(rkAddr) + ' Kosong (Siap Pakai)</div></div>'
+            : '<div class="case-list">' + boxesInRack.map(function (bx) { return buildFgCardUnifiedHtml(bx, fifoSet); }).join('') + '</div>') +
+          '<div style="padding:0 12px 8px"><a class="navigate-btn sub" href="#' + esc(subPrefix) + '">🔷 Sub-Zone ' + esc(subPrefix) + '</a></div>' +
+          '<div style="padding:0 12px 12px"><a class="navigate-btn zone" href="#A">🏢 Zone A (Finish Good)</a></div>' +
+        '</div>';
+
+      document.getElementById('fgv-rk-add').onclick = function () { openFgEditorModal({ mode: 'add', prefillRack: rkAddr }); };
+      var bulkBtn = document.getElementById('fgv-rk-bulk');
+      if (bulkBtn) bulkBtn.onclick = function () { openFgEditorModal({ mode: 'bulk_rack', fromRack: rkAddr }); };
+      bindFgCardActionButtons(content);
+      return;
+    }
+
+    /* 5. GLOBAL SEARCH (#SEARCH:...) — Tampilkan Kartu FG Langsung di Hasil Cari! */
+    if (upper.indexOf('SEARCH:') === 0) {
+      var q = safeDec(hash.slice(7)).trim().toUpperCase();
+      if (!q) return;
+      var existingSec = document.getElementById('rv-fg-search-inline');
+      if (existingSec && existingSec.getAttribute('data-qsig') === sig) return;
+      if (existingSec) existingSec.remove();
+
+      var hits = fgStore.boxes.filter(function (b) {
+        if (!b || b.hiddenBySet) return false;
+        return [b.label, b.rack, b.prevRack || '', b.customer, b.partName, b.salePno, b.prodPno, b.line, b.market].join(' ').toUpperCase().indexOf(q) !== -1;
+      });
+      if (!hits.length) return;
+
+      var card = content.querySelector('.result-card');
+      if (!card) return;
+      var emptyBox = card.querySelector('.empty-state');
+      if (emptyBox) emptyBox.style.display = 'none';
+
+      var fifoSet2 = computeFifoSet();
+      var hitPcs = hits.reduce(function (s, x) { return s + (Number(x.qty) || 0); }, 0);
+      var sec = document.createElement('div');
+      sec.id = 'rv-fg-search-inline';
+      sec.setAttribute('data-qsig', sig);
+      sec.style.padding = '10px 12px 4px';
+      sec.innerHTML =
+        '<div style="background:#ecfdf5;border:1.5px solid #10b981;border-radius:10px;padding:9px 11px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">' +
+          '<span style="font-size:12px;font-weight:900;color:#065f46">🏁 FINISH GOOD: ' + hits.length + ' BOX (' + hitPcs.toLocaleString() + ' PCS)</span>' +
+          '<button type="button" class="rfgm-abtn ship" id="fgv-srch-openroom">Buka Room FG →</button>' +
+        '</div>' +
+        hits.map(function (bx) { return buildFgCardUnifiedHtml(bx, fifoSet2); }).join('');
+
+      card.insertBefore(sec, card.children[1] || null);
+      sec.querySelector('#fgv-srch-openroom').onclick = function () { openMobileFgRoom(q); };
+      bindFgCardActionButtons(sec);
+    }
+  }
+
+  /* ═══ 6. KARTU QR FINISH GOOD LUAR (#fg=...) + TOMBOL EDIT LANGSUNG ═══ */
   function formatLineDisplay(lnRaw, fallbackLine) {
     if (fallbackLine) return fallbackLine;
     var u = String(lnRaw || '').toUpperCase();
     if (!u) return 'FINISH GOOD';
     if (u.indexOf('SET') !== -1) return 'PACKED SET';
     return (u.indexOf('DISC') !== -1 ? 'DISC' : 'COVER') + ' · ' + (u.indexOf('LINEB') !== -1 || /_B$/.test(u) ? 'LINE B' : 'LINE A');
-  }
-
-  function getFifoSiblingsForPart(salePno, prodPno) {
-    return fgStore.boxes.filter(function (b) {
-      if (!b || b.status !== 'RACK_A') return false;
-      if (salePno && b.salePno === salePno) return true;
-      return (!salePno && prodPno && b.prodPno === prodPno);
-    }).sort(function (a, b) {
-      var ka = String(a.prodDate || '') + '_' + String(a.createdAt || 0);
-      var kb = String(b.prodDate || '') + '_' + String(b.createdAt || 0);
-      return ka < kb ? -1 : (ka > kb ? 1 : 0);
-    });
   }
 
   function renderFgQrCard() {
@@ -5873,28 +6796,37 @@
     var lineTitle = formatLineDisplay(qr.lineRaw, hit && (hit.line || hit.type));
     var isDisc = /DISC/i.test(lineTitle);
     var isPacked = hit && hit.status === 'PACKED';
-    var liveRack = hit ? (isPacked ? ('📦 AREA PACKING (Eks ' + (hit.prevRack || hit.rack || '-') + ')') : (hit.rack || '-')) : (qr.rack || '-');
-    var movedNote = (hit && !isPacked && qr.rack && hit.rack && qr.rack !== hit.rack) ? qr.rack : '';
+    var isDeliv = hit && hit.status === 'DELIVERED';
+    var liveRack = hit
+      ? (isPacked ? ('📦 AREA PACKING (Eks ' + (hit.prevRack || hit.rack || '-') + ')') : (isDeliv ? '🚚 SUDAH TERKIRIM' : (hit.rack || '-')))
+      : (qr.rack || '-');
+    var movedNote = (hit && !isPacked && !isDeliv && qr.rack && hit.rack && qr.rack !== hit.rack) ? qr.rack : '';
 
     var bannerClass = 'loading', bannerText = '⏳ Menarik status & lokasi Rak A Finish Good real-time...';
     if (fgStore.state === 'loaded') {
       if (hit) {
-        bannerClass = isPacked ? 'wait' : 'live';
+        bannerClass = (isPacked || isDeliv) ? 'wait' : 'live';
         bannerText = isPacked
-          ? ('🟣 SUDAH DI AREA PACKING SISTEM (' + (hit.packedAt || 'Siap Kirim') + ')')
-          : ('🟢 REAL-TIME FINISH GOOD · AKTIF DI RAK ' + (hit.rack || '-') + ' · Sync: ' + (fgStore.syncedLabel || 'Terbaru'));
+          ? ('🟣 SUDAH DI AREA PACKING (' + (hit.packedAt || 'Siap Kirim') + ')')
+          : (isDeliv ? ('🚚 SUDAH SELESAI DELIVERY (' + (hit.deliveredAt || '-') + ')') : ('🟢 REAL-TIME FINISH GOOD · AKTIF DI RAK ' + hit.rack + ' · Sync: ' + fgStore.syncedLabel));
       } else {
         bannerClass = 'wait';
-        bannerText = '🟡 Label FG baru belum masuk Sync Cloud — Klik Sync Cloud di PC Room FG';
+        bannerText = '🟡 Label FG baru belum masuk Sync Cloud — Klik Sync Cloud di PC / Simpan ke Cloud';
       }
     } else if (fgStore.state === 'error') {
       bannerClass = 'wait';
       bannerText = '⚠️ Offline / Gagal baca Cloud — Menampilkan data dari QR Label';
     }
 
-    var siblings = fgStore.state === 'loaded' ? getFifoSiblingsForPart(salePno !== '-' ? salePno : '', prodPno !== '-' ? prodPno : '') : [];
-    var sameRackBoxes = (hit && !isPacked) ? fgStore.boxes.filter(function (b) { return b && b.status === 'RACK_A' && b.rack === hit.rack; }) : [];
-    var sameRackQty = sameRackBoxes.reduce(function (s, b) { return s + (Number(b.qty) || 0); }, 0);
+    var siblings = fgStore.state === 'loaded'
+      ? fgStore.boxes.filter(function (b) {
+          return b && b.status === 'RACK_A' && ((salePno !== '-' && b.salePno === salePno) || (salePno === '-' && prodPno !== '-' && b.prodPno === prodPno));
+        }).sort(function (a, b) {
+          var ka = String(a.prodDate || '') + '_' + String(a.createdAt || 0);
+          var kb = String(b.prodDate || '') + '_' + String(b.createdAt || 0);
+          return ka < kb ? -1 : (ka > kb ? 1 : 0);
+        })
+      : [];
 
     var rowsHtml = '';
     if (siblings.length > 0) {
@@ -5913,13 +6845,11 @@
       });
       rowsHtml += '<tr class="pbv-tfoot"><td colspan="4" style="text-align:right;padding-right:10px">TOTAL PART INI DI RAK A (' + siblings.length + ' BOX)</td><td class="vc-td-qty">' + totalPartQty.toLocaleString('en-US') + '</td></tr>';
     } else {
-      rowsHtml = '<tr class="fgc-this-row"><td class="vc-td-center">1</td><td class="vc-td-center"><b>' + esc(isPacked ? 'PACKED' : (qr.rack || '-')) + '</b></td><td class="vc-td-part">' + esc(labelCode) + '<span class="fgc-tag-this">🎯 BOX INI</span></td><td class="vc-td-center">' + esc(prodDate) + '</td><td class="vc-td-qty">' + Number(qty || 0).toLocaleString('en-US') + '</td></tr>';
+      rowsHtml = '<tr class="fgc-this-row"><td class="vc-td-center">1</td><td class="vc-td-center"><b>' + esc(isPacked ? 'PACKED' : (isDeliv ? 'DELIV' : (qr.rack || '-'))) + '</b></td><td class="vc-td-part">' + esc(labelCode) + '<span class="fgc-tag-this">🎯 BOX INI</span></td><td class="vc-td-center">' + esc(prodDate) + '</td><td class="vc-td-qty">' + Number(qty || 0).toLocaleString('en-US') + '</td></tr>';
     }
 
     var mktHtml = market ? '<span class="fgc-mkt-tag' + (market === 'OES' ? ' oes' : '') + '">' + esc(market) + '</span>' : '';
-    var locBadges = '';
-    if (sameRackBoxes.length > 0) locBadges += '<span class="pbv-loc-sum">ISI RAK ' + esc(hit.rack) + ': ' + sameRackBoxes.length + ' BOX · ' + sameRackQty.toLocaleString('en-US') + ' PCS</span>';
-    if (movedNote) locBadges += '<span class="pbv-moved-note">Pindah dari ' + esc(movedNote) + '</span>';
+    var locBadges = movedNote ? '<span class="pbv-moved-note">Pindah dari ' + esc(movedNote) + '</span>' : '';
 
     if (existing) existing.remove();
     var ov = document.createElement('div');
@@ -5932,7 +6862,7 @@
           '<div class="vc-code-box"><div class="vc-code-pill fgc-pill' + (isPacked ? ' packed' : (isDisc ? ' disc' : '')) + '">🏁 ' + esc(lineTitle) + '</div><div class="vc-code-val" style="font-size:clamp(20px,5.5vw,28px)">' + esc(labelCode) + '</div></div>' +
         '</div>' +
         '<div class="vc-info">' +
-          '<div>FG LOCATION</div><div>:</div><div class="pbv-loc-wrap"><span class="vc-info-loc' + (isPacked ? ' is-empty' : '') + '" style="' + (isPacked ? 'color:#6d28d9' : '') + '">' + esc(liveRack) + '</span>' + locBadges + '</div>' +
+          '<div>FG LOCATION</div><div>:</div><div class="pbv-loc-wrap"><span class="vc-info-loc' + ((isPacked || isDeliv) ? ' is-empty' : '') + '" style="' + (isPacked ? 'color:#6d28d9' : '') + '">' + esc(liveRack) + '</span>' + locBadges + '</div>' +
           '<div>CUSTOMER</div><div>:</div><div style="font-size:16px;font-weight:900;color:#0f172a">' + esc(customer) + mktHtml + '</div>' +
           '<div>PART NAME</div><div>:</div><div class="fgc-hero-model">' + esc(partName) + '</div>' +
           '<div>SALE / PROD</div><div>:</div><div style="font-family:Consolas,monospace;font-size:14.5px;font-weight:900">' + esc(salePno) + ' <span style="color:#64748b;font-weight:700">/ ' + esc(prodPno) + '</span></div>' +
@@ -5943,24 +6873,25 @@
         '<div class="vc-footer"><div class="vc-footer-bar"><div class="vc-bar-navy-left"></div><div class="vc-bar-green"></div><div class="vc-bar-green"></div><div class="vc-bar-navy-line"></div></div><div class="vc-tagline">DRIVING A BETTER TOMORROW</div></div>' +
       '</div>' +
       '<div class="vc-actions">' +
-        '<button type="button" class="vc-btn refresh" id="fgc-btn-speak">🔊 Bacakan Suara</button>' +
-        '<button type="button" class="vc-btn refresh" id="fgc-btn-refresh" style="background:#0369a1">🔄 Refresh</button>' +
+        (hit ? '<button type="button" class="vc-btn" style="background:#ea580c" id="fgc-btn-edit">✏️ Edit Data / Rak</button>' : '') +
+        '<button type="button" class="vc-btn refresh" id="fgc-btn-speak">🔊 Suara</button>' +
         '<button type="button" class="vc-btn" style="background:#059669" id="fgc-btn-openroom">🏁 Room FG</button>' +
-        '<button type="button" class="vc-btn portal" id="fgc-btn-wms">🏠 Komponen</button>' +
+        '<button type="button" class="vc-btn portal" id="fgc-btn-wms">🏠 Beranda</button>' +
       '</div>';
 
     document.body.appendChild(ov);
+    var editBtn = document.getElementById('fgc-btn-edit');
+    if (editBtn && hit) editBtn.onclick = function () { openFgEditorModal({ mode: 'edit', label: hit.label }); };
     document.getElementById('fgc-btn-speak').onclick = function () {
       unlockFgAudioAndVoice();
       var prev = fgUi.voiceOn; fgUi.voiceOn = true;
-      speakFgList(buildFgSpeechLines({ partName: partName, rack: hit ? hit.rack : qr.rack, prevRack: hit && hit.prevRack, status: isPacked ? 'PACKED' : 'RACK_A', qty: qty }, ''));
+      speakFgList(buildFgSpeechLines({ partName: partName, rack: hit ? hit.rack : qr.rack, prevRack: hit && hit.prevRack, status: isPacked ? 'PACKED' : (isDeliv ? 'DELIVERED' : 'RACK_A'), qty: qty }, ''));
       fgUi.voiceOn = prev;
     };
-    document.getElementById('fgc-btn-refresh').onclick = function () { fetchFgCloudData(true); };
     document.getElementById('fgc-btn-openroom').onclick = function () {
-      sessionStorage.setItem('rct_want_fg_room', salePno !== '-' ? salePno : labelCode);
+      sessionStorage.setItem('rct_want_fg_room', salePno !== '-' ? salePno : '__OPEN__');
       window.location.hash = '';
-      setTimeout(function () { if (localStorage.getItem('rct_user_id')) openMobileFgRoom(salePno !== '-' ? salePno : labelCode); }, 80);
+      setTimeout(function () { if (localStorage.getItem('rct_user_id')) openMobileFgRoom(salePno !== '-' ? salePno : ''); }, 80);
     };
     document.getElementById('fgc-btn-wms').onclick = function () { window.location.hash = ''; };
     return true;
@@ -5972,7 +6903,7 @@
     if (getFgQrParams()) renderFgQrCard();
   };
 
-  /* ═══ 4. ENGINE LIVE KAMERA 3-PASS ANTI-GAGAL (ISOLATED TRY/CATCH + ZOOM + FLASH) ═══ */
+  /* ═══ 7. LIVE KAMERA 3-PASS + SCAN PINDAH RAK CEPAT + STO FIX RAK ═══ */
   var fgCvs = document.createElement('canvas');
   var fgCtx = fgCvs.getContext('2d', { willReadFrequently: true });
 
@@ -5980,17 +6911,12 @@
     var z = fgUi.zoomLevels[fgUi.zoomIdx] || 1;
     var video = document.getElementById('rfgm-video');
     var btnZoom = document.getElementById('rfgm-cam-zoom');
-    if (btnZoom) {
-      btnZoom.textContent = '🔍 ' + z + 'x';
-      btnZoom.classList.toggle('on', z > 1);
-    }
+    if (btnZoom) { btnZoom.textContent = '🔍 ' + z + 'x'; btnZoom.classList.toggle('on', z > 1); }
     if (fgUi.hwZoomSupported && fgUi.track && z <= fgUi.hwZoomMax) {
       if (video) video.style.transform = 'scale(1)';
       try { fgUi.track.applyConstraints({ advanced: [{ zoom: z }] }); } catch (e) {}
     } else {
-      if (fgUi.hwZoomSupported && fgUi.track) {
-        try { fgUi.track.applyConstraints({ advanced: [{ zoom: 1 }] }); } catch (e) {}
-      }
+      if (fgUi.hwZoomSupported && fgUi.track) { try { fgUi.track.applyConstraints({ advanced: [{ zoom: 1 }] }); } catch (e) {} }
       if (video) video.style.transform = z > 1 ? ('scale(' + z + ')') : 'scale(1)';
     }
   }
@@ -5998,10 +6924,7 @@
   function stopFgCamera() {
     fgUi.camOpen = false;
     if (fgUi.camTimer) { clearInterval(fgUi.camTimer); fgUi.camTimer = null; }
-    if (fgUi.stream) {
-      fgUi.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
-      fgUi.stream = null; fgUi.track = null;
-    }
+    if (fgUi.stream) { fgUi.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); fgUi.stream = null; fgUi.track = null; }
     fgUi.torch = false; fgUi.camBusy = false;
     var video = document.getElementById('rfgm-video');
     if (video) video.style.transform = 'scale(1)';
@@ -6013,19 +6936,13 @@
 
   function runJsQrOnRegion(video, sx, sy, sw, sh, outW, mirrorHoriz) {
     if (!window.jsQR || sw < 40 || sh < 40) return '';
-    var w = Math.min(outW, sw);
-    var h = Math.floor(sh * (w / sw));
-    fgCvs.width = w;
-    fgCvs.height = h;
+    var w = Math.min(outW, sw), h = Math.floor(sh * (w / sw));
+    fgCvs.width = w; fgCvs.height = h;
     fgCtx.save();
-    if (mirrorHoriz) {
-      fgCtx.translate(w, 0);
-      fgCtx.scale(-1, 1);
-    }
+    if (mirrorHoriz) { fgCtx.translate(w, 0); fgCtx.scale(-1, 1); }
     fgCtx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
     fgCtx.restore();
-    var img = fgCtx.getImageData(0, 0, w, h);
-    var qr = window.jsQR(img.data, w, h, { inversionAttempts: 'attemptBoth' });
+    var qr = window.jsQR(fgCtx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'attemptBoth' });
     return (qr && qr.data) ? qr.data : '';
   }
 
@@ -6035,10 +6952,8 @@
     stopFgCamera();
     fgUi.camOpen = true;
 
-    var box = document.getElementById('rfgm-cam-box');
-    var video = document.getElementById('rfgm-video');
-    var pill = document.getElementById('rfgm-cam-pill');
-    var btnToggle = document.getElementById('rfgm-btn-cam-toggle');
+    var box = document.getElementById('rfgm-cam-box'), video = document.getElementById('rfgm-video');
+    var pill = document.getElementById('rfgm-cam-pill'), btnToggle = document.getElementById('rfgm-btn-cam-toggle');
     var btnTorch = document.getElementById('rfgm-cam-torch');
 
     if (box) box.classList.add('open');
@@ -6048,10 +6963,7 @@
     try {
       var stream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: { facingMode: { ideal: fgUi.facing }, width: { ideal: 1280 }, height: { ideal: 720 } }
-        });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: fgUi.facing }, width: { ideal: 1280 }, height: { ideal: 720 } } });
       } catch (e1) {
         stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
       }
@@ -6068,9 +6980,7 @@
         btnTorch.style.display = caps.torch ? 'inline-block' : 'none';
         btnTorch.classList.remove('on');
         if (caps.zoom && caps.zoom.max > 1.1) { fgUi.hwZoomSupported = true; fgUi.hwZoomMax = caps.zoom.max; }
-      } else {
-        btnTorch.style.display = 'none';
-      }
+      } else btnTorch.style.display = 'none';
 
       fgUi.zoomIdx = 0;
       applyFgZoomVisualAndHw();
@@ -6078,48 +6988,33 @@
 
       fgUi.camTimer = setInterval(async function () {
         if (!fgUi.camOpen || fgUi.camBusy || !video || video.readyState < 2 || !video.videoWidth) return;
-        fgUi.camBusy = true;
-        fgUi.frameTick++;
+        fgUi.camBusy = true; fgUi.frameTick++;
         var vw = video.videoWidth, vh = video.videoHeight;
         var curZ = fgUi.zoomLevels[fgUi.zoomIdx] || 1;
         var useSwCrop = curZ > 1 && !(fgUi.hwZoomSupported && curZ <= fgUi.hwZoomMax);
         var hit = '';
 
-        /* Lapis 0: Native BarcodeDetector (diisolasi try/catch sendiri agar tidak pernah memblokir jsQR!) */
         if (fgUi.detector && !useSwCrop) {
           try {
             var res = await fgUi.detector.detect(video);
             if (res && res.length > 0 && res[0].rawValue) hit = res[0].rawValue;
-          } catch (detErr) {
-            fgUi.detector = null;
-          }
+          } catch (detErr) { fgUi.detector = null; }
         }
-
-        /* Lapis 1: jsQR Area Aktif / Zoomed (800px) */
         if (!hit && window.jsQR) {
           try {
-            var cw = useSwCrop ? Math.floor(vw / curZ) : vw;
-            var ch = useSwCrop ? Math.floor(vh / curZ) : vh;
-            var cx = Math.floor((vw - cw) / 2);
-            var cy = Math.floor((vh - ch) / 2);
+            var cw = useSwCrop ? Math.floor(vw / curZ) : vw, ch = useSwCrop ? Math.floor(vh / curZ) : vh;
+            var cx = Math.floor((vw - cw) / 2), cy = Math.floor((vh - ch) / 2);
             hit = runJsQrOnRegion(video, cx, cy, cw, ch, 800, false);
-
-            /* Lapis 2: High-Res 1:1 Native Center Reticle (56% tengah tanpa downscale untuk QR rapat/jauh) */
             if (!hit && !useSwCrop && (fgUi.frameTick % 2 === 0)) {
               var rw = Math.floor(vw * 0.58), rh = Math.floor(vh * 0.58);
               hit = runJsQrOnRegion(video, Math.floor((vw - rw) / 2), Math.floor((vh - rh) / 2), rw, rh, 720, false);
             }
-
-            /* Lapis 3: Mirror Flip Pass (khusus webcam laptop/PC yang terbalik horizontal) */
-            if (!hit && (fgUi.frameTick % 4 === 0)) {
-              hit = runJsQrOnRegion(video, cx, cy, cw, ch, 680, true);
-            }
+            if (!hit && (fgUi.frameTick % 4 === 0)) hit = runJsQrOnRegion(video, cx, cy, cw, ch, 680, true);
           } catch (qrErr) {}
         }
 
         if (hit) {
-          var clean = String(hit).trim();
-          var now = Date.now();
+          var clean = String(hit).trim(), now = Date.now();
           if (!fgUi.cooldown[clean] || (now - fgUi.cooldown[clean] > 2600)) {
             fgUi.cooldown[clean] = now;
             handleFgRawScan(clean);
@@ -6132,57 +7027,69 @@
     }
   }
 
-  /* ═══ 5. PROSES HASIL SCAN (CEK INFO / AMBIL PACKING / STO RAK A) ═══ */
   function handleFgRawScan(rawInput) {
     var parsed = parseFgPayloadObject(rawInput);
     if (!parsed) {
-      fgBeep(3, 380, 0.14);
-      flashFgCam('err', '❌ QR tidak dikenali');
-      showFgToast('❌ QR tidak dikenali sebagai Label FG', '#dc2626');
-      speakFgList(['Kode tidak dikenali']);
+      fgBeep(3, 380, 0.14); flashFgCam('err', '❌ QR tidak dikenali');
+      showFgToast('❌ Bukan QR Label FG', '#dc2626'); speakFgList(['Kode tidak dikenali']);
       return;
     }
     if (parsed.kind === 'component_qr') {
-      fgBeep(2, 440, 0.16);
-      flashFgCam('warn', '⚠️ Itu QR Pallet Komponen, bukan FG!');
-      showFgToast('⚠️ Itu QR Room Komponen, bukan Finish Good!', '#d97706');
-      speakFgList(['Itu QR komponen, bukan Finish Good']);
+      fgBeep(2, 440, 0.16); flashFgCam('warn', '⚠️ Itu QR Komponen, bukan FG!');
+      showFgToast('⚠️ Itu QR Room Komponen!', '#d97706'); speakFgList(['Itu QR komponen, bukan Finish Good']);
       return;
     }
     if (fgUi.tab === 'sto') processFgStoScan(parsed);
-    else processFgInfoOrPackScan(parsed);
+    else processFgScanTabHit(parsed);
   }
 
-  async function processFgInfoOrPackScan(parsed) {
+  async function processFgScanTabHit(parsed) {
     var code = parsed.label;
     var hit = fgStore.boxes.find(function (b) { return b && String(b.label || '').toUpperCase() === code; });
 
-    /* Jika sedang Mode Scan Ambil Packing */
-    if (fgUi.scanActionMode === 'pack' && hit) {
-      if (hit.status === 'PACKED') {
-        fgBeep(2, 1100, 0.1);
-        flashFgCam('warn', '🟣 Sudah di Area Packing: ' + code);
-        showFgToast('🟣 ' + code + ' sudah ada di Area Packing!', '#7c3aed');
-        speakFgList(buildFgSpeechLines(hit, 'Sudah di packing'));
-        return;
-      }
-      var okMove = await actionMoveToSystemPacking(hit, false);
-      if (okMove) {
-        fgBeep(1, 960, 0.16);
-        flashFgCam('ok', '📦 Masuk Packing: ' + code);
+    /* Mode 1: Scan Pindah Rak Cepat (Tembak QR langsung geser ke Rak tujuan!) */
+    if (fgUi.scanActionMode === 'move' && hit) {
+      if (!requireUnlockedOrOpenGate({ mode: 'edit', label: code })) return;
+      var targetRk = fgUi.quickMoveRack || 'A1-1';
+      var okMv = await commitFgMutation(function (doc) {
+        var b = doc.boxes.find(function (x) { return x && x.label === hit.label; });
+        if (!b) return false;
+        b.rack = targetRk; b.status = 'RACK_A';
+        delete b.packedAt; delete b.packedTs; delete doc.lastFreedRacks[targetRk];
+        return true;
+      }, 'SCAN PINDAH RAK HP', code + ' -> Rak ' + targetRk);
+      if (okMv) {
+        var updatedBox = fgStore.boxes.find(function (x) { return x && x.label === hit.label; }) || hit;
+        fgBeep(1, 960, 0.15);
+        flashFgCam('ok', '📍 Pindah ke ' + targetRk + ': ' + code);
+        showFgToast('✅ ' + code + ' pindah ke Rak ' + targetRk, '#ea580c');
         fgUi.scanHistory = fgUi.scanHistory.filter(function (x) { return x.label !== code; });
-        fgUi.scanHistory.unshift({ label: code, ok: true, box: hit, time: new Date().toLocaleTimeString('id-ID') });
-        speakFgList(buildFgSpeechLines(hit, 'Masuk area packing'));
+        fgUi.scanHistory.unshift({ label: code, ok: true, box: updatedBox });
+        speakFgList(buildFgSpeechLines(updatedBox, 'Pindah sukses'));
         renderFgTabScanContent();
       }
       return;
     }
 
+    /* Mode 2: Scan Masuk Packing */
+    if (fgUi.scanActionMode === 'pack' && hit) {
+      var okPk = await quickActionMoveToPacking(hit.label, false);
+      if (okPk) {
+        var pkBox = fgStore.boxes.find(function (x) { return x && x.label === hit.label; }) || hit;
+        fgBeep(1, 940, 0.15);
+        flashFgCam('ok', '📦 Masuk Packing: ' + code);
+        fgUi.scanHistory = fgUi.scanHistory.filter(function (x) { return x.label !== code; });
+        fgUi.scanHistory.unshift({ label: code, ok: true, box: pkBox });
+        speakFgList(buildFgSpeechLines(pkBox, 'Masuk area packing'));
+        renderFgTabScanContent();
+      }
+      return;
+    }
+
+    /* Mode 3: Cek Info, Suara & Edit */
     if (fgUi.scanHistory.length > 0 && fgUi.scanHistory[0].label === code) {
-      fgBeep(2, 1200, 0.1);
-      flashFgCam('warn', '🔁 Duplikat: ' + code);
-      showFgToast('🔁 DUPLIKAT: ' + code, '#d97706');
-      speakFgList(['Duplikat']);
+      fgBeep(2, 1200, 0.1); flashFgCam('warn', '🔁 Duplikat: ' + code);
+      showFgToast('🔁 DUPLIKAT: ' + code, '#d97706'); speakFgList(['Duplikat']);
       return;
     }
 
@@ -6195,19 +7102,16 @@
 
     fgUi.scanHistory = fgUi.scanHistory.filter(function (x) { return x.label !== code; });
     if (effBox) {
-      fgUi.scanHistory.unshift({ label: code, ok: true, box: effBox, time: new Date().toLocaleTimeString('id-ID') });
+      fgUi.scanHistory.unshift({ label: code, ok: true, box: effBox });
       fgBeep(1, 900, 0.15);
-      var locTag = effBox.status === 'PACKED' ? ('PACKING (Eks ' + (effBox.prevRack || effBox.rack) + ')') : effBox.rack;
-      var msg = '✅ ' + locTag + ' · ' + (effBox.partName || effBox.salePno) + ' (' + Number(effBox.qty || 0).toLocaleString() + ' pcs)';
-      flashFgCam('ok', msg);
-      showFgToast(msg, effBox.status === 'PACKED' ? '#7c3aed' : '#059669');
+      var msg = '✅ ' + (effBox.status === 'PACKED' ? 'PACKING' : effBox.rack) + ' · ' + effBox.partName + ' (' + effBox.qty + ' pcs)';
+      flashFgCam('ok', msg); showFgToast(msg, '#059669');
       speakFgList(buildFgSpeechLines(effBox, ''));
     } else {
-      fgUi.scanHistory.unshift({ label: code, ok: false, box: null, time: new Date().toLocaleTimeString('id-ID') });
-      fgBeep(3, 390, 0.15);
-      flashFgCam('err', '❌ Belum masuk Cloud FG: ' + code);
-      showFgToast('❌ Belum di-Sync ke Cloud FG: ' + code, '#dc2626');
-      speakFgList(['Label belum terdaftar di Cloud Finish Good']);
+      fgUi.scanHistory.unshift({ label: code, ok: false, box: null });
+      fgBeep(3, 390, 0.15); flashFgCam('err', '❌ Belum masuk Cloud: ' + code);
+      showFgToast('❌ Belum ada di Cloud FG: ' + code, '#dc2626');
+      speakFgList(['Label belum terdaftar di Cloud']);
     }
     renderFgTabScanContent();
   }
@@ -6215,10 +7119,8 @@
   function processFgStoScan(parsed) {
     var code = parsed.label;
     if (fgUi.stoScanned[code]) {
-      fgBeep(2, 1200, 0.1);
-      flashFgCam('warn', '🔁 Sudah discan: ' + code);
-      showFgToast('🔁 DUPLIKAT: ' + code, '#d97706');
-      speakFgList(['Duplikat']);
+      fgBeep(2, 1200, 0.1); flashFgCam('warn', '🔁 Sudah discan: ' + code);
+      showFgToast('🔁 DUPLIKAT: ' + code, '#d97706'); speakFgList(['Duplikat']);
       return;
     }
     var expected = fgStore.boxes.filter(function (b) {
@@ -6230,15 +7132,11 @@
     if (inExp) {
       fgUi.stoScanned[code] = { st: 'ok', tm: tm, box: inExp };
       fgBeep(1, 900, 0.15);
-      var okMsg = '✅ Verified: ' + inExp.rack + ' · ' + inExp.partName + ' (' + inExp.qty + ' pcs)';
-      flashFgCam('ok', okMsg);
-      showFgToast(okMsg, '#059669');
+      flashFgCam('ok', '✅ Verified: ' + inExp.rack + ' · ' + inExp.partName);
+      showFgToast('✅ Verified: ' + code, '#059669');
       var okTotal = Object.keys(fgUi.stoScanned).filter(function (k) { return fgUi.stoScanned[k].st === 'ok'; }).length;
       var lines = buildFgSpeechLines(inExp, '');
-      if (okTotal === expected.length && expected.length > 0) {
-        lines.push('Selesai seratus persen, semua lengkap');
-        setTimeout(function () { fgBeep(3, 1180, 0.16); }, 400);
-      }
+      if (okTotal === expected.length && expected.length > 0) lines.push('Selesai seratus persen, semua lengkap');
       speakFgList(lines);
     } else {
       var other = fgStore.boxes.find(function (b) { return b && String(b.label || '').toUpperCase() === code; });
@@ -6250,18 +7148,17 @@
         showFgToast('⚠️ SALAH RAK! Terdaftar di ' + expWhere, '#d97706');
         speakFgList(buildFgSpeechLines(other, 'Salah rak'));
       } else {
-        var qrFallbackName = parsed.partName ? (parsed.partName + ' (' + (parsed.rack || '-') + ')') : code;
-        fgUi.stoScanned[code] = { st: 'unk', tm: tm, box: null, note: qrFallbackName };
+        fgUi.stoScanned[code] = { st: 'unk', tm: tm, box: null };
         fgBeep(3, 380, 0.16);
-        flashFgCam('err', '❓ Belum Sync Cloud: ' + code);
+        flashFgCam('err', '❓ Tidak terdaftar: ' + code);
         showFgToast('❓ Belum ada di Cloud FG: ' + code, '#dc2626');
-        speakFgList(['Label belum terdaftar di Cloud']);
+        speakFgList(['Label belum terdaftar']);
       }
     }
     renderFgTabStoContent();
   }
 
-  /* ═══ 6. MODAL CONTROLS & RENDER 3 TAB ROOM FINISH GOOD (100% SISTEM SENDIRI) ═══ */
+  /* ═══ 8. RENDER MODAL ROOM FINISH GOOD (3 TAB LENGKAP) ═══ */
   function openMobileFgRoom(prefillSearch) {
     if (!localStorage.getItem('rct_user_id')) return;
     unlockFgAudioAndVoice();
@@ -6286,11 +7183,14 @@
   }
 
   document.getElementById('rfgm-btn-close').onclick = closeMobileFgRoom;
+  document.getElementById('rfgm-btn-add').onclick = function () {
+    openFgEditorModal({ mode: 'add', prefillRack: fgUi.filterRack || findFirstEmptyRack() });
+  };
   document.getElementById('rfgm-btn-sync').onclick = async function (e) {
     var b = e.currentTarget; b.textContent = '⏳';
     await fetchFgCloudData(true);
     b.textContent = '🔄';
-    showFgToast('✅ Data Sistem Finish Good diperbarui!', '#0284c7');
+    showFgToast('✅ Data Cloud Finish Good diperbarui!', '#0284c7');
   };
   document.getElementById('rfgm-btn-voice').onclick = function (e) {
     fgUi.voiceOn = !fgUi.voiceOn;
@@ -6300,26 +7200,15 @@
     else if (window.speechSynthesis) window.speechSynthesis.cancel();
   };
 
-  document.getElementById('rfgm-btn-cam-toggle').onclick = function () {
-    if (fgUi.camOpen) stopFgCamera(); else startFgCamera();
-  };
+  document.getElementById('rfgm-btn-cam-toggle').onclick = function () { if (fgUi.camOpen) stopFgCamera(); else startFgCamera(); };
   document.getElementById('rfgm-cam-stop').onclick = stopFgCamera;
-  document.getElementById('rfgm-cam-flip').onclick = function () {
-    fgUi.facing = fgUi.facing === 'environment' ? 'user' : 'environment';
-    startFgCamera();
-  };
+  document.getElementById('rfgm-cam-flip').onclick = function () { fgUi.facing = fgUi.facing === 'environment' ? 'user' : 'environment'; startFgCamera(); };
   document.getElementById('rfgm-cam-torch').onclick = async function (e) {
     if (!fgUi.track) return;
-    try {
-      fgUi.torch = !fgUi.torch;
-      await fgUi.track.applyConstraints({ advanced: [{ torch: fgUi.torch }] });
-      e.currentTarget.classList.toggle('on', fgUi.torch);
-    } catch (err) { fgUi.torch = false; }
+    try { fgUi.torch = !fgUi.torch; await fgUi.track.applyConstraints({ advanced: [{ torch: fgUi.torch }] }); e.currentTarget.classList.toggle('on', fgUi.torch); }
+    catch (err) { fgUi.torch = false; }
   };
-  document.getElementById('rfgm-cam-zoom').onclick = function () {
-    fgUi.zoomIdx = (fgUi.zoomIdx + 1) % fgUi.zoomLevels.length;
-    applyFgZoomVisualAndHw();
-  };
+  document.getElementById('rfgm-cam-zoom').onclick = function () { fgUi.zoomIdx = (fgUi.zoomIdx + 1) % fgUi.zoomLevels.length; applyFgZoomVisualAndHw(); };
 
   function submitFgManualInput() {
     var inp = document.getElementById('rfgm-scan-input');
@@ -6330,9 +7219,7 @@
     inp.value = '';
   }
   document.getElementById('rfgm-btn-scan-go').onclick = submitFgManualInput;
-  document.getElementById('rfgm-scan-input').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); submitFgManualInput(); }
-  });
+  document.getElementById('rfgm-scan-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submitFgManualInput(); } });
 
   document.querySelectorAll('.rfgm-tab').forEach(function (tb) {
     tb.onclick = function () {
@@ -6349,8 +7236,8 @@
     var sub = document.getElementById('rfgm-sync-sub');
     if (sub) {
       sub.textContent = fgStore.state === 'loading'
-        ? '⏳ Menarik Cloud Sistem FG...'
-        : ('✅ Sync Sistem: ' + (fgStore.syncedLabel || '-') + ' · ' + (fgUi.voiceOn ? '🔊 Suara ON' : '🔇 Mute'));
+        ? '⏳ Menarik Cloud FG...'
+        : ('✅ Sync: ' + (fgStore.syncedLabel || '-') + ' · ' + (isEditUnlocked() ? '🔓 Admin ON' : '🔒 Edit PIN'));
     }
     var scanBar = document.getElementById('rfgm-scanbar-card');
     if (scanBar) scanBar.style.display = (fgUi.tab === 'scan' || fgUi.tab === 'sto') ? 'block' : 'none';
@@ -6364,85 +7251,54 @@
     var container = document.getElementById('rfgm-view-content');
     if (!container) return;
 
-    var allRacks = getZoneARacks();
-    var rackMap = {};
-    allRacks.forEach(function (r) { rackMap[r] = { boxes: [], qty: 0, cov: false, dsc: false }; });
+    var rMap = buildRackMap();
+    var allRacks = Object.keys(rMap);
+    var rackABoxes = [], packedBoxes = [], delivBoxes = [];
+    var pcsA = 0, pcsPack = 0, pcsDeliv = 0;
 
-    var rackABoxes = [], packedBoxes = [], totalPcsA = 0, totalPcsPacked = 0;
     fgStore.boxes.forEach(function (b) {
-      if (!b) return;
-      if (b.status === 'RACK_A') {
-        rackABoxes.push(b);
-        totalPcsA += Number(b.qty) || 0;
-        var rk = String(b.rack || '').toUpperCase();
-        if (!rackMap[rk]) rackMap[rk] = { boxes: [], qty: 0, cov: false, dsc: false };
-        rackMap[rk].boxes.push(b);
-        rackMap[rk].qty += Number(b.qty) || 0;
-        if (b.type === 'DISC') rackMap[rk].dsc = true; else rackMap[rk].cov = true;
-      } else if (b.status === 'PACKED' && !b.hiddenBySet) {
-        packedBoxes.push(b);
-        totalPcsPacked += Number(b.qty) || 0;
-      }
+      if (!b || b.hiddenBySet) return;
+      var q = Number(b.qty) || 0;
+      if (b.status === 'RACK_A') { rackABoxes.push(b); pcsA += q; }
+      else if (b.status === 'PACKED') { packedBoxes.push(b); pcsPack += q; }
+      else if (b.status === 'DELIVERED') { delivBoxes.push(b); pcsDeliv += q; }
     });
 
-    var emptyCnt = allRacks.filter(function (r) { return rackMap[r].boxes.length === 0; }).length;
-    var oldestMap = {};
-    rackABoxes.forEach(function (b) {
-      var k = b.salePno || b.prodPno;
-      var sk = String(b.prodDate || '') + '_' + String(b.createdAt || 0);
-      if (!oldestMap[k] || sk < oldestMap[k].sk) oldestMap[k] = { sk: sk, lbl: b.label };
-    });
-    var fifoSet = {};
-    Object.keys(oldestMap).forEach(function (k) { fifoSet[oldestMap[k].lbl] = true; });
-
+    var emptyCnt = allRacks.filter(function (r) { return rMap[r].boxes.length === 0; }).length;
+    var fifoSet = computeFifoSet();
     var q = (fgUi.search || '').trim().toUpperCase();
-    var matchFilter = function (b) {
+    var matchFn = function (b) {
       if (!q) return true;
       return [b.label, b.rack, b.prevRack || '', b.customer, b.partName, b.salePno, b.prodPno, b.line, b.market].join(' ').toUpperCase().indexOf(q) !== -1;
     };
 
-    var src = fgUi.viewStatus === 'PACKED' ? packedBoxes : rackABoxes;
+    var src = fgUi.viewStatus === 'PACKED' ? packedBoxes : (fgUi.viewStatus === 'DELIVERED' ? delivBoxes : rackABoxes);
     var filtered = src.filter(function (b) {
       if (fgUi.viewStatus === 'RACK_A' && fgUi.filterRack && b.rack !== fgUi.filterRack) return false;
-      return matchFilter(b);
+      return matchFn(b);
     });
-
-    var otherTabMatches = (!filtered.length && q)
-      ? (fgUi.viewStatus === 'PACKED' ? rackABoxes.filter(matchFilter) : packedBoxes.filter(matchFilter))
-      : [];
-
-    var isPaired = getPairedToken().length >= 15;
-    var emptyHtml = '';
-    if (!filtered.length) {
-      if (otherTabMatches.length > 0) {
-        var tgtLbl = fgUi.viewStatus === 'PACKED' ? ('🏭 Stok Rak A (' + otherTabMatches.length + ' Box)') : ('📦 Sistem Packing (' + otherTabMatches.length + ' Box)');
-        emptyHtml = '<div class="rvs-card" style="text-align:center;border:2px solid #10b981;background:#ecfdf5"><div style="font-size:12.5px;font-weight:800;color:#065f46;margin-bottom:8px">💡 Ditemukan <b>' + otherTabMatches.length + ' Box "' + esc(q) + '"</b> di tab sebelah!</div><button type="button" class="rvs-btn success" id="rfgm-switch-found-tab" style="width:100%">Buka ' + esc(tgtLbl) + ' →</button></div>';
-      } else if (fgUi.viewStatus === 'PACKED' && !q) {
-        emptyHtml = '<div class="rvs-card" style="border-left:4px solid #7c3aed"><div style="font-size:12.5px;font-weight:900;color:#5b21b6;margin-bottom:4px">📦 Area Packing Sistem Kita Masih 0 Box</div><div style="font-size:11.5px;color:#475569;line-height:1.45">100% memakai data sistem kita sendiri (tanpa data MangoTree). Klik/scan <b>"📦 Ambil Packing"</b> pada box Rak A untuk memindahkan box ke Area Packing & mengosongkan Rak A.</div></div>';
-      } else {
-        emptyHtml = '<div style="text-align:center;padding:30px 12px;color:#64748b;font-size:12.5px">' + (fgStore.state === 'loading' ? '⏳ Memuat stok Finish Good...' : 'Tidak ada box Finish Good pada filter ini.') + '</div>';
-      }
-    }
 
     container.innerHTML =
       '<div class="rfgm-kpis">' +
-        '<div class="rfgm-kpi" id="rfgm-kpi-empty" style="border-color:#10b981"><b>' + emptyCnt + '/88</b><span>🟢 Rak Kosong</span></div>' +
-        '<div class="rfgm-kpi" id="rfgm-kpi-racka" style="border-color:#0284c7"><b>' + totalPcsA.toLocaleString() + '</b><span>🏭 Rak A (' + rackABoxes.length + ' Box)</span></div>' +
-        '<div class="rfgm-kpi" id="rfgm-kpi-pack" style="border-color:#7c3aed"><b>' + totalPcsPacked.toLocaleString() + '</b><span>📦 Packing (' + packedBoxes.length + ' Box)</span></div>' +
+        '<div class="rfgm-kpi" id="rfgm-k-empty" style="border-color:#10b981"><b>' + emptyCnt + '/88</b><span>🟢 Kosong</span></div>' +
+        '<div class="rfgm-kpi" id="rfgm-k-a" style="border-color:#059669;background:' + (fgUi.viewStatus === 'RACK_A' ? '#ecfdf5' : '#fff') + '"><b>' + pcsA.toLocaleString() + '</b><span>🏭 Rak A (' + rackABoxes.length + ')</span></div>' +
+        '<div class="rfgm-kpi" id="rfgm-k-p" style="border-color:#7c3aed;background:' + (fgUi.viewStatus === 'PACKED' ? '#faf5ff' : '#fff') + '"><b>' + pcsPack.toLocaleString() + '</b><span>📦 Pack (' + packedBoxes.length + ')</span></div>' +
+        '<div class="rfgm-kpi" id="rfgm-k-d" style="border-color:#0284c7;background:' + (fgUi.viewStatus === 'DELIVERED' ? '#f0f9ff' : '#fff') + '"><b>' + pcsDeliv.toLocaleString() + '</b><span>🚚 Kirim (' + delivBoxes.length + ')</span></div>' +
       '</div>' +
 
       '<div class="rvs-card">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
-          '<span style="font-size:11px;font-weight:900;color:#0f172a">🗺️ PETA 88 RAK ZONA A ' + (fgUi.filterRack ? ('(Filter: ' + esc(fgUi.filterRack) + ')') : '') + '</span>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">' +
+          '<span style="font-size:11px;font-weight:900;color:#0f172a">🗺️ PETA 88 RAK A ' + (fgUi.filterRack ? ('(Rak ' + esc(fgUi.filterRack) + ')') : '') + '</span>' +
           '<div style="display:flex;gap:5px">' +
-            (fgUi.filterRack ? '<button type="button" class="rvs-btn danger" id="rfgm-clr-rk" style="padding:4px 8px;font-size:10px">✕ Reset</button>' : '') +
+            (fgUi.filterRack && rMap[fgUi.filterRack] && rMap[fgUi.filterRack].boxes.length > 0 ? '<button type="button" class="rvs-btn" id="rfgm-bulk-rk" style="padding:4px 8px;font-size:10px;background:#ea580c">⇄ Geser Isi ' + esc(fgUi.filterRack) + '</button>' : '') +
+            (fgUi.filterRack ? '<button type="button" class="rvs-btn danger" id="rfgm-clr-rk" style="padding:4px 8px;font-size:10px">✕</button>' : '') +
             '<button type="button" class="rvs-btn navy" id="rfgm-tog-grid" style="padding:4px 9px;font-size:10.5px">' + (fgUi.showRackGrid ? 'Tutup Peta' : 'Buka 88 Rak') + '</button>' +
           '</div>' +
         '</div>' +
         (fgUi.showRackGrid ? (
           '<div class="rfgm-rgrid">' +
             allRacks.map(function (rk) {
-              var inf = rackMap[rk];
+              var inf = rMap[rk];
               var cls = !inf.boxes.length ? 'empty' : (inf.cov && inf.dsc ? 'mix' : (inf.dsc ? 'dsc' : 'cov'));
               if (fgUi.filterRack === rk) cls += ' sel';
               return '<div class="rfgm-rcell ' + cls + '" data-rk="' + esc(rk) + '"><b>' + esc(rk) + '</b><br><span>' + (inf.boxes.length ? (inf.boxes.length + 'b·' + inf.qty) : 'Kosong') + '</span></div>';
@@ -6452,50 +7308,23 @@
       '</div>' +
 
       '<div class="rvs-card">' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">' +
-          '<button type="button" class="rvs-btn ' + (fgUi.viewStatus === 'RACK_A' ? 'success' : 'navy') + '" id="rfgm-vw-a" style="opacity:' + (fgUi.viewStatus === 'RACK_A' ? '1' : '0.5') + '">🏭 Di Rak A (' + rackABoxes.length + ')</button>' +
-          '<button type="button" class="rvs-btn" id="rfgm-vw-p" style="background:#7c3aed;opacity:' + (fgUi.viewStatus === 'PACKED' ? '1' : '0.5') + '">📦 Sistem Packing (' + packedBoxes.length + ')</button>' +
-        '</div>' +
-        '<input type="text" id="rfgm-q-inp" value="' + esc(fgUi.search) + '" placeholder="🔍 Cari Customer / HIC-01 / HD-65 / FG121226 / Rak..." style="width:100%;box-sizing:border-box;padding:10px 11px;border:2px solid #cbd5e1;border-radius:8px;font-size:12.5px;font-weight:800;outline:none">' +
+        '<input type="text" id="rfgm-q-inp" value="' + esc(fgUi.search) + '" placeholder="🔍 Cari Part / Customer / Label FG / Rak A..." style="width:100%;box-sizing:border-box;padding:10px 11px;border:2px solid #cbd5e1;border-radius:8px;font-size:12.5px;font-weight:800;outline:none">' +
       '</div>' +
 
       (!filtered.length
-        ? emptyHtml
-        : filtered.map(function (b) {
-            var isPk = b.status === 'PACKED';
-            var isFifo = !isPk && fifoSet[b.label];
-            return '<div class="rfgm-bcard' + (isPk ? ' packed' : (b.type === 'DISC' ? ' disc' : '')) + '">' +
-              '<div style="min-width:0;flex:1;cursor:pointer" data-openfg="' + esc(b.label) + '">' +
-                '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">' +
-                  '<span style="background:' + (isPk ? '#7c3aed' : '#0f172a') + ';color:#fff;padding:2px 7px;border-radius:4px;font-family:Consolas,monospace;font-weight:900;font-size:12px">' + esc(isPk ? ('PACK · Eks ' + (b.prevRack || b.rack)) : b.rack) + '</span>' +
-                  '<span style="font-family:Consolas,monospace;font-weight:900;font-size:12.5px;color:#0a2540">' + esc(b.label) + '</span>' +
-                  (isFifo ? '<span class="fgc-tag-fifo">⚡ AMBIL DULU</span>' : '') +
-                '</div>' +
-                '<div style="font-size:11.5px;font-weight:900;color:#047857;margin-top:4px">' + esc(b.customer || '-') + (b.market ? (' [' + esc(b.market) + ']') : '') + '</div>' +
-                '<div style="font-size:13.5px;font-weight:900;color:#0f172a;line-height:1.2;margin-top:1px">' + esc(b.partName || '-') + '</div>' +
-                '<div style="font-size:10.5px;color:#64748b;font-family:Consolas,monospace;margin-top:3px">Sale: <b>' + esc(b.salePno) + '</b> · ' + esc(b.line || b.type) + ' · ' + esc(b.prodDate || '-') + '</div>' +
-              '</div>' +
-              '<div style="text-align:right;flex-shrink:0">' +
-                '<div style="font-size:18px;font-weight:900;font-family:Consolas,monospace;color:#0f172a">' + Number(b.qty || 0).toLocaleString() + '</div>' +
-                (isPaired
-                  ? (isPk
-                      ? '<button type="button" class="rfgm-mini-act" style="background:#ea580c" data-cancelpk="' + esc(b.label) + '">↩️ Balik Rak</button>'
-                      : '<button type="button" class="rfgm-mini-act" style="background:#7c3aed" data-movepk="' + esc(b.label) + '">📦 Packing</button>')
-                  : '<div style="font-size:9.5px;font-weight:800;color:#0284c7;cursor:pointer" data-openfg="' + esc(b.label) + '">KARTU →</div>') +
-              '</div>' +
-            '</div>';
-          }).join('')
-      );
+        ? '<div style="text-align:center;padding:26px 12px;color:#64748b;font-size:12.5px">Tidak ada box pada tampilan ini.</div>'
+        : filtered.map(function (b) { return buildFgCardUnifiedHtml(b, fifoSet); }).join(''));
 
-    document.getElementById('rfgm-kpi-racka').onclick = function () { fgUi.viewStatus = 'RACK_A'; renderFgTabStockContent(); };
-    document.getElementById('rfgm-kpi-pack').onclick = function () { fgUi.viewStatus = 'PACKED'; renderFgTabStockContent(); };
-    document.getElementById('rfgm-kpi-empty').onclick = function () { fgUi.showRackGrid = !fgUi.showRackGrid; renderFgTabStockContent(); };
+    document.getElementById('rfgm-k-empty').onclick = function () { fgUi.showRackGrid = !fgUi.showRackGrid; renderFgTabStockContent(); };
+    document.getElementById('rfgm-k-a').onclick = function () { fgUi.viewStatus = 'RACK_A'; renderFgTabStockContent(); };
+    document.getElementById('rfgm-k-p').onclick = function () { fgUi.viewStatus = 'PACKED'; renderFgTabStockContent(); };
+    document.getElementById('rfgm-k-d').onclick = function () { fgUi.viewStatus = 'DELIVERED'; renderFgTabStockContent(); };
     document.getElementById('rfgm-tog-grid').onclick = function () { fgUi.showRackGrid = !fgUi.showRackGrid; renderFgTabStockContent(); };
+
     var clrRk = document.getElementById('rfgm-clr-rk');
     if (clrRk) clrRk.onclick = function () { fgUi.filterRack = ''; renderFgTabStockContent(); };
-
-    var swBtn = document.getElementById('rfgm-switch-found-tab');
-    if (swBtn) swBtn.onclick = function () { fgUi.viewStatus = fgUi.viewStatus === 'PACKED' ? 'RACK_A' : 'PACKED'; fgUi.filterRack = ''; renderFgTabStockContent(); };
+    var bulkRk = document.getElementById('rfgm-bulk-rk');
+    if (bulkRk) bulkRk.onclick = function () { openFgEditorModal({ mode: 'bulk_rack', fromRack: fgUi.filterRack }); };
 
     container.querySelectorAll('.rfgm-rcell').forEach(function (c) {
       c.onclick = function () {
@@ -6506,9 +7335,6 @@
       };
     });
 
-    document.getElementById('rfgm-vw-a').onclick = function () { fgUi.viewStatus = 'RACK_A'; renderFgTabStockContent(); };
-    document.getElementById('rfgm-vw-p').onclick = function () { fgUi.viewStatus = 'PACKED'; renderFgTabStockContent(); };
-
     var qInp = document.getElementById('rfgm-q-inp');
     qInp.oninput = function () {
       fgUi.search = qInp.value;
@@ -6518,41 +7344,14 @@
       if (again) { again.focus(); again.setSelectionRange(pos, pos); }
     };
 
-    container.querySelectorAll('[data-openfg]').forEach(function (el) {
-      el.onclick = function () {
-        var lbl = el.getAttribute('data-openfg');
-        var b = fgStore.boxes.find(function (x) { return x && x.label === lbl; });
-        if (!b) return;
-        closeMobileFgRoom();
-        window.location.hash = 'fg=' + encodeURIComponent(b.label) + '&s=' + encodeURIComponent(b.salePno || '') + '&p=' + encodeURIComponent(b.prodPno || '') + '&r=' + encodeURIComponent(b.rack || '');
-      };
-    });
-
-    container.querySelectorAll('[data-movepk]').forEach(function (btn) {
-      btn.onclick = function () {
-        var b = fgStore.boxes.find(function (x) { return x && x.label === btn.getAttribute('data-movepk'); });
-        actionMoveToSystemPacking(b, false);
-      };
-    });
-    container.querySelectorAll('[data-cancelpk]').forEach(function (btn) {
-      btn.onclick = function () {
-        var b = fgStore.boxes.find(function (x) { return x && x.label === btn.getAttribute('data-cancelpk'); });
-        actionCancelFromSystemPacking(b);
-      };
-    });
+    bindFgCardActionButtons(container);
   }
 
   function renderFgTabScanContent() {
     var container = document.getElementById('rfgm-view-content');
     if (!container) return;
-
-    var isPaired = getPairedToken().length >= 15;
-    var modeBarHtml = isPaired
-      ? ('<div class="rvs-card" style="padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
-          '<button type="button" class="rvs-btn ' + (fgUi.scanActionMode === 'info' ? 'success' : 'navy') + '" id="rfgm-sm-info" style="opacity:' + (fgUi.scanActionMode === 'info' ? '1' : '0.5') + '">🔍 Scan Cek Info & Suara</button>' +
-          '<button type="button" class="rvs-btn" id="rfgm-sm-pack" style="background:#7c3aed;opacity:' + (fgUi.scanActionMode === 'pack' ? '1' : '0.5') + '">📦 Scan Ambil Packing</button>' +
-        '</div>')
-      : '';
+    var rMap = buildRackMap();
+    var allRacks = Object.keys(rMap);
 
     var topHtml = '';
     if (fgUi.scanHistory.length > 0) {
@@ -6562,46 +7361,65 @@
         topHtml =
           '<div class="rvs-banner" style="background:' + (isPk ? 'linear-gradient(135deg,#7c3aed,#5b21b6)' : 'linear-gradient(135deg,#059669,#047857)') + '">' +
             '<div style="display:flex;justify-content:space-between;align-items:center">' +
-              '<span style="font-size:10.5px;font-weight:800;opacity:0.92">' + (isPk ? '📦 SISTEM PACKING' : '🟢 LOKASI RAK A') + ' · ' + esc(b.label) + '</span>' +
-              '<button type="button" class="rvs-icon-btn" id="rfgm-replay-voice" style="padding:3px 8px;font-size:10.5px">🔊 Ulangi Suara</button>' +
+              '<span style="font-size:10.5px;font-weight:800">' + (isPk ? '📦 AREA PACKING' : '🟢 RAK A') + ' · ' + esc(b.label) + '</span>' +
+              '<button type="button" class="rvs-icon-btn" id="rfgm-replay-voice" style="padding:3px 8px;font-size:10.5px">🔊 Suara</button>' +
             '</div>' +
-            '<div style="font-size:36px;font-weight:900;line-height:1.1;margin:4px 0">' + esc(isPk ? ('PACK (Eks ' + (b.prevRack || b.rack) + ')') : b.rack) + '</div>' +
-            '<div style="font-size:12.5px;font-weight:800;opacity:0.95">' + esc(b.customer || '-') + (b.market ? (' [' + esc(b.market) + ']') : '') + '</div>' +
-            '<div style="font-size:18px;font-weight:900;margin-top:2px;color:#fef08a">' + esc(b.partName || '-') + '</div>' +
-            '<div style="font-size:13px;font-weight:900;margin-top:5px;font-family:Consolas,monospace">QTY: ' + Number(b.qty || 0).toLocaleString() + ' PCS · Sale: ' + esc(b.salePno) + '</div>' +
-            '<button type="button" class="rvs-btn navy" id="rfgm-open-fullcard" style="margin-top:10px;width:100%">📄 Buka Kartu QR Lengkap & Panduan FIFO</button>' +
+            '<div style="font-size:34px;font-weight:900;line-height:1.1;margin:4px 0">' + esc(isPk ? ('PACK (Eks ' + (b.prevRack || b.rack) + ')') : b.rack) + '</div>' +
+            '<div style="font-size:12.5px;font-weight:800">' + esc(b.customer || '-') + (b.market ? (' [' + esc(b.market) + ']') : '') + '</div>' +
+            '<div style="font-size:17px;font-weight:900;margin-top:2px;color:#fef08a">' + esc(b.partName || '-') + '</div>' +
+            '<div style="font-size:12.5px;font-weight:900;margin-top:4px;font-family:Consolas,monospace">QTY: ' + Number(b.qty || 0).toLocaleString() + ' PCS · Sale: ' + esc(b.salePno) + '</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px">' +
+              '<button type="button" class="rvs-btn" id="rfgm-scan-edit" style="background:#ea580c">✏️ Edit Data / Rak</button>' +
+              '<button type="button" class="rvs-btn navy" id="rfgm-open-fullcard">📄 Kartu QR</button>' +
+            '</div>' +
           '</div>';
       } else {
-        topHtml = '<div class="rvs-banner" style="background:linear-gradient(135deg,#dc2626,#991b1b)"><div style="font-size:11px;font-weight:800">❌ BELUM TERDAFTAR DI CLOUD FG</div><div style="font-size:24px;font-weight:900;margin-top:4px">' + esc(top.label) + '</div></div>';
+        topHtml = '<div class="rvs-banner" style="background:linear-gradient(135deg,#dc2626,#991b1b)"><div style="font-size:11px;font-weight:800">❌ BELUM ADA DI CLOUD FG</div><div style="font-size:22px;font-weight:900;margin-top:4px">' + esc(top.label) + '</div></div>';
       }
     }
 
-    var histHtml = fgUi.scanHistory.length === 0
-      ? '<div style="text-align:center;color:#94a3b8;padding:22px 10px;font-size:12px">Klik <b>📷 Buka Kamera</b> di atas (bisa <b>🔦 Flash</b> & <b>🔍 Zoom 1x–3x</b>).<br>Suara otomatis membacakan <b>Part Name ➔ Lokasi Rak ➔ Qty</b>!</div>'
-      : fgUi.scanHistory.map(function (h) {
-          if (h.ok && h.box) {
-            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid #f1f5f9;font-size:11.5px;gap:8px">' +
-              '<div style="min-width:0;flex:1"><b style="font-family:Consolas,monospace;color:#0a2540">' + esc(h.label) + '</b> · <span style="color:#047857;font-weight:800">' + esc(h.box.customer || '') + '</span><div style="font-weight:900;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(h.box.partName) + '</div></div>' +
-              '<div style="text-align:right;flex-shrink:0"><span style="background:#0a2540;color:#fff;padding:2px 7px;border-radius:4px;font-weight:800;font-family:Consolas,monospace;margin-right:5px">' + esc(h.box.status === 'PACKED' ? 'PACK' : h.box.rack) + '</span><b>' + Number(h.box.qty || 0).toLocaleString() + '</b></div>' +
-            '</div>';
-          }
-          return '<div style="display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid #fee2e2;font-size:12px;color:#dc2626"><b>' + esc(h.label) + '</b><span>❌ Belum Sync</span></div>';
-        }).join('');
-
     container.innerHTML =
-      modeBarHtml + topHtml +
+      '<div class="rvs-card" style="padding:9px">' +
+        '<div style="font-size:10px;font-weight:900;color:#475569;margin-bottom:6px">⚡ PILIH AKSI SAAT KAMERA MENEMBAK QR FG:</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px">' +
+          '<button type="button" class="rvs-btn ' + (fgUi.scanActionMode === 'info' ? 'success' : 'navy') + '" id="rfgm-sm-info" style="padding:8px 4px;font-size:11px;opacity:' + (fgUi.scanActionMode === 'info' ? '1' : '0.5') + '">🔍 Cek & Edit</button>' +
+          '<button type="button" class="rvs-btn" id="rfgm-sm-move" style="padding:8px 4px;font-size:11px;background:#ea580c;opacity:' + (fgUi.scanActionMode === 'move' ? '1' : '0.5') + '">📍 Pindah Rak</button>' +
+          '<button type="button" class="rvs-btn" id="rfgm-sm-pack" style="padding:8px 4px;font-size:11px;background:#7c3aed;opacity:' + (fgUi.scanActionMode === 'pack' ? '1' : '0.5') + '">📦 Ke Packing</button>' +
+        '</div>' +
+        (fgUi.scanActionMode === 'move' ? (
+          '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;align-items:center;gap:7px">' +
+            '<b style="font-size:11.5px;color:#c2410c;white-space:nowrap">Tujuan Rak:</b>' +
+            '<select class="rfge-sel" id="rfgm-qmove-sel" style="font-family:Consolas,monospace;padding:7px">' +
+              allRacks.map(function (rk) {
+                var inf = rMap[rk];
+                return '<option value="' + esc(rk) + '"' + (fgUi.quickMoveRack === rk ? ' selected' : '') + '>' + esc(inf.boxes.length === 0 ? ('🟢 ' + rk + ' (Kosong)') : ('🔴 ' + rk + ' (' + inf.boxes.length + ' Box)')) + '</option>';
+              }).join('') +
+            '</select>' +
+          '</div>'
+        ) : '') +
+      '</div>' +
+      topHtml +
       '<div class="rvs-card">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
-          '<div class="rvs-sec-lbl" style="margin:0">📜 HISTORY SCAN FG (' + fgUi.scanHistory.length + ')</div>' +
+          '<div class="rvs-sec-lbl" style="margin:0">📜 HISTORY SCAN (' + fgUi.scanHistory.length + ')</div>' +
           (fgUi.scanHistory.length ? '<button type="button" class="rvs-btn danger" id="rfgm-scan-rst" style="padding:4px 9px;font-size:10.5px">🗑️ Reset</button>' : '') +
         '</div>' +
-        histHtml +
+        (fgUi.scanHistory.length === 0
+          ? '<div style="text-align:center;color:#94a3b8;padding:18px 8px;font-size:12px">Buka kamera di atas untuk <b>Cek Suara</b>, <b>Pindah Rak Cepat</b>, atau <b>Ambil Packing</b>.</div>'
+          : fgUi.scanHistory.map(function (h) {
+              if (!h.ok || !h.box) return '<div style="padding:7px 4px;border-bottom:1px solid #fee2e2;color:#dc2626;font-size:12px"><b>' + esc(h.label) + '</b> — Belum Sync</div>';
+              return '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid #f1f5f9;font-size:11.5px;gap:6px">' +
+                '<div style="min-width:0;flex:1"><b>' + esc(h.label) + '</b> · ' + esc(h.box.partName) + '</div>' +
+                '<button type="button" class="rfgm-abtn edit" data-fgedit="' + esc(h.box.label) + '" style="flex-shrink:0">✏️ ' + esc(h.box.status === 'PACKED' ? 'PACK' : h.box.rack) + '</button>' +
+              '</div>';
+            }).join('')) +
       '</div>';
 
-    var smInfo = document.getElementById('rfgm-sm-info');
-    var smPack = document.getElementById('rfgm-sm-pack');
-    if (smInfo) smInfo.onclick = function () { fgUi.scanActionMode = 'info'; renderFgTabScanContent(); };
-    if (smPack) smPack.onclick = function () { fgUi.scanActionMode = 'pack'; renderFgTabScanContent(); };
+    document.getElementById('rfgm-sm-info').onclick = function () { fgUi.scanActionMode = 'info'; renderFgTabScanContent(); };
+    document.getElementById('rfgm-sm-move').onclick = function () { fgUi.scanActionMode = 'move'; renderFgTabScanContent(); };
+    document.getElementById('rfgm-sm-pack').onclick = function () { fgUi.scanActionMode = 'pack'; renderFgTabScanContent(); };
+    var qmSel = document.getElementById('rfgm-qmove-sel');
+    if (qmSel) qmSel.onchange = function () { fgUi.quickMoveRack = qmSel.value; };
 
     var replayBtn = document.getElementById('rfgm-replay-voice');
     if (replayBtn && fgUi.scanHistory[0] && fgUi.scanHistory[0].box) {
@@ -6612,6 +7430,10 @@
         fgUi.voiceOn = prev;
       };
     }
+    var scEdit = document.getElementById('rfgm-scan-edit');
+    if (scEdit && fgUi.scanHistory[0] && fgUi.scanHistory[0].box) {
+      scEdit.onclick = function () { openFgEditorModal({ mode: 'edit', label: fgUi.scanHistory[0].box.label }); };
+    }
     var openBtn = document.getElementById('rfgm-open-fullcard');
     if (openBtn && fgUi.scanHistory[0] && fgUi.scanHistory[0].box) {
       openBtn.onclick = function () {
@@ -6621,7 +7443,8 @@
       };
     }
     var rstBtn = document.getElementById('rfgm-scan-rst');
-    if (rstBtn) rstBtn.onclick = function () { if (confirm('Hapus history scan Finish Good?')) { fgUi.scanHistory = []; renderFgTabScanContent(); } };
+    if (rstBtn) rstBtn.onclick = function () { fgUi.scanHistory = []; renderFgTabScanContent(); };
+    bindFgCardActionButtons(container);
   }
 
   function renderFgTabStoContent() {
@@ -6638,7 +7461,7 @@
       var s = fgUi.stoScanned[k];
       if (s.st === 'ok') okCnt++;
       else if (s.st === 'wrong') wrongList.push({ label: k, box: s.box });
-      else unkList.push(s.note || k);
+      else unkList.push(k);
     });
     var missCnt = Math.max(0, expected.length - okCnt);
     var pct = expected.length > 0 ? Math.round((okCnt / expected.length) * 100) : 0;
@@ -6668,17 +7491,13 @@
 
       (wrongList.length > 0 ? (
         '<div class="rvs-card" style="border-left:4px solid #f59e0b;background:#fffbeb">' +
-          '<div class="rvs-sec-lbl" style="color:#92400e">⚠️ SALAH RAK / STATUS (' + wrongList.length + ')</div>' +
+          '<div class="rvs-sec-lbl" style="color:#92400e">⚠️ SALAH RAK / STATUS — BISA LANGSUNG FIX (' + wrongList.length + ')</div>' +
           wrongList.map(function (w) {
-            return '<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:4px 0;border-bottom:1px solid #fde68a"><span><b>' + esc(w.label) + '</b> · ' + esc(w.box.partName) + '</span><span style="background:#0a2540;color:#fff;padding:1px 7px;border-radius:4px;font-weight:800">Seharusnya: ' + esc(w.box.status === 'PACKED' ? 'PACKING' : w.box.rack) + '</span></div>';
+            return '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;padding:5px 0;border-bottom:1px solid #fde68a;gap:6px">' +
+              '<span><b>' + esc(w.label) + '</b> · ' + esc(w.box.partName) + ' (Data: ' + esc(w.box.status === 'PACKED' ? 'PACK' : w.box.rack) + ')</span>' +
+              '<button type="button" class="rfgm-abtn edit" data-fgedit="' + esc(w.box.label) + '">✏️ Fix Rak</button>' +
+            '</div>';
           }).join('') +
-        '</div>'
-      ) : '') +
-
-      (unkList.length > 0 ? (
-        '<div class="rvs-card" style="border-left:4px solid #8b5cf6;background:#f5f3ff">' +
-          '<div class="rvs-sec-lbl" style="color:#5b21b6">❓ BELUM SYNC DI CLOUD FG (' + unkList.length + ')</div>' +
-          '<div style="font-size:11.5px;font-weight:800">' + esc(unkList.join(', ')) + '</div>' +
         '</div>'
       ) : '') +
 
@@ -6690,7 +7509,10 @@
         expected.map(function (b) {
           var sc = fgUi.stoScanned[String(b.label || '').toUpperCase()];
           var ok = sc && sc.st === 'ok';
-          return '<div style="display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid #f1f5f9;font-size:11.5px;background:' + (ok ? '#f0fdf4' : '#fff') + '"><div><b>' + (ok ? '✅ ' : '⏳ ') + esc(b.rack) + '</b> · <span style="font-family:Consolas,monospace;font-weight:800">' + esc(b.label) + '</span><div style="font-size:10.5px;color:#475569">' + esc(b.customer || '-') + ' · <b>' + esc(b.partName) + '</b></div></div><div style="font-weight:900">' + Number(b.qty || 0).toLocaleString() + '</div></div>';
+          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid #f1f5f9;font-size:11.5px;background:' + (ok ? '#f0fdf4' : '#fff') + ';gap:6px">' +
+            '<div style="min-width:0;flex:1"><b>' + (ok ? '✅ ' : '⏳ ') + esc(b.rack) + '</b> · <span style="font-family:Consolas,monospace;font-weight:800">' + esc(b.label) + '</span><div style="font-size:10.5px;color:#475569">' + esc(b.customer || '-') + ' · <b>' + esc(b.partName) + '</b> (' + Number(b.qty || 0).toLocaleString() + ')</div></div>' +
+            '<button type="button" class="rfgm-abtn edit" data-fgedit="' + esc(b.label) + '" style="padding:4px 8px">✏️</button>' +
+          '</div>';
         }).join('') +
       '</div>';
 
@@ -6708,77 +7530,25 @@
       a.download = 'STO_FG_' + fgUi.stoRack + '_' + Date.now() + '.csv';
       a.click();
     };
-  }
-
-  /* ═══ 7. INJECT TOMBOL ROOM FG & JEMBATAN PENCARIAN ═══ */
-  function injectSearchBridgeIfNeeded() {
-    if (fgStore.state !== 'loaded' || !localStorage.getItem('rct_user_id')) return;
-    var h = String(window.location.hash || '').replace(/^#/, '').trim();
-    if (!h || document.getElementById('rv-fg-search-bridge')) return;
-    var q = '';
-    if (h.toUpperCase().indexOf('SEARCH:') === 0) q = safeDec(h.slice(7)).trim().toUpperCase();
-    else if (/^A\d+(?:-\d+)?$/i.test(h)) q = h.toUpperCase();
-    if (!q) return;
-
-    var hits = fgStore.boxes.filter(function (b) {
-      if (!b || (b.status !== 'RACK_A' && b.status !== 'PACKED') || b.hiddenBySet) return false;
-      return [b.label, b.rack, b.customer, b.partName, b.salePno, b.prodPno].join(' ').toUpperCase().indexOf(q) !== -1;
-    });
-    if (!hits.length) return;
-    var content = document.getElementById('content');
-    var card = content && content.querySelector('.result-card');
-    if (!card) return;
-
-    var wrap = document.createElement('div');
-    wrap.id = 'rv-fg-search-bridge';
-    wrap.style.padding = '10px 12px 4px';
-    wrap.innerHTML = '<button type="button" class="rv-fg-home-btn" style="margin:0">🏁 Ditemukan ' + hits.length + ' Box di Room Finish Good (' + esc(q) + ') — Buka →</button>';
-    wrap.querySelector('button').onclick = function () { openMobileFgRoom(q); };
-    card.insertBefore(wrap, card.children[1] || null);
-  }
-
-  function injectFgEntryButtons() {
-    var authed = !!localStorage.getItem('rct_user_id') && !document.body.classList.contains('qr-card-mode');
-    var syncBar = document.getElementById('sync-info');
-    var hdrBtn = document.getElementById('rv-hdr-fg-btn');
-    if (!authed) { if (hdrBtn) hdrBtn.remove(); return; }
-
-    var wantFg = sessionStorage.getItem('rct_want_fg_room');
-    if (wantFg) { sessionStorage.removeItem('rct_want_fg_room'); openMobileFgRoom(wantFg); }
-    if (fgStore.state === 'idle') fetchFgCloudData(false);
-
-    if (syncBar && !hdrBtn) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.id = 'rv-hdr-fg-btn'; b.innerHTML = '🏁 Room FG';
-      b.onclick = function () { openMobileFgRoom(''); };
-      syncBar.appendChild(b);
-    }
-
-    var hash = String(window.location.hash || '').replace(/^#/, '').trim();
-    if (!hash) {
-      var content = document.getElementById('content');
-      var rList = content && content.querySelector('.rack-list');
-      if (rList && !content.querySelector('#rv-fg-home-entry')) {
-        var hb = document.createElement('button');
-        hb.type = 'button'; hb.id = 'rv-fg-home-entry'; hb.className = 'rv-fg-home-btn';
-        hb.innerHTML = '🏁 ROOM FINISH GOOD (ZONA RAK A)';
-        hb.onclick = function () { openMobileFgRoom(''); };
-        rList.insertBefore(hb, rList.firstChild);
-      }
-    }
-    injectSearchBridgeIfNeeded();
+    bindFgCardActionButtons(container);
   }
 
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && (getFgQrParams() || fgUi.roomOpen)) fetchFgCloudData(true);
+    if (!document.hidden && (getFgQrParams() || fgUi.roomOpen || !!localStorage.getItem('rct_user_id'))) {
+      fetchFgCloudData(true);
+    }
   });
 
-  function checkFgRoute() { renderFgQrCard(); setTimeout(injectFgEntryButtons, 80); }
-  checkFgRoute();
-  window.addEventListener('DOMContentLoaded', checkFgRoute);
-  window.addEventListener('load', checkFgRoute);
-  window.addEventListener('hashchange', checkFgRoute);
-  setInterval(injectFgEntryButtons, 1300);
+  function onRouteOrLoad() {
+    renderFgQrCard();
+    setTimeout(enhanceMainViewerWithFg, 60);
+  }
+
+  onRouteOrLoad();
+  window.addEventListener('DOMContentLoaded', onRouteOrLoad);
+  window.addEventListener('load', onRouteOrLoad);
+  window.addEventListener('hashchange', onRouteOrLoad);
+  setInterval(enhanceMainViewerWithFg, 1100);
 })();
 </script>
 </body>
