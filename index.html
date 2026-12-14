@@ -5829,25 +5829,36 @@
 
     try {
       var parsed = null;
-      var tok = getPairedToken();
-      var headers = tok.length >= 15 ? { 'Authorization': 'token ' + tok } : {};
+      /* 1. Sama persis dengan fetchLatestGistJson Komponen: GET tanpa header token + raw_url SHA 0-cache */
       try {
-        var apiRes = await fetch('https://api.github.com/gists/' + GIST_ID + '?_fg=' + Date.now(), { cache: 'no-store', headers: headers });
-        if (apiRes.ok) {
+        var apiRes = await fetch('https://api.github.com/gists/' + GIST_ID + '?_rtfg=' + Date.now(), { cache: 'no-store', mode: 'cors' });
+        if (!apiRes.ok) {
+          var tok = getPairedToken();
+          if (tok.length >= 15) {
+            apiRes = await fetch('https://api.github.com/gists/' + GIST_ID + '?_rtfg2=' + Date.now(), {
+              cache: 'no-store',
+              headers: { 'Authorization': 'token ' + tok }
+            });
+          }
+        }
+        if (apiRes && apiRes.ok) {
           var meta = await apiRes.json();
           var f = meta && meta.files && meta.files[FG_FILE];
           if (f) {
-            if (!f.truncated && typeof f.content === 'string') parsed = JSON.parse(f.content);
-            else if (f.raw_url) {
-              var rawSha = await fetch(f.raw_url, { cache: 'no-store' });
-              if (rawSha.ok) parsed = JSON.parse(await rawSha.text());
+            if (!f.truncated && typeof f.content === 'string') {
+              parsed = JSON.parse(f.content);
+            } else if (f.raw_url) {
+              /* raw_url memiliki kode SHA commit terbaru sehingga 100% bebas cache 5 menit GitHub */
+              var shaRes = await fetch(f.raw_url, { cache: 'no-store', mode: 'cors' });
+              if (shaRes.ok) parsed = JSON.parse(await shaRes.text());
             }
           }
         }
       } catch (e1) {}
 
+      /* 2. Fallback Raw URL seperti DATA_URL Komponen */
       if (!parsed) {
-        var rawRes = await fetch(FG_RAW_URL + '?t=' + Date.now(), { cache: 'no-store' });
+        var rawRes = await fetch(FG_RAW_URL + '?t=' + Date.now(), { cache: 'no-store', mode: 'cors' });
         if (!rawRes.ok) throw new Error('HTTP ' + rawRes.status);
         parsed = JSON.parse(await rawRes.text());
       }
@@ -5863,6 +5874,17 @@
       enhanceMainViewerWithFg();
     }
     return fgStore.rawDoc;
+  }
+
+  /* Sambungkan ke tombol 🔄 Refresh utama Komponen agar sekali klik me-refresh Komponen + FG sekaligus */
+  if (typeof window.__reloadLiveGistData === 'function' && !window.__reloadLiveGistData.__fgHooked) {
+    var origReloadKomp = window.__reloadLiveGistData;
+    var combinedReload = function () {
+      fetchFgCloudData(true);
+      return origReloadKomp();
+    };
+    combinedReload.__fgHooked = true;
+    window.__reloadLiveGistData = combinedReload;
   }
 
   /* Atomic Cloud Commit: Tarik JSON Terbaru -> Modifikasi -> PATCH ke Gist (Anti-Timpa Data PC) */
