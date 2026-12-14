@@ -7698,7 +7698,7 @@
      ADD-ON CLOUD USER LOGIN, ROLE RBAC & SETTING HP [HIDDEN SANDI + ANTI-LOOP]
      - Input Login Hidden (••••) tanpa bocoran contoh ID + Info "Sandi Login Salah"
      - Role VIEWER: 100% hanya View/Review (semua tombol Edit Komponen & FG dikunci)
-     - Role EDITOR: Bisa Edit Lokasi Komponen & FG memakai PIN akun dari Cloud
+     - Role EDITOR: Edit Lokasi Komponen & FG memakai PIN akun dari Cloud
      - Role ADMIN : All Access + Tombol ⚙️ Setting (Kelola User & Custom Rak dari HP)
      ═════════════════════════════════════════════════════════════════════ -->
 <style>
@@ -8164,7 +8164,7 @@
           disp.parentNode.insertBefore(pill, disp.nextSibling);
         }
         var cls = 'rv-role-pill ' + (role === 'ADMIN' ? 'admin' : (role === 'EDITOR' ? 'editor' : 'viewer'));
-        var lbl = role === 'ADMIN' ? '👑 ADMIN ALL' : (role === 'EDITOR' ? '✏️ EDITOR' : '👁️ VIEW');
+        var lbl = role === 'ADMIN' ? '👑 ADMIN' : (role === 'EDITOR' ? '✏️ EDITOR' : '👁️ VIEW');
         if (pill.className !== cls) pill.className = cls;
         if (pill.textContent !== lbl) pill.textContent = lbl;
       }
@@ -8304,8 +8304,8 @@
             '<div><label class="rfge-lbl">Kode / ID Login</label><input type="password" class="rfge-inp" id="adm-u-id" value="' + esc(d.id) + '" placeholder="••••" ' + (d.isEdit ? 'readonly style="background:#e2e8f0"' : '') + '></div>' +
             '<div><label class="rfge-lbl">Hak Akses</label><select class="rfge-sel" id="adm-u-role">' +
               '<option value="VIEWER"' + (d.role === 'VIEWER' ? ' selected' : '') + '>👁️ VIEW</option>' +
-              '<option value="EDITOR"' + (d.role === 'EDITOR' ? ' selected' : '') + '>✏️ BISA EDIT</option>' +
-              '<option value="ADMIN"' + (d.role === 'ADMIN' ? ' selected' : '') + '>👑 ADMIN ALL</option>' +
+              '<option value="EDITOR"' + (d.role === 'EDITOR' ? ' selected' : '') + '>✏️ EDIT</option>' +
+              '<option value="ADMIN"' + (d.role === 'ADMIN' ? ' selected' : '') + '>👑 ADMIN</option>' +
             '</select></div>' +
           '</div>' +
           '<div style="margin-bottom:8px"><label class="rfge-lbl">Nama Tampilan User</label><input type="text" class="rfge-inp" id="adm-u-name" value="' + esc(d.name) + '" placeholder="Misal: Budi - WH"></div>' +
