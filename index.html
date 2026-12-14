@@ -8101,7 +8101,7 @@
       var origRve = window.__rveOpenEdit;
       var wrappedRve = function (opts) {
         if (localStorage.getItem('rct_user_id') && getActiveRole() === 'VIEWER') {
-          alert('👁️ Akun Anda berstatus VIEW SAJA (Review) — Tidak dapat mengubah lokasi rak.');
+          alert('👁️ Akun Anda berstatus VIEW (Review) — Tidak dapat mengubah lokasi rak.');
           return;
         }
         return origRve(opts);
@@ -8114,7 +8114,7 @@
       var origFgEd = window.__openFgEditorModal;
       var wrappedFgEd = function (ctx) {
         if (localStorage.getItem('rct_user_id') && getActiveRole() === 'VIEWER') {
-          alert('👁️ Akun Anda berstatus VIEW SAJA (Review) — Hubungi Admin jika butuh akses Edit.');
+          alert('👁️ Akun Anda berstatus VIEW (Review) — Hubungi Admin jika butuh akses Edit.');
           return;
         }
         return origFgEd(ctx);
@@ -8164,7 +8164,7 @@
           disp.parentNode.insertBefore(pill, disp.nextSibling);
         }
         var cls = 'rv-role-pill ' + (role === 'ADMIN' ? 'admin' : (role === 'EDITOR' ? 'editor' : 'viewer'));
-        var lbl = role === 'ADMIN' ? '👑 ADMIN ALL' : (role === 'EDITOR' ? '✏️ EDITOR' : '👁️ VIEW SAJA');
+        var lbl = role === 'ADMIN' ? '👑 ADMIN ALL' : (role === 'EDITOR' ? '✏️ EDITOR' : '👁️ VIEW');
         if (pill.className !== cls) pill.className = cls;
         if (pill.textContent !== lbl) pill.textContent = lbl;
       }
@@ -8303,7 +8303,7 @@
           '<div class="rfge-grid2">' +
             '<div><label class="rfge-lbl">Kode / ID Login</label><input type="password" class="rfge-inp" id="adm-u-id" value="' + esc(d.id) + '" placeholder="••••" ' + (d.isEdit ? 'readonly style="background:#e2e8f0"' : '') + '></div>' +
             '<div><label class="rfge-lbl">Hak Akses</label><select class="rfge-sel" id="adm-u-role">' +
-              '<option value="VIEWER"' + (d.role === 'VIEWER' ? ' selected' : '') + '>👁️ VIEW SAJA</option>' +
+              '<option value="VIEWER"' + (d.role === 'VIEWER' ? ' selected' : '') + '>👁️ VIEW</option>' +
               '<option value="EDITOR"' + (d.role === 'EDITOR' ? ' selected' : '') + '>✏️ BISA EDIT</option>' +
               '<option value="ADMIN"' + (d.role === 'ADMIN' ? ' selected' : '') + '>👑 ADMIN ALL</option>' +
             '</select></div>' +
@@ -8322,7 +8322,7 @@
 
         rbac.users.map(function (u) {
           var isAct = u.active !== false;
-          var rTag = u.role === 'ADMIN' ? '👑 ADMIN' : (u.role === 'EDITOR' ? '✏️ EDITOR' : '👁️ VIEW SAJA');
+          var rTag = u.role === 'ADMIN' ? '👑 ADMIN' : (u.role === 'EDITOR' ? '✏️ EDITOR' : '👁️ VIEW');
           return '<div class="rvs-card" style="padding:10px;opacity:' + (isAct ? '1' : '0.55') + '">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
               '<div>' +
