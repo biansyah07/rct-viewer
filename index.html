@@ -7695,8 +7695,8 @@
 </script>
 
  <!-- ═════════════════════════════════════════════════════════════════════
-     ADD-ON CLOUD USER LOGIN, ROLE RBAC (ADMIN/EDITOR/VIEWER) & SETTING HP [FIXED ANTI-LOOP]
-     - Login RCT Viewer otomatis baca anggota baru, Password, & Status Aktif dari Cloud
+     ADD-ON CLOUD USER LOGIN, ROLE RBAC & SETTING HP [HIDDEN SANDI + ANTI-LOOP]
+     - Input Login Hidden (••••) tanpa bocoran contoh ID + Info "Sandi Login Salah"
      - Role VIEWER: 100% hanya View/Review (semua tombol Edit Komponen & FG dikunci)
      - Role EDITOR: Bisa Edit Lokasi Komponen & FG memakai PIN akun dari Cloud
      - Role ADMIN : All Access + Tombol ⚙️ Setting (Kelola User & Custom Rak dari HP)
@@ -7733,6 +7733,24 @@
   .rv-role-pill.admin { background: #fef08a; color: #854d0e; }
   .rv-role-pill.editor { background: #bfdbfe; color: #1e3a8a; }
   .rv-role-pill.viewer { background: #e2e8f0; color: #334155; }
+
+  .rv-peek-btn {
+    background: none; border: none; font-size: 16px; cursor: pointer;
+    padding: 4px 2px 4px 8px; opacity: 0.65; flex-shrink: 0;
+  }
+  .rv-peek-btn:active { opacity: 1; transform: scale(0.95); }
+
+  #rv-login-err {
+    display: none; background: #fee2e2; color: #991b1b; border: 1.5px solid #f87171;
+    border-radius: 8px; padding: 10px 12px; margin: 8px 0 14px;
+    font-size: 12px; font-weight: 800; text-align: center;
+  }
+  @keyframes rvShake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+  .rv-shake { animation: rvShake 0.35s ease; border-color: #ef4444 !important; background: #fef2f2 !important; }
 
   #rv-adm-modal {
     position: fixed; inset: 0; z-index: 2147483647; background: rgba(15,23,42,0.86);
@@ -7909,7 +7927,7 @@
     var hit = uid ? findUserByCleanId(uid) : rbac.users.find(function (x) { return x.name === curName; });
     if (hit) {
       if (hit.active === false) {
-        alert('⛔ Akun [' + hit.name + '] telah dinonaktifkan oleh Admin.');
+        alert('⛔ Akun Anda telah dinonaktifkan oleh Admin.');
         if (typeof window.logout === 'function') window.logout(true);
         return;
       }
@@ -7918,42 +7936,98 @@
     scheduleDecorate();
   }
 
-  /* ═══ 1. FORM LOGIN CLOUD + PASSWORD ═══ */
+  /* ═══ 1. FORM LOGIN HIDDEN SANDI (••••) + PESAN "SANDI LOGIN SALAH" ═══ */
+  function showLoginErrorMsg(msg, targetBoxEl) {
+    var errEl = document.getElementById('rv-login-err');
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.style.display = 'block';
+    }
+    if (targetBoxEl) {
+      targetBoxEl.classList.remove('rv-shake');
+      void targetBoxEl.offsetWidth;
+      targetBoxEl.classList.add('rv-shake');
+    }
+  }
+
   function enhanceLoginFormIfPresent() {
     var form = document.getElementById('login-form');
     if (!form || form.getAttribute('data-rbac-enhanced') === '1') return;
     form.setAttribute('data-rbac-enhanced', '1');
 
     var inp = document.getElementById('employee-id-input');
+    var idBox = inp && inp.parentNode;
+
     if (inp) {
       inp.removeAttribute('pattern');
-      inp.setAttribute('type', 'text');
-      inp.setAttribute('placeholder', 'ID (cth: 18 / 25)');
+      inp.removeAttribute('inputmode');
+      /* Hidden / Sensor ketikan ID/Kode Login (••••••) & Tanpa bocoran contoh angka */
+      inp.setAttribute('type', 'password');
+      inp.setAttribute('placeholder', '••••••');
+      inp.setAttribute('autocomplete', 'off');
+      inp.style.letterSpacing = '4px';
+
+      var peekIdBtn = document.createElement('button');
+      peekIdBtn.type = 'button';
+      peekIdBtn.className = 'rv-peek-btn';
+      peekIdBtn.title = 'Tampilkan / Sembunyikan';
+      peekIdBtn.textContent = '👁️';
+      peekIdBtn.onclick = function () {
+        var isHidden = inp.getAttribute('type') === 'password';
+        inp.setAttribute('type', isHidden ? 'text' : 'password');
+        inp.style.letterSpacing = isHidden ? '1px' : '4px';
+        peekIdBtn.textContent = isHidden ? '🙈' : '👁️';
+        inp.focus();
+      };
+      if (idBox) idBox.appendChild(peekIdBtn);
     }
 
+    /* Kolom Sandi Tambahan (Hanya terbuka setelah klik Masuk jika akun dipasangi Password ekstra, tidak auto-bocor saat ngetik) */
     var passWrap = document.createElement('div');
     passWrap.id = 'rv-cloud-pass-wrap';
-    passWrap.style.cssText = 'display:none;margin:10px 0 12px';
+    passWrap.style.cssText = 'display:none;margin:10px 0 8px';
     passWrap.innerHTML =
-      '<label style="font-size:11px;font-weight:800;color:#1e40af;text-transform:uppercase;">🔑 Password Akun:</label>' +
-      '<input id="rv-cloud-pass-inp" type="password" placeholder="Masukkan password..." ' +
-      'style="width:100%;box-sizing:border-box;border:2px solid #60a5fa;border-radius:8px;padding:11px 12px;margin-top:5px;font-size:15px;font-weight:800;background:#eff6ff;outline:none;color:#0f172a">';
+      '<label style="font-size:11px;font-weight:800;color:#1e40af;text-transform:uppercase;">🔑 Sandi Login:</label>' +
+      '<div id="rv-pass-box-inner" style="display:flex;align-items:center;border:2px solid #60a5fa;border-radius:8px;padding:0 12px;margin-top:5px;background:#eff6ff">' +
+        '<input id="rv-cloud-pass-inp" type="password" placeholder="••••••" autocomplete="off" ' +
+        'style="flex:1;border:none;background:transparent;padding:11px 0;font-size:16px;font-weight:900;letter-spacing:4px;outline:none;color:#0f172a">' +
+        '<button type="button" class="rv-peek-btn" id="rv-peek-pass-btn">👁️</button>' +
+      '</div>';
 
-    var idBox = inp && inp.parentNode;
+    var errBox = document.createElement('div');
+    errBox.id = 'rv-login-err';
+
     if (idBox && idBox.parentNode) {
       idBox.parentNode.insertBefore(passWrap, idBox.nextSibling);
+      idBox.parentNode.insertBefore(errBox, passWrap.nextSibling);
+    }
+
+    var passInp = document.getElementById('rv-cloud-pass-inp');
+    var peekPassBtn = document.getElementById('rv-peek-pass-btn');
+    if (peekPassBtn && passInp) {
+      peekPassBtn.onclick = function () {
+        var isH = passInp.getAttribute('type') === 'password';
+        passInp.setAttribute('type', isH ? 'text' : 'password');
+        passInp.style.letterSpacing = isH ? '1px' : '4px';
+        peekPassBtn.textContent = isH ? '🙈' : '👁️';
+        passInp.focus();
+      };
     }
 
     if (inp) {
       inp.addEventListener('input', function () {
-        var clean = inp.value.trim().toUpperCase().replace(/^VPH/i, '').replace(/[^A-Z0-9]/g, '');
-        var u = findUserByCleanId(clean);
-        var needPass = !!(u && u.active !== false && String(u.password || '') !== '');
-        passWrap.style.display = needPass ? 'block' : 'none';
-        if (!needPass) {
-          var pEl = document.getElementById('rv-cloud-pass-inp');
-          if (pEl) pEl.value = '';
+        if (errBox) errBox.style.display = 'none';
+        if (idBox) idBox.classList.remove('rv-shake');
+        /* Jika ganti ID, sembunyikan lagi kotak sandi tambahan */
+        if (passWrap.style.display !== 'none') {
+          passWrap.style.display = 'none';
+          if (passInp) passInp.value = '';
         }
+      });
+    }
+    if (passInp) {
+      passInp.addEventListener('input', function () {
+        if (errBox) errBox.style.display = 'none';
       });
     }
   }
@@ -7964,21 +8038,26 @@
     e.stopImmediatePropagation();
 
     var inp = document.getElementById('employee-id-input');
+    var idBox = inp && inp.parentNode;
     var passWrap = document.getElementById('rv-cloud-pass-wrap');
+    var passBoxInner = document.getElementById('rv-pass-box-inner');
     var passInp = document.getElementById('rv-cloud-pass-inp');
     var btn = e.target.querySelector('button[type="submit"]');
     var rawId = (inp ? inp.value : '').trim().toUpperCase().replace(/^VPH/i, '').replace(/[^A-Z0-9]/g, '');
-    if (!rawId) return;
+    if (!rawId) {
+      showLoginErrorMsg('❌ Masukkan Sandi / Kode Login terlebih dahulu!', idBox);
+      return;
+    }
 
     var origTxt = btn ? btn.textContent : '🔓 MASUK SISTEM';
-    if (btn) { btn.disabled = true; btn.textContent = '⏳ Memeriksa Akun...'; }
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Memverifikasi...'; }
     if (!rbac.loaded) await loadCloudUsersAndConfig();
     if (btn) { btn.disabled = false; btn.textContent = origTxt; }
 
     var hit = findUserByCleanId(rawId);
     if (!hit || hit.active === false) {
-      alert('❌ AKSES DITOLAK!\nID Karyawan VPH' + rawId + ' tidak terdaftar atau dinonaktifkan Admin.');
-      if (inp) inp.value = '';
+      showLoginErrorMsg('❌ Sandi / Kode Login salah! Silakan coba lagi.', idBox);
+      if (inp) { inp.value = ''; inp.focus(); }
       return;
     }
 
@@ -7987,11 +8066,10 @@
       if (passWrap && passWrap.style.display === 'none') {
         passWrap.style.display = 'block';
         if (passInp) passInp.focus();
-        alert('🔑 Akun ' + hit.name + ' memakai Password. Silakan masukkan Password Anda.');
         return;
       }
       if (!passInp || passInp.value !== reqPass) {
-        alert('❌ PASSWORD SALAH!');
+        showLoginErrorMsg('❌ Sandi Login salah! Silakan periksa kembali.', passBoxInner);
         if (passInp) { passInp.value = ''; passInp.focus(); }
         return;
       }
@@ -8077,13 +8155,8 @@
       var disp = document.getElementById('user-id-display');
       if (loggedIn && badge && disp) {
         var wantedName = localStorage.getItem('rct_user_id') || '-';
-        /* PENTING: Hanya tulis ke DOM jika teks benar-benar berbeda (mencegah loop) */
-        if (disp.textContent !== wantedName) {
-          disp.textContent = wantedName;
-        }
-        if (badge.style.display !== 'block') {
-          badge.style.display = 'block';
-        }
+        if (disp.textContent !== wantedName) disp.textContent = wantedName;
+        if (badge.style.display !== 'block') badge.style.display = 'block';
         var pill = document.getElementById('rv-role-badge-pill');
         if (!pill) {
           pill = document.createElement('div');
@@ -8131,7 +8204,7 @@
     }, 140);
   }
 
-  /* ═══ 3. PANEL ADMIN SETTING DI HP ═══ */
+  /* ═══ 3. PANEL ADMIN SETTING DI HP (PASSWORD & PIN IKUT DISENSOR ••••) ═══ */
   async function saveAdminChangesToCloud(mutatorFn) {
     var tok = String(localStorage.getItem(TOKEN_KEY) || '').trim();
     if (tok.length < 15) {
@@ -8214,6 +8287,7 @@
           renderMobileAdminBody();
         } else {
           alert('❌ PIN Admin salah!');
+          document.getElementById('rvadm-pin-inp').value = '';
         }
       };
       document.getElementById('rvadm-pin-btn').onclick = checkPin;
@@ -8225,20 +8299,21 @@
       var d = rbac.userDraft || { isEdit: false, origId: '', id: '', name: '', role: 'VIEWER', password: '', pin: '' };
       body.innerHTML =
         '<div class="rvs-card" style="border:1.8px solid #10b981;background:#f0fdf4">' +
-          '<div style="font-size:11.5px;font-weight:900;color:#065f46;margin-bottom:8px">' + (d.isEdit ? ('✏️ EDIT USER: VPH' + esc(d.origId)) : '➕ TAMBAH USER BARU') + '</div>' +
+          '<div style="font-size:11.5px;font-weight:900;color:#065f46;margin-bottom:8px">' + (d.isEdit ? '✏️ EDIT AKUN ANGGOTA' : '➕ TAMBAH USER BARU') + '</div>' +
           '<div class="rfge-grid2">' +
-            '<div><label class="rfge-lbl">No ID (Angka)</label><input type="text" class="rfge-inp" id="adm-u-id" value="' + esc(d.id) + '" placeholder="25" ' + (d.isEdit ? 'readonly style="background:#e2e8f0"' : '') + '></div>' +
+            '<div><label class="rfge-lbl">Kode / ID Login</label><input type="password" class="rfge-inp" id="adm-u-id" value="' + esc(d.id) + '" placeholder="••••" ' + (d.isEdit ? 'readonly style="background:#e2e8f0"' : '') + '></div>' +
             '<div><label class="rfge-lbl">Hak Akses</label><select class="rfge-sel" id="adm-u-role">' +
               '<option value="VIEWER"' + (d.role === 'VIEWER' ? ' selected' : '') + '>👁️ VIEW SAJA</option>' +
               '<option value="EDITOR"' + (d.role === 'EDITOR' ? ' selected' : '') + '>✏️ BISA EDIT</option>' +
               '<option value="ADMIN"' + (d.role === 'ADMIN' ? ' selected' : '') + '>👑 ADMIN ALL</option>' +
             '</select></div>' +
           '</div>' +
-          '<div style="margin-bottom:8px"><label class="rfge-lbl">Nama User</label><input type="text" class="rfge-inp" id="adm-u-name" value="' + esc(d.name) + '" placeholder="VPH25 - Budi"></div>' +
+          '<div style="margin-bottom:8px"><label class="rfge-lbl">Nama Tampilan User</label><input type="text" class="rfge-inp" id="adm-u-name" value="' + esc(d.name) + '" placeholder="Misal: Budi - WH"></div>' +
           '<div class="rfge-grid2">' +
-            '<div><label class="rfge-lbl">Password Login (Opsional)</label><input type="text" class="rfge-inp" id="adm-u-pass" value="' + esc(d.password || '') + '" placeholder="Kosong = Tanpa Pass"></div>' +
-            '<div><label class="rfge-lbl">PIN Edit (4-6 Angka)</label><input type="tel" maxlength="6" class="rfge-inp" id="adm-u-pin" value="' + esc(d.pin || '') + '" placeholder="Wajib Editor/Admin"></div>' +
+            '<div><label class="rfge-lbl">Sandi Tambahan (Opsional)</label><input type="password" class="rfge-inp" id="adm-u-pass" value="' + esc(d.password || '') + '" placeholder="Kosong = Cukup Kode"></div>' +
+            '<div><label class="rfge-lbl">PIN Edit (4-6 Angka)</label><input type="password" inputmode="numeric" maxlength="6" class="rfge-inp" id="adm-u-pin" value="' + esc(d.pin || '') + '" placeholder="••••"></div>' +
           '</div>' +
+          '<div style="margin-bottom:8px;text-align:right"><a href="javascript:void(0)" id="adm-tog-show" style="font-size:11px;font-weight:800;color:#0284c7">👁️ Tampilkan / Sembunyikan Isi Form</a></div>' +
           '<div style="display:flex;gap:6px">' +
             '<button type="button" class="rvs-btn success" id="adm-u-save" style="flex:1;padding:11px">' + (d.isEdit ? '💾 Simpan Perubahan' : '➕ Tambah Akun') + '</button>' +
             (d.isEdit ? '<button type="button" class="rvs-btn navy" id="adm-u-cancel">Batal</button>' : '') +
@@ -8251,10 +8326,11 @@
           return '<div class="rvs-card" style="padding:10px;opacity:' + (isAct ? '1' : '0.55') + '">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
               '<div>' +
-                '<b style="font-size:13px">' + esc(u.name) + '</b> <span style="font-family:Consolas,monospace;font-size:11px;color:#64748b">(ID: ' + esc(u.id) + ')</span>' +
+                '<b style="font-size:13px">' + esc(u.name) + '</b>' +
                 '<div style="font-size:10.5px;margin-top:3px;font-weight:800;color:#047857">' + rTag +
-                  ' · Pass: ' + (u.password ? ('🔑 ' + esc(u.password)) : 'Tanpa Pass') +
-                  (u.role !== 'VIEWER' ? (' · PIN: ' + esc(u.pin || '-')) : '') +
+                  ' · Kode: ••••' +
+                  ' · Sandi: ' + (u.password ? '🔑 ••••' : 'Tanpa Sandi') +
+                  (u.role !== 'VIEWER' ? (' · PIN: ' + (u.pin ? '••••' : '⚠️ Kosong')) : '') +
                 '</div>' +
               '</div>' +
               '<div style="display:flex;gap:4px;flex-shrink:0">' +
@@ -8266,15 +8342,21 @@
           '</div>';
         }).join('');
 
+      document.getElementById('adm-tog-show').onclick = function () {
+        ['adm-u-id', 'adm-u-pass', 'adm-u-pin'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.type = (el.type === 'password' ? 'text' : 'password');
+        });
+      };
+
       document.getElementById('adm-u-save').onclick = async function (e) {
         var uid = String(document.getElementById('adm-u-id').value || '').trim().toUpperCase().replace(/^VPH/i, '').replace(/[^A-Z0-9]/g, '');
         var uname = String(document.getElementById('adm-u-name').value || '').trim();
         var urole = document.getElementById('adm-u-role').value;
         var upass = String(document.getElementById('adm-u-pass').value || '').trim();
         var upin = String(document.getElementById('adm-u-pin').value || '').replace(/[^0-9]/g, '');
-        if (!uid) return alert('❌ Nomor ID wajib diisi!');
-        if (!uname) uname = 'VPH' + uid;
-        else if (!/^VPH/i.test(uname) && uid !== '0') uname = 'VPH' + uid + ' - ' + uname;
+        if (!uid) return alert('❌ Kode / ID Login wajib diisi!');
+        if (!uname) uname = 'STAFF - ' + uid.slice(-2);
         if ((urole === 'ADMIN' || urole === 'EDITOR') && upin.length < 4) return alert('❌ PIN Edit minimal 4 angka untuk Editor/Admin!');
 
         e.currentTarget.textContent = '⏳ Menyimpan...';
@@ -8284,7 +8366,7 @@
             if (!t) return false;
             t.name = uname; t.role = urole; t.password = upass; t.pin = urole === 'VIEWER' ? '' : upin;
           } else {
-            if (doc.users.some(function (x) { return x.id === uid; })) { alert('❌ ID VPH' + uid + ' sudah ada!'); return false; }
+            if (doc.users.some(function (x) { return x.id === uid; })) { alert('❌ Kode ID tersebut sudah dipakai akun lain!'); return false; }
             doc.users.push({ id: uid, name: uname, role: urole, password: upass, pin: urole === 'VIEWER' ? '' : upin, active: true });
           }
           return true;
@@ -8314,7 +8396,7 @@
       body.querySelectorAll('[data-admdel]').forEach(function (b) {
         b.onclick = function () {
           var uid = b.getAttribute('data-admdel');
-          if (!confirm('🗑️ Hapus akun VPH' + uid + '?')) return;
+          if (!confirm('🗑️ Hapus akun ini?')) return;
           saveAdminChangesToCloud(function (doc) {
             doc.users = doc.users.filter(function (x) { return x.id !== uid; });
             return true;
@@ -8384,7 +8466,6 @@
     });
   }
 
-  /* Boot tanpa MutationObserver langsung (pakai Debounce & Interval aman anti-freeze) */
   loadCloudUsersAndConfig();
   decorateHeaderAndPatchRackCount();
   window.addEventListener('hashchange', scheduleDecorate);
