@@ -432,8 +432,8 @@
  '<button type="button" onclick="window.__reloadLiveGistData()">🔄 Refresh</button>';
  }
  function isPalletQrHash() {
- var h = (location.hash || '').replace(/^#/, '').trim();
- return /^label=/i.test(h);
+   var h = (location.hash || '').replace(/^#/, '').trim();
+   return /^(?:label|fg)=/i.test(h);
  }
  function route() {
  try {
@@ -8755,6 +8755,258 @@
     if (!rbac.isDecorating) scheduleDecorate();
   }).observe(document.body, { childList: true, subtree: true });
   setInterval(decorateHeaderAndPatchRackCount, 1200);
+})();
+</script>
+
+ <!-- ═══ KARTU QR FINISH GOOD PERMANEN — PHC VALEO (IDENTIK KOMPONEN & TANPA LOGIN) ═══ -->
+<style>
+  #rct-fg-qr-overlay { display: none !important; }
+  body.fg-valeo-card-open > *:not(#rct-fg-valeo-overlay):not(#rfgm-edit-modal):not(#rve-modal) {
+    display: none !important;
+  }
+  #rct-fg-valeo-overlay {
+    position: fixed; inset: 0; z-index: 2147483646; background: #e2e8f0; overflow-y: auto;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: 14px 12px 32px; font-family: Arial, Helvetica, sans-serif;
+  }
+  @media print {
+    body.fg-valeo-card-open #rct-fg-valeo-overlay {
+      position: static !important; background: #fff !important; padding: 0 !important; display: block !important;
+    }
+    body.fg-valeo-card-open .valeo-card {
+      width: 185mm !important; max-width: 185mm !important; margin: 0 auto !important;
+      box-shadow: none !important; border: 1.5px solid #1e293b !important;
+    }
+    body.fg-valeo-card-open .vc-sync-banner,
+    body.fg-valeo-card-open .vc-actions { display: none !important; }
+  }
+</style>
+<script>
+(function () {
+  'use strict';
+
+  var GIST_ID = 'b74c1d01a673dfb257e766ac144c42ee';
+  var FG_RAW_URL = 'https://gist.githubusercontent.com/biansyah07/' + GIST_ID + '/raw/rct-fg-stock.json';
+  var fgLiveCache = null;
+  var fgSyncState = 'loading';
+
+  function safeDec(v) {
+    var s = String(v == null ? '' : v);
+    try { return decodeURIComponent(s); } catch (e) { return s; }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '\x26amp;').replace(/</g, '\x26lt;').replace(/>/g, '\x26gt;').replace(/"/g, '\x26quot;');
+  }
+
+  var PHC_VALEO_SVG =
+    '<svg class="vc-logo-svg" viewBox="0 0 256 68" xmlns="http://www.w3.org/2000/svg" aria-label="PHC Valeo">' +
+    '<path fill="#EA4405" fill-rule="evenodd" d="M2,31 C2,20 10,14 20,14 C31,14 38,21 38,31 C38,41 31,48 21,48 C16,48 13.5,46.5 12,44.5 L12,60 L2,60 Z M19.5,23 C15,23 12,26.3 12,31 C12,35.7 15,39 19.5,39 C24,39 27.5,35.7 27.5,31 C27.5,26.3 24,23 19.5,23 Z"/>' +
+    '<path fill="#EA4405" d="M41,14 H51 V26.5 H61 V14 H71 V48 H61 V35.5 H51 V48 H41 Z"/>' +
+    '<path fill="#EA4405" d="M105.5,23.5 L97,27.5 C95.6,24.6 93,23 89.8,23 C85,23 81.8,26.4 81.8,31 C81.8,35.6 85,39 89.8,39 C93,39 95.6,37.4 97,34.5 L105.5,38.5 C102.6,44.4 96.9,48 89.8,48 C79.2,48 71.8,40.8 71.8,31 C71.8,21.2 79.2,14 89.8,14 C96.9,14 102.6,17.6 105.5,23.5 Z"/>' +
+    '<text x="116" y="45" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="40" letter-spacing="-1.2" fill="#82BE00">Valeo</text>' +
+    '<path fill="#4A6578" d="M107,45 L134,55.5 Q188,50 252,53 Q188,53.5 129.5,65 Z"/>' +
+    '</svg>';
+
+  function readFgQueryFromUrl() {
+    var h = String(window.location.hash || '').replace(/^#/, '').trim();
+    var q = String(window.location.search || '').replace(/^\?/, '').trim();
+    var raw = '';
+    if (/^fg=/i.test(h)) raw = h;
+    else if (/^fg=/i.test(safeDec(h))) raw = safeDec(h);
+    else if (/(?:^|&)fg=(?:FG|SET)/i.test(q)) raw = q;
+    if (!raw) return null;
+    var p = new URLSearchParams(raw);
+    var code = String(p.get('fg') || '').trim().toUpperCase();
+    if (!code || code === '1') return null;
+    return p;
+  }
+
+  async function pullLiveFgForCard() {
+    fgSyncState = 'loading';
+    renderValeoFgCard();
+    try {
+      var parsed = null;
+      try {
+        var api = await fetch('https://api.github.com/gists/' + GIST_ID + '?_fgc=' + Date.now(), { cache: 'no-store' });
+        if (api.ok) {
+          var meta = await api.json();
+          var f = meta && meta.files && meta.files['rct-fg-stock.json'];
+          if (f) {
+            parsed = (!f.truncated && typeof f.content === 'string')
+              ? JSON.parse(f.content)
+              : await (await fetch(f.raw_url, { cache: 'no-store' })).json();
+          }
+        }
+      } catch (e1) {}
+      if (!parsed) {
+        var r2 = await fetch(FG_RAW_URL + '?_t=' + Date.now(), { cache: 'no-store' });
+        if (r2.ok) parsed = JSON.parse(await r2.text());
+      }
+      if (parsed && Array.isArray(parsed.boxes)) {
+        fgLiveCache = parsed;
+        fgSyncState = 'loaded';
+      } else {
+        fgSyncState = 'error';
+      }
+    } catch (e) {
+      fgSyncState = 'error';
+    }
+    renderValeoFgCard();
+  }
+
+  function renderValeoFgCard() {
+    var params = readFgQueryFromUrl();
+    var existing = document.getElementById('rct-fg-valeo-overlay');
+    if (!params) {
+      if (existing) existing.remove();
+      document.body.classList.remove('fg-valeo-card-open');
+      return;
+    }
+
+    document.body.classList.add('fg-valeo-card-open');
+
+    var labelCode = String(params.get('fg') || '-').trim().toUpperCase();
+    var urlSale = String(params.get('s') || '-').trim().toUpperCase();
+    var urlProd = String(params.get('p') || '-').trim().toUpperCase();
+    var urlRack = String(params.get('r') || '-').trim().toUpperCase();
+    var urlLine = String(params.get('ln') || '').trim().toUpperCase().replace('_', ' · ');
+    var urlMkt  = String(params.get('mk') || '').trim().toUpperCase();
+    var urlQty  = Number(params.get('q') || 0) || 0;
+    var urlDate = String(params.get('d') || '-').trim();
+    var urlCust = String(params.get('c') || 'VPHA FINISH GOOD').trim();
+    var urlName = String(params.get('n') || urlSale).trim();
+
+    var boxes = (fgLiveCache && Array.isArray(fgLiveCache.boxes)) ? fgLiveCache.boxes : [];
+    var hit = boxes.find(function (b) { return b && String(b.label || '').toUpperCase() === labelCode; });
+    var syncTime = (fgLiveCache && fgLiveCache.updatedAt)
+      ? new Date(fgLiveCache.updatedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })
+      : '';
+
+    var salePno  = (hit && hit.salePno) || urlSale;
+    var prodPno  = (hit && hit.prodPno) || urlProd;
+    var customer = (hit && hit.customer) || urlCust;
+    var partName = (hit && hit.partName) || urlName;
+    var market   = (hit && hit.market) || urlMkt;
+    var prodDate = (hit && hit.prodDate) || urlDate;
+    var qty      = hit ? (Number(hit.qty) || 0) : urlQty;
+    var lineTxt  = (hit && (hit.line || hit.type)) || urlLine || 'FINISH GOOD';
+
+    var isPacked = hit && hit.status === 'PACKED';
+    var isDeliv  = hit && hit.status === 'DELIVERED';
+    var lokasi   = hit
+      ? (isPacked ? ('AREA PACKING (Eks ' + (hit.prevRack || hit.rack || '-') + ')') : (isDeliv ? 'SUDAH DELIVERY / TERKIRIM' : (hit.rack || '-')))
+      : (fgSyncState === 'loading' ? (urlRack || 'Memuat...') : (urlRack || 'MENUNGGU SYNC PC'));
+
+    var bannerClass = 'loading';
+    var bannerText  = '⏳ Menarik lokasi Rak A & stok Finish Good real-time...';
+    if (fgSyncState === 'loaded') {
+      if (hit) {
+        if (isDeliv) { bannerClass = 'empty'; bannerText = '🚚 FG INI SUDAH SELESAI DELIVERY (' + (hit.deliveredAt || '-') + ')'; }
+        else if (isPacked) { bannerClass = 'wait'; bannerText = '🟣 SUDAH DIAMBIL LINE PACKING (' + (hit.packedAt || 'Siap Kirim') + ')'; }
+        else { bannerClass = 'live'; bannerText = '🟢 REAL-TIME FINISH GOOD · Sync: ' + (syncTime || 'Terbaru'); }
+      } else {
+        bannerClass = 'wait';
+        bannerText = '🟡 Label FG baru belum masuk Sync — Klik Sync Cloud di PC Room FG';
+      }
+    } else if (fgSyncState === 'error') {
+      bannerClass = 'wait';
+      bannerText = '⚠️ Offline — Menampilkan data bawaan QR Label';
+    }
+
+    var siblings = boxes.filter(function (b) {
+      return b && b.status === 'RACK_A' && salePno && salePno !== '-' && b.salePno === salePno;
+    }).sort(function (a, b) {
+      var ka = String(a.prodDate || '') + '_' + String(a.createdAt || 0);
+      var kb = String(b.prodDate || '') + '_' + String(b.createdAt || 0);
+      return ka < kb ? -1 : (ka > kb ? 1 : 0);
+    });
+
+    var rowsHtml = '';
+    if (siblings.length > 0) {
+      siblings.forEach(function (sb, idx) {
+        var isThis = String(sb.label || '').toUpperCase() === labelCode;
+        rowsHtml +=
+          '<tr style="' + (isThis ? 'background:#eff6ff' : (idx === 0 ? 'background:#f0fdf4' : '')) + '">' +
+            '<td class="vc-td-center">' + (idx + 1) + '</td>' +
+            '<td class="vc-td-part">' + esc(sb.rack) + ' · ' + esc(sb.label) + (isThis ? ' 🎯' : (idx === 0 ? ' ⚡FIFO' : '')) + '</td>' +
+            '<td class="vc-td-name">' + esc(sb.partName || partName) + '<div style="font-size:10.5px;color:#475569">Sale: ' + esc(sb.salePno) + ' · Prod: ' + esc(sb.prodDate || '-') + '</div></td>' +
+            '<td class="vc-td-qty">' + Number(sb.qty || 0).toLocaleString('en-US') + '</td>' +
+          '</tr>';
+      });
+    } else {
+      rowsHtml =
+        '<tr>' +
+          '<td class="vc-td-center">1</td>' +
+          '<td class="vc-td-part">' + esc(salePno) + '</td>' +
+          '<td class="vc-td-name">' + esc(partName) + '<div style="font-size:10.5px;color:#475569">Prod P/No: ' + esc(prodPno) + ' · Tgl: ' + esc(prodDate) + '</div></td>' +
+          '<td class="vc-td-qty">' + Number(qty || 0).toLocaleString('en-US') + '</td>' +
+        '</tr>';
+    }
+
+    var canEdit = (localStorage.getItem('RCT_GITHUB_TOKEN') || '').trim().length >= 15 &&
+                  (localStorage.getItem('rct_user_role') || '') !== 'VIEWER' &&
+                  typeof window.__openFgEditorModal === 'function' && !!hit;
+
+    if (existing) existing.remove();
+    var overlay = document.createElement('div');
+    overlay.id = 'rct-fg-valeo-overlay';
+    overlay.innerHTML =
+      '<div class="vc-sync-banner ' + bannerClass + '"><span>' + esc(bannerText) + '</span></div>' +
+      '<div class="valeo-card">' +
+        '<div class="vc-top">' +
+          '<div class="vc-brand">' +
+            PHC_VALEO_SVG +
+            '<div class="vc-brand-divider"></div>' +
+            '<div class="vc-company">PT. VALEO PYEONGHWA<div style="font-size:10px;color:#059669;font-weight:900">' + esc(lineTxt) + (market ? (' · ' + esc(market)) : '') + '</div></div>' +
+          '</div>' +
+          '<div class="vc-code-box">' +
+            '<div class="vc-code-pill" style="background:#047857">FG LABEL CODE</div>' +
+            '<div class="vc-code-val" style="font-size:clamp(22px,5.8vw,30px)">' + esc(labelCode) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="vc-info">' +
+          '<div>FG LOCATION</div><div>:</div><div class="vc-info-loc' + ((isPacked || isDeliv) ? ' is-empty' : '') + '">' + esc(lokasi) + '</div>' +
+          '<div>CUSTOMER</div><div>:</div><div class="vc-info-model">' + esc(customer) + '</div>' +
+          '<div>MODEL / PART</div><div>:</div><div class="vc-info-model" style="color:#047857">' + esc(partName) + '</div>' +
+        '</div>' +
+        '<div class="vc-table-wrap">' +
+          '<table class="vc-table">' +
+            '<thead><tr><th style="width:10%">NO</th><th style="width:28%">RAK / LABEL</th><th style="width:44%">PART NAME & TGL PROD</th><th style="width:18%">QTY</th></tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+          '</table>' +
+        '</div>' +
+        '<div class="vc-footer">' +
+          '<div class="vc-footer-bar"><div class="vc-bar-navy-left"></div><div class="vc-bar-green"></div><div class="vc-bar-green"></div><div class="vc-bar-navy-line"></div></div>' +
+          '<div class="vc-tagline">DRIVING A BETTER TOMORROW</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="vc-actions">' +
+        (canEdit ? '<button type="button" class="vc-btn" style="background:#ea580c" id="fgvc-edit-btn">✏️ Edit Lokasi</button>' : '') +
+        '<button type="button" class="vc-btn refresh" id="fgvc-refresh-btn">🔄 Refresh Lokasi</button>' +
+        '<button type="button" class="vc-btn print" onclick="window.print()">🖨️ Print A4</button>' +
+        '<button type="button" class="vc-btn portal" id="fgvc-portal-btn">🔐 Menu WMS</button>' +
+      '</div>';
+
+    document.body.appendChild(overlay);
+
+    document.getElementById('fgvc-refresh-btn').onclick = pullLiveFgForCard;
+    document.getElementById('fgvc-portal-btn').onclick = function () {
+      var target = (salePno && salePno !== '-') ? salePno : labelCode;
+      window.location.hash = 'SEARCH:' + encodeURIComponent(target);
+    };
+    var edBtn = document.getElementById('fgvc-edit-btn');
+    if (edBtn && hit) {
+      edBtn.onclick = function () { window.__openFgEditorModal({ mode: 'edit', label: hit.label }); };
+    }
+  }
+
+  if (readFgQueryFromUrl()) pullLiveFgForCard();
+  window.addEventListener('hashchange', function () {
+    if (readFgQueryFromUrl()) pullLiveFgForCard();
+    else renderValeoFgCard();
+  });
 })();
 </script>
 </body>
