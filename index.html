@@ -8840,5 +8840,916 @@
   });
 })();
 </script>
+
+ <!-- ═════════════════════════════════════════════════════════════════════
+     ADD-ON MOBILE TAB "🖨️ COMOT ASSY" & PRINT/REPRINT LABEL A4 JUMBO
+     - Menghadirkan Panel Kiri (Live Output Produksi Assy) + Form Kanan di HP
+     - Kunci Kuota Anti-Dobel + Tombol 🔄 Reprint (0 Tambahan Stok)
+     - 100% Terisolasi — Cukup tempel tepat di atas </body>
+     ═════════════════════════════════════════════════════════════════════ -->
+<style>
+  #rv-fg-room-modal .rfgm-tabs {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 4px !important;
+    padding: 7px 8px !important;
+  }
+  #rv-fg-room-modal .rfgm-tab {
+    font-size: 10.5px !important;
+    padding: 8px 3px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mc-feed-list {
+    max-height: 330px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-top: 8px;
+  }
+  .mc-feed-item {
+    border: 1.5px solid #e2e8f0;
+    border-left: 4px solid #ea580c;
+    border-radius: 10px;
+    padding: 9px 10px;
+    margin-bottom: 7px;
+    background: #ffffff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .mc-feed-item.done {
+    border-left-color: #10b981;
+    background: #f8fafc;
+  }
+  .mc-feed-item.bumped {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    border-left-color: #059669;
+  }
+  .mc-badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 9.5px;
+    font-weight: 900;
+  }
+  html.rct-role-viewer #rfgm-tab-assy-btn,
+  html.rct-role-viewer #mc-shortcut-banner {
+    display: none !important;
+  }
+</style>
+
+<script>
+(function () {
+  'use strict';
+
+  var GIST_ID = 'b74c1d01a673dfb257e766ac144c42ee';
+  var FG_FILE = 'rct-fg-stock.json';
+  var FG_RAW_URL = 'https://gist.githubusercontent.com/biansyah07/' + GIST_ID + '/raw/' + FG_FILE;
+  var TOKEN_KEY = 'RCT_GITHUB_TOKEN';
+  var PIN_HASH_KEY = 'RVE_SEC_PIN_HASH_V1';
+  var PIN_OWNER_KEY = 'RVE_SEC_PIN_OWNER_V1';
+
+  var VPHA_CUST = [
+    'SUZUKI', 'DAIHATSU', 'TOYOTA', 'ASTRA OTOPARTS, PT', 'PT HYUNDAI MOTOR INDONESIA',
+    'PT. GLOBAL AUTOPARTS PRATAMA.', 'FUSO', 'KTB', 'KTC', 'PANCA INDAH BEARING, CV.',
+    'PHC KOREA', 'PT CAKRA INDONESIA AUTOPART', 'SELIM (CUSTOMER)', 'DIESEL GARAGE',
+    'VPHI (COLOMBIA)', 'VPHI (MK)', 'VALEO PYEONGHWA INTERNATIONAL',
+    'VALEO PYEONGHWA INTERNATIONAL (PHILIPINE)', 'VPHI (HANKOOK AUTOMOTIVE PARTS CO.,LTD)',
+    'VPHI (ZF BRAZIL)', 'VS BRAZIL', 'VS MEXICO', 'VSINDIA'
+  ];
+
+  var mc = {
+    active: false,
+    doc: null,
+    loading: false,
+    unlockedUntil: 0,
+    fltType: 'ALL',
+    fltLine: 'ALL',
+    fltDate: 'LATEST_ALL',
+    hideFacing: true,
+    showRackMap: false,
+    form: {
+      prodType: 'COVER',
+      lineCode: 'LINE A',
+      market: '',
+      rackAddr: 'A1-1',
+      customer: '',
+      partName: '',
+      salePno: '',
+      prodPno: '',
+      prodDate: '',
+      totalQty: '',
+      stdFgQty: '200'
+    }
+  };
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function todayIso() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function todaySix() { var d = new Date(); return pad2(d.getDate()) + pad2(d.getMonth() + 1) + String(d.getFullYear()).slice(-2); }
+  function nowWib() { return new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }); }
+  mc.form.prodDate = todayIso();
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '\x26amp;').replace(/</g, '\x26lt;').replace(/>/g, '\x26gt;').replace(/"/g, '\x26quot;');
+  }
+
+  function hashSecretPin(pin, owner) {
+    var str = 'VPHA_WMS_GUARD_2026::' + String(owner || '') + '::' + String(pin || '');
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (var i = 0, ch; i < str.length; i++) {
+      ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+
+  function ensureWriteAuth() {
+    if ((localStorage.getItem('rct_user_role') || '') === 'VIEWER') {
+      alert('👁️ Akun Anda berstatus VIEW SAJA — Tidak dapat menyimpan ke Rak A.');
+      return false;
+    }
+    var tok = String(localStorage.getItem(TOKEN_KEY) || '').trim();
+    if (tok.length < 15) {
+      var askTok = prompt('🔑 Masukkan Token Cloud GitHub PC (1x saja di HP ini) agar bisa simpan ke Rak A:');
+      if (!askTok || askTok.trim().length < 15) return false;
+      localStorage.setItem(TOKEN_KEY, askTok.trim());
+    }
+    if (Date.now() < mc.unlockedUntil) {
+      mc.unlockedUntil = Date.now() + 15 * 60 * 1000;
+      return true;
+    }
+    var savedHash = localStorage.getItem(PIN_HASH_KEY);
+    var owner = localStorage.getItem(PIN_OWNER_KEY) || localStorage.getItem('rct_user_id') || '';
+    if (savedHash && owner) {
+      var pin = prompt('🔒 Masukkan PIN Edit (' + owner + '):');
+      if (!pin) return false;
+      if (hashSecretPin(pin.trim(), owner) !== savedHash) {
+        alert('❌ PIN Salah!');
+        return false;
+      }
+    }
+    mc.unlockedUntil = Date.now() + 15 * 60 * 1000;
+    return true;
+  }
+
+  /* ═══ 1. TARIK DATA CLOUD TERBARU (mtSnapshot.prod + boxes + rackConfig) ═══ */
+  async function pullLatestFgDoc() {
+    mc.loading = true;
+    if (mc.active) renderComotAssyTab();
+    try {
+      var parsed = null;
+      try {
+        var api = await fetch('https://api.github.com/gists/' + GIST_ID + '?_mca=' + Date.now(), { cache: 'no-store' });
+        if (api.ok) {
+          var meta = await api.json();
+          var f = meta && meta.files && meta.files[FG_FILE];
+          if (f) {
+            parsed = (!f.truncated && typeof f.content === 'string')
+              ? JSON.parse(f.content)
+              : await (await fetch(f.raw_url, { cache: 'no-store' })).json();
+          }
+        }
+      } catch (e1) {}
+      if (!parsed) {
+        var r2 = await fetch(FG_RAW_URL + '?_t=' + Date.now(), { cache: 'no-store' });
+        if (r2.ok) parsed = JSON.parse(await r2.text());
+      }
+      if (parsed && typeof parsed === 'object') {
+        parsed.boxes = Array.isArray(parsed.boxes) ? parsed.boxes : [];
+        parsed.partMeta = parsed.partMeta || {};
+        parsed.lastFreedRacks = parsed.lastFreedRacks || {};
+        parsed.mtSnapshot = parsed.mtSnapshot || { dates: [], prod: [] };
+        mc.doc = parsed;
+      }
+    } catch (e) {}
+    mc.loading = false;
+    if (mc.active) renderComotAssyTab();
+    return mc.doc;
+  }
+
+  function prodIsoToDm(iso) {
+    var s = String(iso || '').trim();
+    var m = s.match(/^\d{4}-(\d{2})-(\d{2})$/);
+    if (m) return m[2] + '/' + m[1];
+    m = s.match(/^(\d{2})[\/\-](\d{2})[\/\-]\d{4}$/);
+    return m ? (m[1] + '/' + m[2]) : '';
+  }
+
+  function dmToIso(dm) {
+    var m = String(dm || '').match(/^(\d{2})\/(\d{2})$/);
+    if (!m) return todayIso();
+    var now = new Date(), yr = now.getFullYear();
+    if (Number(m[2]) === 12 && now.getMonth() === 0) yr -= 1;
+    return yr + '-' + m[2] + '-' + m[1];
+  }
+
+  function dmSortRank(dm, datesRef) {
+    if (Array.isArray(datesRef)) {
+      var idx = datesRef.indexOf(dm);
+      if (idx !== -1) return 1000 + idx;
+    }
+    var m = String(dm || '').match(/^(\d{2})\/(\d{2})$/);
+    return m ? (Number(m[2]) * 100 + Number(m[1])) : 0;
+  }
+
+  function getActiveRacksFromDoc(doc) {
+    var rc = (doc && doc.rackConfig) || {};
+    var maxBay = Math.min(40, Math.max(1, Number(rc.maxBay) || 10));
+    var maxLvl = Math.min(10, Math.max(1, Number(rc.maxLevel) || 6));
+    var hidArr = Array.isArray(rc.hiddenRacks) ? rc.hiddenRacks : ['A1-6', 'A2-6', 'A3-6', 'A4-6', 'A5-6', 'A6-6'];
+    var hid = {};
+    hidArr.forEach(function (r) { hid[String(r || '').toUpperCase()] = 1; });
+    var list = [];
+    for (var b = 1; b <= maxBay; b++) {
+      for (var l = 1; l <= maxLvl; l++) {
+        var c = 'A' + b + '-' + l;
+        if (!hid[c]) list.push(c);
+      }
+    }
+    ((doc && doc.boxes) || []).forEach(function (x) {
+      if (x && x.status === 'RACK_A' && /^A\d+-\d+[A-Z]*$/i.test(x.rack || '')) {
+        var u = x.rack.toUpperCase();
+        if (list.indexOf(u) === -1) list.push(u);
+      }
+    });
+    return list.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
+  }
+
+  function getRackOcc(doc) {
+    var racks = getActiveRacksFromDoc(doc);
+    var freed = (doc && doc.lastFreedRacks) || {};
+    var map = {};
+    racks.forEach(function (r) { map[r] = { boxes: [], qty: 0, parts: [], freed: freed[r] || null }; });
+    ((doc && doc.boxes) || []).forEach(function (b) {
+      if (!b || b.status !== 'RACK_A') return;
+      var rk = String(b.rack || '').toUpperCase();
+      if (!map[rk]) map[rk] = { boxes: [], qty: 0, parts: [], freed: null };
+      map[rk].boxes.push(b);
+      map[rk].qty += Number(b.qty) || 0;
+      var p = b.salePno || b.prodPno;
+      if (p && map[rk].parts.indexOf(p) === -1) map[rk].parts.push(p);
+    });
+    return { racks: racks, map: map };
+  }
+
+  function pickFirstEmptyRack(doc) {
+    var occ = getRackOcc(doc);
+    for (var i = 0; i < occ.racks.length; i++) {
+      if (occ.map[occ.racks[i]].boxes.length === 0) return occ.racks[i];
+    }
+    return occ.racks[0] || 'A1-1';
+  }
+
+  /* ═══ 2. BANGUN LIVE FEED OUTPUT PRODUKSI ASSY (PERSIS PANEL KIRI PC) ═══ */
+  function buildAssyFeed(doc) {
+    var snap = (doc && doc.mtSnapshot) || {};
+    var dates = Array.isArray(snap.dates) ? snap.dates : [];
+    var prodRows = Array.isArray(snap.prod) ? snap.prod : [];
+    var seenMap = (doc && doc.prodFeedSeen) || {};
+
+    var batchPool = {};
+    ((doc && doc.boxes) || []).forEach(function (b) {
+      if (!b || b.isSetBundle || b.hiddenBySet) return;
+      var dm = prodIsoToDm(b.prodDate);
+      if (!dm) return;
+      var pt = b.type === 'DISC' ? 'DISC' : 'COVER';
+      var k = dm + '__' + pt + '__' + (b.salePno || b.prodPno);
+      if (!batchPool[k]) batchPool[k] = { totalQty: 0, boxes: [] };
+      batchPool[k].totalQty += Number(b.qty) || 0;
+      batchPool[k].boxes.push(b);
+    });
+
+    var mtDailySum = {};
+    prodRows.forEach(function (r) {
+      if (!r) return;
+      var pt = r.prodType === 'DISC' ? 'DISC' : (r.prodType === 'FACING' ? 'FACING' : 'COVER');
+      Object.keys(r.byDate || {}).forEach(function (dm) {
+        var q = Number(r.byDate[dm]) || 0;
+        if (q > 0) {
+          var k = dm + '__' + pt + '__' + (r.salePno || r.prodPno);
+          mtDailySum[k] = (mtDailySum[k] || 0) + q;
+        }
+      });
+    });
+
+    var feed = [];
+    prodRows.forEach(function (r) {
+      if (!r) return;
+      var pType = r.prodType === 'DISC' ? 'DISC' : (r.prodType === 'FACING' ? 'FACING' : 'COVER');
+      if (mc.hideFacing && pType === 'FACING') return;
+      if (mc.fltType !== 'ALL' && pType !== mc.fltType) return;
+      if (mc.fltLine !== 'ALL' && (r.lineCode || 'LINE A') !== mc.fltLine) return;
+
+      var dKeys = dates.length ? dates : Object.keys(r.byDate || {});
+      dKeys.forEach(function (dm) {
+        if (mc.fltDate !== 'LATEST_ALL' && dm !== mc.fltDate) return;
+        var qty = Number(r.byDate && r.byDate[dm]) || 0;
+        if (qty <= 0) return;
+
+        var poolKey = dm + '__' + pType + '__' + (r.salePno || r.prodPno);
+        var pool = batchPool[poolKey] || { totalQty: 0, boxes: [] };
+        var dayTot = mtDailySum[poolKey] || qty;
+        var doneQty = pool.totalQty;
+        var remQty = Math.max(0, dayTot === qty ? (qty - doneQty) : Math.min(qty, dayTot - doneQty));
+
+        var sKey = [dm, r.salePno, r.prodPno, r.rawLine].join('__');
+        var sObj = seenMap[sKey] || { bumpedAt: 0, delta: 0 };
+        var isBump = sObj.bumpedAt > 0 && (Date.now() - sObj.bumpedAt < 4 * 3600 * 1000);
+        var meta = (doc.partMeta && doc.partMeta[r.prodPno]) || {};
+
+        feed.push({
+          dm: dm,
+          rank: dmSortRank(dm, dates),
+          bumpedAt: isBump ? sObj.bumpedAt : 0,
+          deltaNew: isBump ? sObj.delta : 0,
+          prodType: pType,
+          lineCode: r.lineCode || 'LINE A',
+          market: r.market || meta.market || '',
+          customer: r.customer || meta.customer || '',
+          partName: r.partName || r.salePno || '',
+          salePno: r.salePno || '',
+          prodPno: r.prodPno || r.salePno || '',
+          outQty: qty,
+          doneQty: doneQty,
+          remQty: remQty,
+          printedBoxes: pool.boxes.slice()
+        });
+      });
+    });
+
+    feed.sort(function (a, b) {
+      if (a.bumpedAt !== b.bumpedAt) return b.bumpedAt - a.bumpedAt;
+      if (a.rank !== b.rank) return b.rank - a.rank;
+      var aUn = a.remQty > 0 ? 1 : 0, bUn = b.remQty > 0 ? 1 : 0;
+      if (aUn !== bUn) return bUn - aUn;
+      return b.remQty - a.remQty;
+    });
+
+    return { dates: dates, feed: feed, syncedAt: snap.syncedAt || '-' };
+  }
+
+  /* ═══ 3. ENGINE PRINT / REPRINT LABEL A4 SUPER JUMBO DARI HP ═══ */
+  function loadQrLib() {
+    if (window.qrcode) return Promise.resolve(window.qrcode);
+    return new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+      s.onload = function () { resolve(window.qrcode); };
+      s.onerror = function () { resolve(null); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function makeQrSvg(url) {
+    if (!window.qrcode) return '';
+    var qr = window.qrcode(0, 'M');
+    qr.addData(url); qr.make();
+    if (qr.getModuleCount() > 37) { qr = window.qrcode(0, 'L'); qr.addData(url); qr.make(); }
+    var cnt = qr.getModuleCount(), d = '';
+    for (var r = 0; r < cnt; r++) {
+      var c = 0;
+      while (c < cnt) {
+        if (!qr.isDark(r, c)) { c++; continue; }
+        var run = 1;
+        while (c + run < cnt && qr.isDark(r, c + run)) run++;
+        d += 'M' + c + ',' + r + 'h' + run + 'v1.035h-' + run + 'z';
+        c += run;
+      }
+    }
+    var qz = 2.5, tot = cnt + qz * 2;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (-qz) + ' ' + (-qz) + ' ' + tot + ' ' + tot + '" shape-rendering="crispEdges" style="width:94mm;height:94mm;display:block"><rect x="' + (-qz) + '" y="' + (-qz) + '" width="' + tot + '" height="' + tot + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+  }
+
+  async function renderA4PrintPopup(winRef, boxList) {
+    if (!winRef || !boxList || !boxList.length) return;
+    await loadQrLib();
+    var pages = boxList.map(function (b) {
+      var pType = b.type || 'COVER';
+      var lCode = b.lineCode || 'LINE A';
+      var fullLine = pType === 'SET' ? 'PACKED SET' : (pType + ' · ' + lCode);
+      var mkt = String(b.market || '').toUpperCase();
+      var cust = (b.customer && b.customer !== '-') ? b.customer : 'VPHA FINISH GOOD';
+      var part = (b.partName && b.partName !== '-') ? b.partName : b.salePno;
+      var qrUrl = 'https://biansyah07.github.io/rct-viewer/#fg=' + encodeURIComponent(b.label) +
+        '&s=' + encodeURIComponent(b.salePno || '') + '&p=' + encodeURIComponent(b.prodPno || '') +
+        '&r=' + encodeURIComponent(b.rack || '') + '&ln=' + encodeURIComponent(pType + '_' + lCode.replace(/\s+/g, '')) +
+        (mkt ? ('&mk=' + encodeURIComponent(mkt)) : '') + '&q=' + encodeURIComponent(b.qty || 0) +
+        '&d=' + encodeURIComponent(b.prodDate || '') + '&c=' + encodeURIComponent(String(cust).slice(0, 22)) +
+        '&n=' + encodeURIComponent(String(part).slice(0, 34));
+      var lineBg = pType === 'SET' ? '#059669' : (pType === 'DISC' ? '#6d28d9' : '#0369a1');
+
+      return '<div class="fg-sheet">' +
+        '<div class="fg-top">' +
+          '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+            '<span class="fg-line-pill" style="background:' + lineBg + '">' + esc(fullLine) + '</span>' +
+            (mkt ? ('<span class="fg-mkt-pill' + (mkt === 'OES' ? ' oes' : '') + '">' + esc(mkt) + '</span>') : '') +
+            '<span style="font-size:12.5pt">LABEL : <b>' + esc(b.label) + '</b></span>' +
+          '</div>' +
+          '<div class="fg-rack-box">LOC : ' + esc(b.rack) + '</div>' +
+        '</div>' +
+        '<div class="fg-hero-area">' +
+          '<div class="fg-hero-cust-row"><span class="fg-hero-cust">' + esc(cust) + '</span>' + (mkt ? ('<span style="font-size:26pt;font-weight:800;font-family:Consolas,monospace">[' + esc(mkt) + ']</span>') : '') + '</div>' +
+          '<div class="fg-hero-part"><div class="fg-hero-part-inner">' + esc(part) + '</div></div>' +
+        '</div>' +
+        '<div class="fg-footer">' +
+          '<div class="fg-left">' +
+            '<div>' +
+              '<div style="font-size:23pt;margin-bottom:2mm">SALE P/NO : <b>' + esc(b.salePno || '-') + '</b></div>' +
+              '<div style="font-size:14.5pt">PROD P/NO : <b>' + esc(b.prodPno || '-') + '</b></div>' +
+              '<div style="font-size:14.5pt;margin-top:2mm">LINE ASSY : <b>' + esc(fullLine) + '</b> | SIMPAN : <b>RAK ' + esc(b.rack) + '</b></div>' +
+            '</div>' +
+            '<div class="fg-bottom-badges">' +
+              '<div class="fg-qty-box">QTY : ' + Number(b.qty || 0).toLocaleString() + ' PCS</div>' +
+              '<div style="font-size:12.5pt;text-align:right;font-family:Consolas,monospace">PROD DATE : <b>' + esc(b.prodDate || '-') + '</b><br>LABEL FG : <b>' + esc(b.label) + '</b></div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="flex:0 0 95mm;width:95mm;height:95mm;display:flex;align-items:center;justify-content:center">' + makeQrSvg(qrUrl) + '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    winRef.document.open();
+    winRef.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Label FG A4 (' + boxList.length + ')</title>' +
+      '<style>@page{size:A4 landscape;margin:6.5mm}body{margin:0;background:#cbd5e1;font-family:Arial,Helvetica,sans-serif;color:#000}' +
+      '.fg-toolbar{position:sticky;top:0;z-index:99;background:#0f172a;color:#fff;padding:10px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}' +
+      '.fg-tbtn{padding:8px 12px;border-radius:7px;border:1px solid rgba(255,255,255,0.25);background:#1e293b;color:#fff;font-weight:800;cursor:pointer}' +
+      '.fg-sheet{width:282mm;height:194mm;background:#fff;margin:12px auto;padding:5.5mm 9mm;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always;overflow:hidden}' +
+      '.fg-sheet:last-child{page-break-after:auto}.fg-top{display:flex;align-items:center;justify-content:space-between;gap:10px}' +
+      '.fg-line-pill{color:#fff;padding:5px 14px;border-radius:6px;font-size:15.5pt;font-weight:800}' +
+      '.fg-mkt-pill{padding:4px 14px;border-radius:6px;font-size:16pt;font-weight:900;border:2.5px solid #000;background:#fef08a;color:#000}.fg-mkt-pill.oes{background:#000;color:#fff}' +
+      '.fg-rack-box{border:3px solid #000;padding:4px 16px;border-radius:8px;font-size:21pt;font-weight:900;font-family:Consolas,monospace}' +
+      '.fg-hero-area{flex:1 1 0%;min-height:0;padding:1.5mm 0 2mm;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}' +
+      '.fg-hero-cust-row{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1.8px dashed #94a3b8;padding-bottom:1.2mm}' +
+      '.fg-hero-cust{font-size:31pt;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.fg-hero-part{flex:1 1 0%;min-height:0;display:flex;align-items:center;overflow:hidden}' +
+      '.fg-hero-part-inner{width:100%;font-size:96px;font-weight:900;line-height:1.03;overflow-wrap:break-word}' +
+      '.fg-footer{flex:0 0 95mm;height:95mm;border-top:2.5px solid #000;padding-top:2.2mm;display:flex;justify-content:space-between;gap:6mm;box-sizing:border-box}' +
+      '.fg-left{flex:1 1 0%;max-width:calc(100% - 101mm);display:flex;flex-direction:column;justify-content:space-between}' +
+      '.fg-bottom-badges{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:2.5mm;border-top:1.5px dashed #94a3b8}' +
+      '.fg-qty-box{background:#000;color:#fff;padding:6px 18px;border-radius:7px;font-size:24pt;font-weight:800}' +
+      '@media print{body{background:#fff}.fg-toolbar{display:none!important}.fg-sheet{margin:0;width:100%;height:194mm}.fg-line-pill,.fg-mkt-pill,.fg-qty-box{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>' +
+      '<div class="fg-toolbar">' +
+        '<button class="fg-tbtn" id="b-min">➖ Perkecil</button>' +
+        '<button class="fg-tbtn" id="b-pls">➕ Perbesar</button>' +
+        '<button class="fg-tbtn" style="background:#10b981;color:#022c22" onclick="window.print()">🖨️ PRINT SEKARANG</button>' +
+        '<button class="fg-tbtn" style="background:#ef4444" onclick="window.close()">✕ TUTUP</button>' +
+      '</div>' + pages +
+      '<script>var off=0;function fit(){document.querySelectorAll(".fg-sheet").forEach(function(s){var b=s.querySelector(".fg-hero-part"),i=s.querySelector(".fg-hero-part-inner");if(!b||!i||b.clientHeight<30)return;var p=156;i.style.fontSize=p+"px";while((i.offsetHeight>b.clientHeight||i.scrollWidth>b.clientWidth+6)&&p>30){p-=2;i.style.fontSize=p+"px";}i.style.fontSize=Math.max(24,p+off)+"px";});}document.getElementById("b-pls").onclick=function(){off+=8;fit();};document.getElementById("b-min").onclick=function(){off-=8;fit();};window.onload=fit;setTimeout(fit,120);<\/script></body></html>');
+    winRef.document.close();
+  }
+
+  /* ═══ 4. SIMPAN KE RAK A DI CLOUD GIST (DENGAN KUNCI KUOTA ANTI-DOBEL) ═══ */
+  async function saveComotToCloudAndOptionalPrint(wantPrint) {
+    if (!ensureWriteAuth()) return;
+    var f = mc.form;
+    var rack = String(f.rackAddr || '').trim().toUpperCase();
+    var sale = String(f.salePno || f.prodPno || '').trim().toUpperCase();
+    var prod = String(f.prodPno || sale || '').trim().toUpperCase();
+    var totQty = Number(f.totalQty) || 0;
+    var stdQty = Number(f.stdFgQty) || totQty;
+
+    if (!sale && !f.partName) return alert('❌ Pilih / Comot Part dari daftar atas terlebih dahulu!');
+    if (!/^A\d+-\d+[A-Z]*$/.test(rack)) return alert('❌ Pilih lokasi Rak Zona A yang valid!');
+    if (totQty <= 0) return alert('❌ Total Qty Output harus lebih dari 0!');
+
+    var printWin = null;
+    if (wantPrint) {
+      printWin = window.open('', '_blank');
+      if (printWin) printWin.document.write('<div style="font-family:sans-serif;padding:30px;text-align:center">⏳ Menyimpan ke Rak ' + esc(rack) + ' & Menyiapkan Label A4 Jumbo...</div>');
+    }
+
+    var tok = String(localStorage.getItem(TOKEN_KEY) || '').trim();
+    try {
+      var api = await fetch('https://api.github.com/gists/' + GIST_ID + '?_mcw=' + Date.now(), {
+        cache: 'no-store', headers: { 'Authorization': 'token ' + tok }
+      });
+      if (!api.ok) throw new Error('HTTP ' + api.status);
+      var meta = await api.json();
+      var gf = meta && meta.files && meta.files[FG_FILE];
+      var latestDoc = (!gf.truncated && typeof gf.content === 'string')
+        ? JSON.parse(gf.content)
+        : await (await fetch(gf.raw_url, { cache: 'no-store' })).json();
+
+      latestDoc.boxes = Array.isArray(latestDoc.boxes) ? latestDoc.boxes : [];
+      latestDoc.partMeta = latestDoc.partMeta || {};
+      latestDoc.lastFreedRacks = latestDoc.lastFreedRacks || {};
+      latestDoc.history = Array.isArray(latestDoc.history) ? latestDoc.history : [];
+
+      /* Kunci Kuota Anti-Dobel */
+      var dmForm = prodIsoToDm(f.prodDate);
+      var existingBatch = latestDoc.boxes.filter(function (b) {
+        if (!b || b.isSetBundle || b.hiddenBySet) return false;
+        if (prodIsoToDm(b.prodDate) !== dmForm || b.type !== f.prodType) return false;
+        return (sale && b.salePno === sale) || (prod && b.prodPno === prod);
+      });
+      var alreadyQty = existingBatch.reduce(function (s, b) { return s + (Number(b.qty) || 0); }, 0);
+      var mtQuota = 0;
+      ((latestDoc.mtSnapshot && latestDoc.mtSnapshot.prod) || []).forEach(function (r) {
+        var rt = r.prodType === 'DISC' ? 'DISC' : (r.prodType === 'FACING' ? 'FACING' : 'COVER');
+        if (rt === f.prodType && ((sale && r.salePno === sale) || (prod && r.prodPno === prod))) {
+          mtQuota += Number(r.byDate && r.byDate[dmForm]) || 0;
+        }
+      });
+
+      if (mtQuota > 0 && (mtQuota - alreadyQty) <= 0 && existingBatch.length > 0) {
+        if (wantPrint && printWin) {
+          alert('🔄 Output ' + (f.partName || sale) + ' Tgl ' + dmForm + ' sudah masuk Rak (' + existingBatch[0].label + '). Membuka REPRINT tanpa menambah stok!');
+          await renderA4PrintPopup(printWin, existingBatch);
+        } else {
+          if (printWin) printWin.close();
+          alert('⚠️ Output ' + (f.partName || sale) + ' Tgl ' + dmForm + ' SUDAH masuk Rak (' + existingBatch.map(function (x) { return x.label + ' di ' + x.rack; }).join(', ') + '). Tidak disimpan dobel!');
+        }
+        mc.doc = latestDoc;
+        renderComotAssyTab();
+        return;
+      }
+      if (mtQuota > 0 && totQty > (mtQuota - alreadyQty)) {
+        totQty = mtQuota - alreadyQty;
+      }
+
+      /* Generate Kode Label FGddmmyy-nnn Anti-Tabrakan dengan PC */
+      var six = todaySix();
+      var maxSeq = (latestDoc.seqDate === six) ? (Number(latestDoc.seqNum) || 0) : 0;
+      var rx = new RegExp('^FG' + six + '-(\\d+)');
+      latestDoc.boxes.forEach(function (x) {
+        var m = String((x && x.label) || '').match(rx);
+        if (m && Number(m[1]) > maxSeq) maxSeq = Number(m[1]);
+      });
+
+      var cap = stdQty > 0 ? stdQty : totQty;
+      var created = [];
+      var rem = totQty;
+      while (rem > 0) {
+        var q = Math.min(rem, cap);
+        rem -= q;
+        maxSeq++;
+        var boxObj = {
+          label: 'FG' + six + '-' + String(maxSeq).padStart(3, '0'),
+          type: f.prodType,
+          lineCode: f.lineCode,
+          line: f.prodType + ' · ' + f.lineCode,
+          market: f.market,
+          rack: rack,
+          prevRack: rack,
+          salePno: sale || prod,
+          prodPno: prod || sale,
+          customer: f.customer,
+          partName: f.partName || sale,
+          prodDate: f.prodDate || todayIso(),
+          qty: q,
+          status: 'RACK_A',
+          createdAt: Date.now()
+        };
+        latestDoc.boxes.unshift(boxObj);
+        created.push(boxObj);
+      }
+
+      latestDoc.seqDate = six;
+      latestDoc.seqNum = maxSeq;
+      if (prod) {
+        latestDoc.partMeta[prod] = { salePno: sale, customer: f.customer, market: f.market, prodType: f.prodType, lineCode: f.lineCode };
+      }
+      delete latestDoc.lastFreedRacks[rack];
+      latestDoc.updatedAt = Date.now();
+      var who = localStorage.getItem(PIN_OWNER_KEY) || localStorage.getItem('rct_user_id') || 'HP';
+      latestDoc.history.unshift({
+        ts: Date.now(), time: nowWib(),
+        action: 'COMOT ASSY HP [' + who + ']',
+        detail: created.length + ' FG (' + totQty + ' pcs) ' + (f.partName || sale) + ' -> Rak ' + rack
+      });
+
+      var filesPayload = {};
+      filesPayload[FG_FILE] = { content: JSON.stringify(latestDoc, null, 2) };
+      var patch = await fetch('https://api.github.com/gists/' + GIST_ID, {
+        method: 'PATCH',
+        headers: { 'Authorization': 'token ' + tok, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ files: filesPayload })
+      });
+      if (!patch.ok) throw new Error('HTTP ' + patch.status);
+
+      mc.doc = latestDoc;
+      f.totalQty = '';
+      f.rackAddr = pickFirstEmptyRack(latestDoc);
+
+      if (wantPrint && printWin) {
+        await renderA4PrintPopup(printWin, created);
+      } else {
+        alert('✅ Berhasil masuk Rak ' + rack + ': ' + created.map(function (x) { return x.label; }).join(', ') + ' (' + totQty.toLocaleString() + ' PCS)!\nDi PC otomatis berstatus "✅ Sudah" & siap di-Reprint kapan saja.');
+      }
+
+      /* Sinkronkan ulang state Room FG utama */
+      var syncBtn = document.getElementById('rfgm-btn-sync');
+      if (syncBtn) syncBtn.click();
+      setTimeout(function () { if (mc.active) renderComotAssyTab(); }, 350);
+    } catch (err) {
+      if (printWin) printWin.close();
+      alert('❌ Gagal menyimpan ke Cloud: ' + err.message);
+    }
+  }
+
+  /* ═══ 5. RENDER UI TAB "🖨️ COMOT ASSY" DI HP (PANEL KIRI + FORM KANAN) ═══ */
+  function renderComotAssyTab() {
+    var container = document.getElementById('rfgm-view-content');
+    if (!container || !mc.active) return;
+
+    var camBox = document.getElementById('rfgm-cam-box');
+    var scanBar = document.getElementById('rfgm-scanbar-card');
+    if (camBox) camBox.classList.remove('open');
+    if (scanBar) scanBar.style.display = 'none';
+
+    if (!mc.doc && mc.loading) {
+      container.innerHTML = '<div class="rvs-card" style="text-align:center;padding:30px">⏳ Menarik Live Output Produksi Assy dari Cloud...</div>';
+      return;
+    }
+
+    var doc = mc.doc || { boxes: [], mtSnapshot: { dates: [], prod: [] } };
+    var feedData = buildAssyFeed(doc);
+    var feedList = feedData.feed;
+    var occ = getRackOcc(doc);
+    var f = mc.form;
+    if (!f.rackAddr || !occ.map[f.rackAddr]) f.rackAddr = pickFirstEmptyRack(doc);
+
+    var emptyCnt = occ.racks.filter(function (r) { return occ.map[r].boxes.length === 0; }).length;
+    var curInf = occ.map[f.rackAddr] || { boxes: [], qty: 0, parts: [], freed: null };
+    var isEmpty = curInf.boxes.length === 0;
+    var isSame = !isEmpty && f.salePno && curInf.parts.indexOf(f.salePno) !== -1;
+
+    container.innerHTML =
+      /* PANEL ATAS: LIVE OUTPUT PRODUKSI ASSY (PERSIS SEBELAH KIRI PC) */
+      '<div class="rvs-card" style="border:2px solid #0284c7">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
+          '<div>' +
+            '<div style="font-size:12px;font-weight:900;color:#0369a1">📡 1. COMOT LIVE OUTPUT PRODUKSI ASSY</div>' +
+            '<div style="font-size:10px;color:#64748b;font-weight:700">Sync Assy PC: ' + esc(feedData.syncedAt) + ' · Terbaru Paling Atas</div>' +
+          '</div>' +
+          '<label style="font-size:10.5px;font-weight:800;display:flex;align-items:center;gap:4px">' +
+            '<input type="checkbox" id="mc-hide-facing"' + (mc.hideFacing ? ' checked' : '') + '> Hide Facing' +
+          '</label>' +
+        '</div>' +
+
+        '<div class="rfge-grid3" style="margin-bottom:6px">' +
+          '<select class="rfge-sel" id="mc-flt-type" style="padding:7px;font-size:11px">' +
+            '<option value="ALL"' + (mc.fltType === 'ALL' ? ' selected' : '') + '>COVER+DISC</option>' +
+            '<option value="COVER"' + (mc.fltType === 'COVER' ? ' selected' : '') + '>🔵 COVER</option>' +
+            '<option value="DISC"' + (mc.fltType === 'DISC' ? ' selected' : '') + '>🟣 DISC</option>' +
+          '</select>' +
+          '<select class="rfge-sel" id="mc-flt-line" style="padding:7px;font-size:11px">' +
+            '<option value="ALL"' + (mc.fltLine === 'ALL' ? ' selected' : '') + '>LINE A & B</option>' +
+            '<option value="LINE A"' + (mc.fltLine === 'LINE A' ? ' selected' : '') + '>LINE A</option>' +
+            '<option value="LINE B"' + (mc.fltLine === 'LINE B' ? ' selected' : '') + '>LINE B</option>' +
+          '</select>' +
+          '<select class="rfge-sel" id="mc-flt-dm" style="padding:7px;font-size:11px">' +
+            '<option value="LATEST_ALL"' + (mc.fltDate === 'LATEST_ALL' ? ' selected' : '') + '>🔥 Semua Tgl</option>' +
+            feedData.dates.slice().reverse().map(function (d) {
+              return '<option value="' + esc(d) + '"' + (mc.fltDate === d ? ' selected' : '') + '>Tgl ' + esc(d) + '</option>';
+            }).join('') +
+          '</select>' +
+        '</div>' +
+
+        (!feedList.length
+          ? '<div style="text-align:center;padding:20px 10px;color:#64748b;font-size:12px">Belum ada daftar Output Assy di Cloud pada filter ini.<br><small>Pastikan sudah klik <b>☁️ Sync Cloud</b> 1x di Room FG PC.</small></div>'
+          : '<div class="mc-feed-list">' +
+              feedList.map(function (it, idx) {
+                var isDone = it.remQty <= 0;
+                var lblInfo = it.printedBoxes.slice(0, 2).map(function (b) { return b.label + ' (' + (b.status === 'RACK_A' ? b.rack : b.status) + ')'; }).join(', ');
+                return '<div class="mc-feed-item' + (it.bumpedAt ? ' bumped' : (isDone ? ' done' : '')) + '">' +
+                  '<div style="min-width:0;flex:1">' +
+                    '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">' +
+                      '<b style="font-family:Consolas,monospace;font-size:11.5px;color:#0f172a">' + esc(it.dm) + '</b>' +
+                      '<span class="mc-badge" style="background:' + (it.prodType === 'DISC' ? '#ede9fe;color:#6d28d9' : '#e0f2fe;color:#0369a1') + '">' + esc(it.prodType + ' · ' + it.lineCode) + '</span>' +
+                      (it.market ? ('<span class="mc-badge" style="background:' + (it.market === 'OES' ? '#0f172a;color:#fff' : '#fef08a;color:#854d0e') + '">' + esc(it.market) + '</span>') : '') +
+                      (it.bumpedAt ? ('<span class="mc-badge" style="background:#059669;color:#fff">🆕 +' + it.deltaNew + '</span>') : '') +
+                    '</div>' +
+                    '<div style="font-size:11.5px;font-weight:900;color:#047857;margin-top:3px">' + esc(it.customer || '-') + '</div>' +
+                    '<div style="font-size:13px;font-weight:900;color:#0f172a;line-height:1.2">' + esc(it.partName) + '</div>' +
+                    '<div style="font-size:10px;color:#64748b;font-family:Consolas,monospace;margin-top:2px">Sale: <b>' + esc(it.salePno) + '</b> · Output: <b>' + it.outQty.toLocaleString() + '</b></div>' +
+                    (lblInfo ? ('<div style="font-size:10px;color:#059669;font-family:Consolas,monospace;font-weight:800;margin-top:2px">✅ ' + esc(lblInfo) + '</div>') : '') +
+                  '</div>' +
+                  '<div style="text-align:right;flex-shrink:0">' +
+                    (isDone
+                      ? '<div style="font-size:10.5px;font-weight:900;color:#059669;margin-bottom:4px">✅ Sudah</div>' +
+                        '<button type="button" class="rfgm-abtn qr mc-btn-reprint" data-idx="' + idx + '" style="padding:7px 10px">🔄 Reprint</button>'
+                      : '<div style="font-size:11px;font-weight:900;color:#ea580c;margin-bottom:4px">⏳ ' + it.remQty.toLocaleString() + ' blm</div>' +
+                        '<button type="button" class="rfgm-abtn ship mc-btn-comot" data-idx="' + idx + '" style="padding:7px 10px">🖨️ Comot & Rak</button>') +
+                  '</div>' +
+                '</div>';
+              }).join('') +
+            '</div>') +
+      '</div>' +
+
+      /* PANEL BAWAH: FORM SIMPAN RAK A & PRINT LABEL A4 (PERSIS SEBELAH KANAN PC) */
+      '<div class="rvs-card" id="mc-form-card" style="border:2px solid #10b981">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+          '<span style="font-size:12px;font-weight:900;color:#047857">📍 2. PILIH RAK A & SIMPAN / PRINT FG</span>' +
+          '<span style="font-size:10.5px;font-weight:900;color:#059669">🟢 ' + emptyCnt + ' Kosong · 🔴 ' + (occ.racks.length - emptyCnt) + ' Terisi</span>' +
+        '</div>' +
+
+        '<div class="rfge-grid3">' +
+          '<div><label class="rfge-lbl">Produk</label><select class="rfge-sel" id="mc-f-type"><option value="COVER"' + (f.prodType === 'COVER' ? ' selected' : '') + '>🔵 COVER</option><option value="DISC"' + (f.prodType === 'DISC' ? ' selected' : '') + '>🟣 DISC</option></select></div>' +
+          '<div><label class="rfge-lbl">Line</label><select class="rfge-sel" id="mc-f-line"><option value="LINE A"' + (f.lineCode === 'LINE A' ? ' selected' : '') + '>LINE A</option><option value="LINE B"' + (f.lineCode === 'LINE B' ? ' selected' : '') + '>LINE B</option></select></div>' +
+          '<div><label class="rfge-lbl">OEM / OES</label><select class="rfge-sel" id="mc-f-mkt" style="background:#fefce8"><option value=""' + (!f.market ? ' selected' : '') + '>—</option><option value="OEM"' + (f.market === 'OEM' ? ' selected' : '') + '>OEM</option><option value="OES"' + (f.market === 'OES' ? ' selected' : '') + '>OES</option><option value="EXPORT"' + (f.market === 'EXPORT' ? ' selected' : '') + '>EXPORT</option></select></div>' +
+        '</div>' +
+
+        '<div style="background:#f8fafc;border:1.5px solid #94a3b8;border-radius:9px;padding:9px;margin-bottom:9px">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">' +
+            '<label class="rfge-lbl" style="margin:0;color:#0f172a">Lokasi Rak Zona A</label>' +
+            '<div style="display:flex;gap:4px">' +
+              '<button type="button" class="rfgm-abtn ship" id="mc-auto-empty" style="padding:4px 8px">🟢 Rak Kosong</button>' +
+              '<button type="button" class="rfgm-abtn qr" id="mc-tog-map" style="padding:4px 8px">' + (mc.showRackMap ? 'Tutup Peta' : ('🗺️ Peta ' + occ.racks.length + ' Rak')) + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<select class="rfge-sel" id="mc-f-rack" style="font-family:Consolas,monospace">' +
+            occ.racks.map(function (rk) {
+              var inf = occ.map[rk];
+              var txt = inf.boxes.length === 0
+                ? ('🟢 ' + rk + ' — KOSONG' + (inf.freed ? (' (Eks Packing ' + inf.freed.time + ')') : ''))
+                : (f.salePno && inf.parts.indexOf(f.salePno) !== -1
+                    ? ('⭐ ' + rk + ' — PART SAMA (' + inf.boxes.length + ' FG · ' + inf.qty + ' pcs)')
+                    : ('🔴 ' + rk + ' — TERISI (' + inf.boxes.length + ' FG · ' + inf.parts.join(',') + ')'));
+              return '<option value="' + esc(rk) + '"' + (f.rackAddr === rk ? ' selected' : '') + '>' + esc(txt) + '</option>';
+            }).join('') +
+          '</select>' +
+          '<div style="margin-top:6px;padding:6px 8px;border-radius:6px;font-size:11px;font-weight:800;background:' + (isEmpty ? '#dcfce7;color:#14532d' : (isSame ? '#dbeafe;color:#1e3a8a' : '#fee2e2;color:#991b1b')) + '">' +
+            (isEmpty ? ('✅ RAK ' + esc(f.rackAddr) + ' KOSONG — Aman ditempati!') : (isSame ? ('⭐ RAK ' + esc(f.rackAddr) + ' berisi Part yang sama (' + curInf.qty + ' pcs)') : ('⚠️ RAK ' + esc(f.rackAddr) + ' sudah terisi ' + esc(curInf.parts.join(', '))))) +
+          '</div>' +
+          (mc.showRackMap ? (
+            '<div class="rfgm-rgrid" style="margin-top:7px">' +
+              occ.racks.map(function (rk) {
+                var inf = occ.map[rk];
+                var cls = !inf.boxes.length ? 'empty' : 'cov';
+                if (f.rackAddr === rk) cls += ' sel';
+                return '<div class="rfgm-rcell ' + cls + '" data-mcrk="' + esc(rk) + '"><b>' + esc(rk) + '</b><br><span>' + (inf.boxes.length ? (inf.boxes.length + '·' + inf.qty) : 'Kosong') + '</span></div>';
+              }).join('') +
+            '</div>'
+          ) : '') +
+        '</div>' +
+
+        '<div style="margin-bottom:8px"><label class="rfge-lbl">Customer</label><input type="text" list="mc-cust-dl" class="rfge-inp" id="mc-f-cust" value="' + esc(f.customer) + '" placeholder="SUZUKI / VPHI (COLOMBIA)..." style="text-transform:uppercase"><datalist id="mc-cust-dl">' + VPHA_CUST.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist></div>' +
+        '<div style="margin-bottom:8px"><label class="rfge-lbl">Part Name / Model</label><input type="text" class="rfge-inp" id="mc-f-name" value="' + esc(f.partName) + '" placeholder="Comot dari atas / ketik Part Name..."></div>' +
+
+        '<div class="rfge-grid3">' +
+          '<div><label class="rfge-lbl">Sale P/No</label><input type="text" class="rfge-inp" id="mc-f-sale" value="' + esc(f.salePno) + '" style="text-transform:uppercase;font-family:Consolas,monospace"></div>' +
+          '<div><label class="rfge-lbl">Prod P/No</label><input type="text" class="rfge-inp" id="mc-f-prod" value="' + esc(f.prodPno) + '" style="text-transform:uppercase;font-family:Consolas,monospace"></div>' +
+          '<div><label class="rfge-lbl">Tgl Prod</label><input type="date" class="rfge-inp" id="mc-f-date" value="' + esc(f.prodDate) + '" style="padding:8px 5px;font-size:11.5px"></div>' +
+        '</div>' +
+
+        '<div class="rfge-grid2" style="background:#f0fdf4;padding:8px;border-radius:8px;border:1px solid #bbf7d0">' +
+          '<div><label class="rfge-lbl" style="color:#166534">Total Qty Output (PCS)</label><input type="number" class="rfge-inp" id="mc-f-tot" value="' + esc(f.totalQty) + '" placeholder="Misal: 320"></div>' +
+          '<div><label class="rfge-lbl" style="color:#166534">Isi per Pallet / FG</label><input type="number" class="rfge-inp" id="mc-f-std" value="' + esc(f.stdFgQty) + '" placeholder="200"></div>' +
+        '</div>' +
+
+        '<div style="display:grid;grid-template-columns:1fr;gap:7px;margin-top:9px">' +
+          '<button type="button" class="rvs-btn success" id="mc-btn-print-save" style="padding:13px;font-size:13px">🖨️ PRINT LABEL A4 & MASUKKAN KE RAK ' + esc(f.rackAddr) + '</button>' +
+          '<button type="button" class="rvs-btn navy" id="mc-btn-only-save" style="padding:11px;font-size:12px">💾 Masuk Rak ' + esc(f.rackAddr) + ' Saja (Reprint Nanti di PC)</button>' +
+        '</div>' +
+      '</div>';
+
+    function syncForm() {
+      f.prodType = document.getElementById('mc-f-type').value;
+      f.lineCode = document.getElementById('mc-f-line').value;
+      f.market = document.getElementById('mc-f-mkt').value;
+      f.rackAddr = document.getElementById('mc-f-rack').value;
+      f.customer = (document.getElementById('mc-f-cust').value || '').trim().toUpperCase();
+      f.partName = (document.getElementById('mc-f-name').value || '').trim();
+      f.salePno = (document.getElementById('mc-f-sale').value || '').trim().toUpperCase();
+      f.prodPno = (document.getElementById('mc-f-prod').value || '').trim().toUpperCase();
+      f.prodDate = document.getElementById('mc-f-date').value || todayIso();
+      f.totalQty = document.getElementById('mc-f-tot').value;
+      f.stdFgQty = document.getElementById('mc-f-std').value;
+    }
+
+    document.getElementById('mc-hide-facing').onchange = function (e) { syncForm(); mc.hideFacing = e.target.checked; renderComotAssyTab(); };
+    document.getElementById('mc-flt-type').onchange = function (e) { syncForm(); mc.fltType = e.target.value; renderComotAssyTab(); };
+    document.getElementById('mc-flt-line').onchange = function (e) { syncForm(); mc.fltLine = e.target.value; renderComotAssyTab(); };
+    document.getElementById('mc-flt-dm').onchange = function (e) { syncForm(); mc.fltDate = e.target.value; renderComotAssyTab(); };
+
+    document.getElementById('mc-f-rack').onchange = function () { syncForm(); renderComotAssyTab(); };
+    document.getElementById('mc-auto-empty').onclick = function () { syncForm(); f.rackAddr = pickFirstEmptyRack(doc); renderComotAssyTab(); };
+    document.getElementById('mc-tog-map').onclick = function () { syncForm(); mc.showRackMap = !mc.showRackMap; renderComotAssyTab(); };
+    container.querySelectorAll('[data-mcrk]').forEach(function (c) {
+      c.onclick = function () { syncForm(); f.rackAddr = c.getAttribute('data-mcrk'); renderComotAssyTab(); };
+    });
+
+    /* Klik "🖨️ Comot & Rak" -> Isi otomatis seluruh form di bawah */
+    container.querySelectorAll('.mc-btn-comot').forEach(function (btn) {
+      btn.onclick = function () {
+        var it = feedList[Number(btn.getAttribute('data-idx'))];
+        if (!it) return;
+        f.prodType = it.prodType === 'DISC' ? 'DISC' : 'COVER';
+        f.lineCode = it.lineCode || 'LINE A';
+        f.market = it.market || '';
+        f.customer = it.customer || '';
+        f.partName = it.partName || '';
+        f.salePno = it.salePno || '';
+        f.prodPno = it.prodPno || it.salePno || '';
+        f.prodDate = dmToIso(it.dm);
+        f.totalQty = String(it.remQty);
+        f.stdFgQty = String(it.remQty);
+        f.rackAddr = pickFirstEmptyRack(doc);
+        renderComotAssyTab();
+        var fc = document.getElementById('mc-form-card');
+        if (fc) fc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    });
+
+    /* Klik "🔄 Reprint" -> Cetak ulang label yang sama tanpa menambah stok */
+    container.querySelectorAll('.mc-btn-reprint').forEach(function (btn) {
+      btn.onclick = function () {
+        var it = feedList[Number(btn.getAttribute('data-idx'))];
+        if (!it || !it.printedBoxes || !it.printedBoxes.length) return;
+        var w = window.open('', '_blank');
+        if (!w) return alert('Izinkan popup browser untuk membuka halaman Reprint Label A4!');
+        renderA4PrintPopup(w, it.printedBoxes);
+      };
+    });
+
+    document.getElementById('mc-btn-print-save').onclick = function () {
+      syncForm();
+      saveComotToCloudAndOptionalPrint(true);
+    };
+    document.getElementById('mc-btn-only-save').onclick = function () {
+      syncForm();
+      saveComotToCloudAndOptionalPrint(false);
+    };
+  }
+
+  /* ═══ 6. SUNTIKKAN TAB "🖨️ COMOT ASSY" & PINTASAN DI TOMBOL ➕ BOX ═══ */
+  function openComotTabDirectly() {
+    var roomModal = document.getElementById('rv-fg-room-modal');
+    var editModal = document.getElementById('rfgm-edit-modal');
+    if (editModal) editModal.classList.remove('open');
+    if (roomModal && !roomModal.classList.contains('open') && typeof window.__openMobileFgRoom === 'function') {
+      window.__openMobileFgRoom('');
+    }
+    var assyTab = document.getElementById('rfgm-tab-assy-btn');
+    if (assyTab) assyTab.click();
+  }
+
+  function injectComotTabAndShortcut() {
+    var tabsWrap = document.querySelector('#rv-fg-room-modal .rfgm-tabs');
+    if (tabsWrap && !document.getElementById('rfgm-tab-assy-btn')) {
+      var btn = document.createElement('div');
+      btn.className = 'rfgm-tab';
+      btn.id = 'rfgm-tab-assy-btn';
+      btn.setAttribute('data-fgtab', 'assy');
+      btn.innerHTML = '🖨️ COMOT ASSY';
+      tabsWrap.insertBefore(btn, tabsWrap.firstChild);
+
+      /* Saat klik tab lain, lepas status aktif dari COMOT ASSY */
+      tabsWrap.querySelectorAll('.rfgm-tab').forEach(function (tb) {
+        if (tb === btn) return;
+        tb.addEventListener('click', function () {
+          mc.active = false;
+          btn.classList.remove('active');
+        });
+      });
+
+      btn.onclick = function () {
+        mc.active = true;
+        var stopCam = document.getElementById('rfgm-cam-stop');
+        if (stopCam) stopCam.click();
+        tabsWrap.querySelectorAll('.rfgm-tab').forEach(function (x) {
+          x.classList.toggle('active', x === btn);
+        });
+        pullLatestFgDoc();
+        renderComotAssyTab();
+      };
+    }
+
+    /* Tambah tombol pintas di bagian atas popup "➕ Tambah Box" agar langsung lompat ke Comot Output Assy */
+    var editModal = document.getElementById('rfgm-edit-modal');
+    var editBody = document.getElementById('rfge-body');
+    var editTitle = document.getElementById('rfge-title');
+    if (editModal && editModal.classList.contains('open') && editBody && editTitle &&
+        /TAMBAH/i.test(editTitle.textContent || '') && !document.getElementById('mc-shortcut-banner')) {
+      var banner = document.createElement('div');
+      banner.id = 'mc-shortcut-banner';
+      banner.style.marginBottom = '10px';
+      banner.innerHTML =
+        '<button type="button" class="rvs-btn" style="width:100%;background:linear-gradient(135deg,#0284c7,#0369a1);padding:11px;font-size:12px">' +
+          '📡 Comot dari Live Output Produksi Assy (MangoTree) →' +
+        '</button>';
+      banner.querySelector('button').onclick = openComotTabDirectly;
+      editBody.insertBefore(banner, editBody.firstChild);
+    }
+  }
+
+  var syncBtnHdr = document.getElementById('rfgm-btn-sync');
+  if (syncBtnHdr) {
+    syncBtnHdr.addEventListener('click', function () {
+      if (mc.active) pullLatestFgDoc();
+    });
+  }
+
+  injectComotTabAndShortcut();
+  setInterval(injectComotTabAndShortcut, 900);
+})();
+</script>
 </body>
 </html>
