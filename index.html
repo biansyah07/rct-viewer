@@ -7695,14 +7695,13 @@
 </script>
 
  <!-- ═════════════════════════════════════════════════════════════════════
-     ADD-ON CLOUD USER LOGIN, ROLE RBAC (ADMIN/EDITOR/VIEWER) & SETTING HP
+     ADD-ON CLOUD USER LOGIN, ROLE RBAC (ADMIN/EDITOR/VIEWER) & SETTING HP [FIXED ANTI-LOOP]
      - Login RCT Viewer otomatis baca anggota baru, Password, & Status Aktif dari Cloud
      - Role VIEWER: 100% hanya View/Review (semua tombol Edit Komponen & FG dikunci)
      - Role EDITOR: Bisa Edit Lokasi Komponen & FG memakai PIN akun dari Cloud
      - Role ADMIN : All Access + Tombol ⚙️ Setting (Kelola User & Custom Rak dari HP)
      ═════════════════════════════════════════════════════════════════════ -->
 <style>
-  /* Sembunyikan seluruh tombol Edit/Mutasi di Room Komponen & Room FG khusus akun VIEWER */
   html.rct-role-viewer #rve-hdr-btn,
   html.rct-role-viewer #rve-float-bar,
   html.rct-role-viewer .rve-inline-btn,
@@ -7806,7 +7805,9 @@
     rackConfig: { maxBay: 10, maxLevel: 6, hiddenRacks: ['A1-6', 'A2-6', 'A3-6', 'A4-6', 'A5-6', 'A6-6'] },
     admTab: 'users',
     admVerified: false,
-    userDraft: null
+    userDraft: null,
+    isDecorating: false,
+    decorTimer: null
   };
 
   function esc(s) {
@@ -7837,7 +7838,6 @@
     return localStorage.getItem('rct_user_role') || 'VIEWER';
   }
 
-  /* Tarik Daftar User & Konfigurasi Rak dari Cloud (Jalan sejak halaman Login dibuka) */
   async function loadCloudUsersAndConfig() {
     try {
       var parsed = null;
@@ -7884,7 +7884,6 @@
     var isViewer = (userObj.role !== 'ADMIN' && userObj.role !== 'EDITOR');
     document.documentElement.classList.toggle('rct-role-viewer', isViewer);
 
-    /* Sinkronkan PIN Cloud user langsung ke sistem pengaman Edit Komponen & Edit FG */
     if (!isViewer && userObj.pin && String(userObj.pin).length >= 4) {
       localStorage.setItem(PIN_OWNER_KEY, userObj.name);
       localStorage.setItem(PIN_HASH_KEY, hashSecretPin(String(userObj.pin), userObj.name));
@@ -7916,10 +7915,10 @@
       }
       applyRoleAndSyncPin(hit);
     }
-    decorateHeaderAndPatchRackCount();
+    scheduleDecorate();
   }
 
-  /* ═══ 1. OVERRIDE FORM LOGIN RCT VIEWER (SUPPORT USER BARU + PASSWORD CLOUD) ═══ */
+  /* ═══ 1. FORM LOGIN CLOUD + PASSWORD ═══ */
   function enhanceLoginFormIfPresent() {
     var form = document.getElementById('login-form');
     if (!form || form.getAttribute('data-rbac-enhanced') === '1') return;
@@ -7951,12 +7950,14 @@
         var u = findUserByCleanId(clean);
         var needPass = !!(u && u.active !== false && String(u.password || '') !== '');
         passWrap.style.display = needPass ? 'block' : 'none';
-        if (!needPass) document.getElementById('rv-cloud-pass-inp').value = '';
+        if (!needPass) {
+          var pEl = document.getElementById('rv-cloud-pass-inp');
+          if (pEl) pEl.value = '';
+        }
       });
     }
   }
 
-  /* Capture-Phase Submit: Menangani Login sebelum map statis lama dijalankan */
   window.addEventListener('submit', async function (e) {
     if (!e.target || e.target.id !== 'login-form') return;
     e.preventDefault();
@@ -7970,7 +7971,7 @@
     if (!rawId) return;
 
     var origTxt = btn ? btn.textContent : '🔓 MASUK SISTEM';
-    if (btn) { btn.disabled = true; btn.textContent = '⏳ Memeriksa Akun Cloud...'; }
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Memeriksa Akun...'; }
     if (!rbac.loaded) await loadCloudUsersAndConfig();
     if (btn) { btn.disabled = false; btn.textContent = origTxt; }
 
@@ -7986,7 +7987,7 @@
       if (passWrap && passWrap.style.display === 'none') {
         passWrap.style.display = 'block';
         if (passInp) passInp.focus();
-        alert('🔑 Akun ' + hit.name + ' dilengkapi Password. Silakan masukkan Password Anda.');
+        alert('🔑 Akun ' + hit.name + ' memakai Password. Silakan masukkan Password Anda.');
         return;
       }
       if (!passInp || passInp.value !== reqPass) {
@@ -8000,10 +8001,9 @@
     localStorage.setItem('rct_login_at', String(Date.now()));
     applyRoleAndSyncPin(hit);
     window.dispatchEvent(new Event('hashchange'));
-    setTimeout(decorateHeaderAndPatchRackCount, 80);
+    scheduleDecorate();
   }, true);
 
-  /* Bersihkan role saat logout */
   var origLogout = window.logout;
   if (typeof origLogout === 'function') {
     window.logout = function (isAuto) {
@@ -8017,13 +8017,13 @@
     };
   }
 
-  /* ═══ 2. GUARD JAVASCRIPT UNTUK AKUN VIEW-ONLY & DEKORASI ROLE HEADER ═══ */
+  /* ═══ 2. GUARD AKUN VIEW-ONLY & DEKORASI HEADER (100% ANTI-LOOP) ═══ */
   function installViewerActionGuards() {
     if (window.__rveOpenEdit && !window.__rveOpenEdit.__rbacWrapped) {
       var origRve = window.__rveOpenEdit;
       var wrappedRve = function (opts) {
         if (localStorage.getItem('rct_user_id') && getActiveRole() === 'VIEWER') {
-          alert('👁️ Akun Anda berstatus VIEW SAJA (Review) — Hanya dapat melihat stok & tidak dapat mengubah lokasi rak.');
+          alert('👁️ Akun Anda berstatus VIEW SAJA (Review) — Tidak dapat mengubah lokasi rak.');
           return;
         }
         return origRve(opts);
@@ -8036,7 +8036,7 @@
       var origFgEd = window.__openFgEditorModal;
       var wrappedFgEd = function (ctx) {
         if (localStorage.getItem('rct_user_id') && getActiveRole() === 'VIEWER') {
-          alert('👁️ Akun Anda berstatus VIEW SAJA (Review) — Hubungi Admin jika membutuhkan akses Edit.');
+          alert('👁️ Akun Anda berstatus VIEW SAJA (Review) — Hubungi Admin jika butuh akses Edit.');
           return;
         }
         return origFgEd(ctx);
@@ -8060,62 +8060,82 @@
   }
 
   function decorateHeaderAndPatchRackCount() {
-    enhanceLoginFormIfPresent();
-    installViewerActionGuards();
+    if (rbac.isDecorating) return;
+    rbac.isDecorating = true;
+    try {
+      enhanceLoginFormIfPresent();
+      installViewerActionGuards();
 
-    var loggedIn = !!localStorage.getItem('rct_user_id') && !document.body.classList.contains('qr-card-mode');
-    var role = getActiveRole();
-    document.documentElement.classList.toggle('rct-role-viewer', loggedIn && role === 'VIEWER');
+      var loggedIn = !!localStorage.getItem('rct_user_id') && !document.body.classList.contains('qr-card-mode');
+      var role = getActiveRole();
+      var wantViewerCls = loggedIn && role === 'VIEWER';
+      if (document.documentElement.classList.contains('rct-role-viewer') !== wantViewerCls) {
+        document.documentElement.classList.toggle('rct-role-viewer', wantViewerCls);
+      }
 
-    /* Tampilkan Badge Level Akses di bawah Nama User */
-    var badge = document.getElementById('user-badge');
-    var disp = document.getElementById('user-id-display');
-    if (loggedIn && badge && disp) {
-      disp.textContent = localStorage.getItem('rct_user_id') || '-';
-      var pill = document.getElementById('rv-role-badge-pill');
-      if (!pill) {
-        pill = document.createElement('div');
-        pill.id = 'rv-role-badge-pill';
-        disp.parentNode.insertBefore(pill, disp.nextSibling);
+      var badge = document.getElementById('user-badge');
+      var disp = document.getElementById('user-id-display');
+      if (loggedIn && badge && disp) {
+        var wantedName = localStorage.getItem('rct_user_id') || '-';
+        /* PENTING: Hanya tulis ke DOM jika teks benar-benar berbeda (mencegah loop) */
+        if (disp.textContent !== wantedName) {
+          disp.textContent = wantedName;
+        }
+        if (badge.style.display !== 'block') {
+          badge.style.display = 'block';
+        }
+        var pill = document.getElementById('rv-role-badge-pill');
+        if (!pill) {
+          pill = document.createElement('div');
+          pill.id = 'rv-role-badge-pill';
+          disp.parentNode.insertBefore(pill, disp.nextSibling);
+        }
+        var cls = 'rv-role-pill ' + (role === 'ADMIN' ? 'admin' : (role === 'EDITOR' ? 'editor' : 'viewer'));
+        var lbl = role === 'ADMIN' ? '👑 ADMIN ALL' : (role === 'EDITOR' ? '✏️ EDITOR' : '👁️ VIEW SAJA');
+        if (pill.className !== cls) pill.className = cls;
+        if (pill.textContent !== lbl) pill.textContent = lbl;
       }
-      var cls = role === 'ADMIN' ? 'admin' : (role === 'EDITOR' ? 'editor' : 'viewer');
-      var lbl = role === 'ADMIN' ? '👑 ADMIN ALL' : (role === 'EDITOR' ? '✏️ EDITOR' : '👁️ VIEW SAJA');
-      if (pill.textContent !== lbl) {
-        pill.className = 'rv-role-pill ' + cls;
-        pill.textContent = lbl;
+
+      var syncBar = document.getElementById('sync-info');
+      var admBtn = document.getElementById('rv-hdr-adm-btn');
+      if (syncBar && loggedIn && role === 'ADMIN') {
+        if (!admBtn) {
+          admBtn = document.createElement('button');
+          admBtn.type = 'button';
+          admBtn.id = 'rv-hdr-adm-btn';
+          admBtn.innerHTML = '⚙️ Setting';
+          admBtn.onclick = openMobileAdminModal;
+          syncBar.appendChild(admBtn);
+        }
+      } else if (admBtn) {
+        admBtn.remove();
       }
+
+      var actCnt = countActiveCustomRacks();
+      document.querySelectorAll('#rfgm-k-empty b, #rfgm-tog-grid, #rfge-tog-map, #rv-fg-room-modal .rvs-card span').forEach(function (el) {
+        if (!el || !el.textContent) return;
+        var cur = el.textContent;
+        var next = cur.replace('/88', '/' + actCnt).replace(/\b88\s*(RAK|Rak)/g, actCnt + ' $1');
+        if (next !== cur) el.textContent = next;
+      });
+    } finally {
+      rbac.isDecorating = false;
     }
-
-    /* Tombol ⚙️ Setting di Header HP khusus untuk akun ADMIN */
-    var syncBar = document.getElementById('sync-info');
-    var admBtn = document.getElementById('rv-hdr-adm-btn');
-    if (syncBar && loggedIn && role === 'ADMIN') {
-      if (!admBtn) {
-        admBtn = document.createElement('button');
-        admBtn.type = 'button';
-        admBtn.id = 'rv-hdr-adm-btn';
-        admBtn.innerHTML = '⚙️ Setting';
-        admBtn.onclick = openMobileAdminModal;
-        syncBar.appendChild(admBtn);
-      }
-    } else if (admBtn) {
-      admBtn.remove();
-    }
-
-    /* Otomatis ubah teks "/88" atau "88 Rak" di Room FG HP sesuai jumlah Rak Aktif (misal 54 Rak) */
-    var actCnt = countActiveCustomRacks();
-    document.querySelectorAll('#rfgm-k-empty b, #rfgm-tog-grid, #rfge-tog-map, #rv-fg-room-modal .rvs-card span').forEach(function (el) {
-      if (!el || !el.textContent) return;
-      if (el.textContent.indexOf('/88') !== -1) el.textContent = el.textContent.replace('/88', '/' + actCnt);
-      if (/\b88\s*RAK\b/i.test(el.textContent)) el.textContent = el.textContent.replace(/\b88\s*(RAK|Rak)/g, actCnt + ' $1');
-    });
   }
 
-  /* ═══ 3. PANEL ADMIN SETTING DI HP (KELOLA USER & HIDE/UNHIDE RAK LANGSUNG DARI HP) ═══ */
+  function scheduleDecorate() {
+    if (rbac.decorTimer) return;
+    rbac.decorTimer = setTimeout(function () {
+      rbac.decorTimer = null;
+      decorateHeaderAndPatchRackCount();
+    }, 140);
+  }
+
+  /* ═══ 3. PANEL ADMIN SETTING DI HP ═══ */
   async function saveAdminChangesToCloud(mutatorFn) {
     var tok = String(localStorage.getItem(TOKEN_KEY) || '').trim();
     if (tok.length < 15) {
-      var askTok = prompt('🔑 Masukkan Token Cloud GitHub PC (1x saja di HP ini) untuk menyimpan pengaturan Admin:');
+      var askTok = prompt('🔑 Masukkan Token Cloud GitHub PC (1x saja di perangkat ini) untuk menyimpan pengaturan Admin:');
       if (!askTok || askTok.trim().length < 15) return false;
       tok = askTok.trim();
       localStorage.setItem(TOKEN_KEY, tok);
@@ -8304,7 +8324,6 @@
       return;
     }
 
-    /* TAB CUSTOM RAK A DI HP */
     var rc = rbac.rackConfig || { maxBay: 10, maxLevel: 6, hiddenRacks: [] };
     var hidMap = {};
     (rc.hiddenRacks || []).forEach(function (r) { hidMap[String(r).toUpperCase()] = 1; });
@@ -8365,10 +8384,13 @@
     });
   }
 
-  /* Boot & Auto-Sync */
+  /* Boot tanpa MutationObserver langsung (pakai Debounce & Interval aman anti-freeze) */
   loadCloudUsersAndConfig();
   decorateHeaderAndPatchRackCount();
-  new MutationObserver(decorateHeaderAndPatchRackCount).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('hashchange', scheduleDecorate);
+  new MutationObserver(function () {
+    if (!rbac.isDecorating) scheduleDecorate();
+  }).observe(document.body, { childList: true, subtree: true });
   setInterval(decorateHeaderAndPatchRackCount, 1200);
 })();
 </script>
