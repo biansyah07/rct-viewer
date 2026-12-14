@@ -5483,14 +5483,32 @@
   function todaySixDigit() { var d = new Date(); return pad2(d.getDate()) + pad2(d.getMonth() + 1) + String(d.getFullYear()).slice(-2); }
   function nowWib() { return new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }); }
 
+  function getActiveRackConfig() {
+    var rc = (fgStore.rawDoc && fgStore.rawDoc.rackConfig) || {};
+    return {
+      maxBay: Math.min(40, Math.max(1, Number(rc.maxBay) || 10)),
+      maxLevel: Math.min(10, Math.max(1, Number(rc.maxLevel) || 6)),
+      hiddenRacks: Array.isArray(rc.hiddenRacks)
+        ? rc.hiddenRacks.map(function (r) { return String(r || '').trim().toUpperCase(); })
+        : ['A1-6', 'A2-6', 'A3-6', 'A4-6', 'A5-6', 'A6-6']
+    };
+  }
+
   function getZoneARacks() {
+    var rc = getActiveRackConfig();
+    var hid = {};
+    rc.hiddenRacks.forEach(function (r) { hid[r] = 1; });
     var list = [];
-    for (var b = 1; b <= 22; b++) {
-      for (var l = 1; l <= 4; l++) list.push('A' + b + '-' + l);
+    for (var b = 1; b <= rc.maxBay; b++) {
+      for (var l = 1; l <= rc.maxLevel; l++) {
+        var code = 'A' + b + '-' + l;
+        if (!hid[code]) list.push(code);
+      }
     }
     fgStore.boxes.forEach(function (x) {
-      if (x && x.status === 'RACK_A' && /^A\d+-\d+[A-Z]*$/i.test(x.rack || '') && list.indexOf(x.rack.toUpperCase()) === -1) {
-        list.push(x.rack.toUpperCase());
+      if (x && x.status === 'RACK_A' && /^A\d+-\d+[A-Z]*$/i.test(x.rack || '')) {
+        var u = x.rack.toUpperCase();
+        if (list.indexOf(u) === -1) list.push(u);
       }
     });
     return list.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
@@ -6619,35 +6637,41 @@
 
     var sig = upper + '_' + fgStore.updatedAt + '_' + fgStore.boxes.length;
 
-    /* 2. HALAMAN ZONE A (#A) */
+    /* 2. HALAMAN ZONE A (#A) — Otomatis Ikut Custom MaxBay & Hide Rak */
     if (upper === 'A') {
       if (content.getAttribute('data-fg-sig') === sig) return;
+      var activeRacksList = getZoneARacks();
       var subMap = {};
-      for (var sIdx = 1; sIdx <= 22; sIdx++) subMap['A' + sIdx] = { n: 0, pcs: 0 };
+      activeRacksList.forEach(function (rk) {
+        var subKey = rk.split('-')[0];
+        if (!subMap[subKey]) subMap[subKey] = { slots: 0, n: 0, pcs: 0 };
+        subMap[subKey].slots++;
+      });
       activeRackABoxes.forEach(function (bx) {
         var m = String(bx.rack || '').toUpperCase().match(/^(A\d+)/);
         if (m) {
-          if (!subMap[m[1]]) subMap[m[1]] = { n: 0, pcs: 0 };
+          if (!subMap[m[1]]) subMap[m[1]] = { slots: 1, n: 0, pcs: 0 };
           subMap[m[1]].n++;
           subMap[m[1]].pcs += Number(bx.qty) || 0;
         }
       });
+      var subKeys = Object.keys(subMap).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
       content.setAttribute('data-fg-sig', sig);
       content.innerHTML =
         '<div class="result-card">' +
           '<div class="result-header rack">' +
             '<div class="result-icon">🏁</div>' +
             '<div class="result-title">ZONE A — FINISH GOOD</div>' +
-            '<div class="result-sub">' + activeRackABoxes.length + ' Box Aktif · ' + totalFgPcs.toLocaleString() + ' PCS</div>' +
+            '<div class="result-sub">' + activeRacksList.length + ' Rak Aktif · ' + activeRackABoxes.length + ' Box · ' + totalFgPcs.toLocaleString() + ' PCS</div>' +
           '</div>' +
           '<div class="rack-list">' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px">' +
               '<button type="button" class="rv-fg-home-btn" id="fgv-za-room" style="margin:0;padding:11px">🏁 Panel Room FG</button>' +
-              '<button type="button" class="rv-fg-home-btn" id="fgv-za-add" style="margin:0;padding:11px;background:linear-gradient(135deg,#ea580c,#c2410c)">➕ Tambah Box</button>' +
+              '<button type="button" class="rv-fg-home-btn rfg-edit-only" id="fgv-za-add" style="margin:0;padding:11px;background:linear-gradient(135deg,#ea580c,#c2410c)">➕ Tambah Box</button>' +
             '</div>' +
-            Object.keys(subMap).map(function (sub) {
+            subKeys.map(function (sub) {
               var st = subMap[sub];
-              return '<a href="#' + sub + '" style="text-decoration:none;color:inherit"><div class="rack-item ' + (st.n ? 'full' : 'empty') + '"><div class="ri-addr">' + sub + '</div><div class="ri-info">' + (st.n ? ('<b>' + st.n + '</b> Box · <b>' + st.pcs.toLocaleString() + '</b> pcs') : '🟢 Kosong (4 Rak)') + '</div><div class="ri-fill">' + (st.n || '0') + '</div></div></a>';
+              return '<a href="#' + sub + '" style="text-decoration:none;color:inherit"><div class="rack-item ' + (st.n ? 'full' : 'empty') + '"><div class="ri-addr">' + sub + '</div><div class="ri-info">' + (st.n ? ('<b>' + st.n + '</b> Box · <b>' + st.pcs.toLocaleString() + '</b> pcs (' + st.slots + ' Level)') : ('🟢 Kosong (' + st.slots + ' Level Aktif)')) + '</div><div class="ri-fill">' + (st.n || '0') + '</div></div></a>';
             }).join('') +
             '<a href="#" class="navigate-btn" style="margin-top:12px">🏠 Beranda</a>' +
           '</div>' +
@@ -6657,19 +6681,19 @@
       return;
     }
 
-    /* 3. HALAMAN SUB-ZONE A (#A1 s/d #A22) */
-    var mSub = upper.match(/^(A(?:[1-9]|1\d|2[0-2]))$/);
+    /* 3. HALAMAN SUB-ZONE A (#A1 s/d #A40) — Mengikuti Level Aktif (Lvl 5 / Lvl 6) */
+    var mSub = upper.match(/^(A(?:[1-9]|[1-3]\d|40))$/);
     if (mSub) {
       if (content.getAttribute('data-fg-sig') === sig) return;
       var subId = mSub[1];
       var rMap = buildRackMap();
-      var subRacks = [subId + '-1', subId + '-2', subId + '-3', subId + '-4'];
+      var subRacks = getZoneARacks().filter(function (rk) { return rk.indexOf(subId + '-') === 0; });
       content.setAttribute('data-fg-sig', sig);
       content.innerHTML =
         '<div class="result-card">' +
           '<div class="result-header sub">' +
             '<div class="result-icon">🔷</div>' +
-            '<div class="result-title">' + subId + ' (FINISH GOOD)</div>' +
+            '<div class="result-title">' + subId + ' (' + subRacks.length + ' LEVEL AKTIF)</div>' +
           '</div>' +
           '<div class="rack-list">' +
             subRacks.map(function (rk) {
@@ -6682,8 +6706,8 @@
       return;
     }
 
-    /* 4. HALAMAN DETAIL RAK A (#A1-1 s/d #A22-4) */
-    var mRack = upper.match(/^(A(?:[1-9]|1\d|2[0-2])-\d+[A-Z]*)$/);
+    /* 4. HALAMAN DETAIL RAK A (#A1-1 s/d #A40-10) */
+    var mRack = upper.match(/^(A(?:[1-9]|[1-3]\d|40)-\d+[A-Z]*)$/);
     if (mRack) {
       if (content.getAttribute('data-fg-sig') === sig) return;
       var rkAddr = mRack[1];
@@ -6705,7 +6729,7 @@
             '<div class="stat-item"><div class="stat-val">' + rkPcs.toLocaleString() + '</div><div class="stat-lbl">Total PCS</div></div>' +
             '<div class="stat-item"><div class="stat-val">' + (boxesInRack.length ? 'TERISI' : 'KOSONG') + '</div><div class="stat-lbl">Status</div></div>' +
           '</div>' +
-          '<div style="padding:10px 12px 4px;display:flex;gap:6px;flex-wrap:wrap">' +
+          '<div class="rfg-edit-only" style="padding:10px 12px 4px;display:flex;gap:6px;flex-wrap:wrap">' +
             '<button type="button" class="rvs-btn" id="fgv-rk-add" style="flex:1;background:#ea580c">➕ Tambah Box di ' + esc(rkAddr) + '</button>' +
             (boxesInRack.length > 0 ? '<button type="button" class="rvs-btn navy" id="fgv-rk-bulk" style="flex:1">⇄ Geser Isi Rak</button>' : '') +
           '</div>' +
@@ -7667,6 +7691,685 @@
   window.addEventListener('load', onRouteOrLoad);
   window.addEventListener('hashchange', onRouteOrLoad);
   setInterval(enhanceMainViewerWithFg, 1100);
+})();
+</script>
+
+ <!-- ═════════════════════════════════════════════════════════════════════
+     ADD-ON CLOUD USER LOGIN, ROLE RBAC (ADMIN/EDITOR/VIEWER) & SETTING HP
+     - Login RCT Viewer otomatis baca anggota baru, Password, & Status Aktif dari Cloud
+     - Role VIEWER: 100% hanya View/Review (semua tombol Edit Komponen & FG dikunci)
+     - Role EDITOR: Bisa Edit Lokasi Komponen & FG memakai PIN akun dari Cloud
+     - Role ADMIN : All Access + Tombol ⚙️ Setting (Kelola User & Custom Rak dari HP)
+     ═════════════════════════════════════════════════════════════════════ -->
+<style>
+  /* Sembunyikan seluruh tombol Edit/Mutasi di Room Komponen & Room FG khusus akun VIEWER */
+  html.rct-role-viewer #rve-hdr-btn,
+  html.rct-role-viewer #rve-float-bar,
+  html.rct-role-viewer .rve-inline-btn,
+  html.rct-role-viewer .rve-vc-edit,
+  html.rct-role-viewer #rfgm-btn-add,
+  html.rct-role-viewer #fgc-btn-edit,
+  html.rct-role-viewer .rfg-edit-only,
+  html.rct-role-viewer [data-fgedit],
+  html.rct-role-viewer [data-fgpack],
+  html.rct-role-viewer [data-fgpart],
+  html.rct-role-viewer [data-fgship],
+  html.rct-role-viewer [data-fgback],
+  html.rct-role-viewer #rfgm-sm-move,
+  html.rct-role-viewer #rfgm-sm-pack,
+  html.rct-role-viewer #rfgm-scan-edit,
+  html.rct-role-viewer #rfgm-bulk-rk {
+    display: none !important;
+  }
+
+  #rv-hdr-adm-btn {
+    background: linear-gradient(135deg, #d97706, #b45309);
+    border: 1px solid #fcd34d; color: #fff; padding: 3px 9px;
+    border-radius: 5px; font-size: 10.5px; font-weight: 800; cursor: pointer;
+  }
+  .rv-role-pill {
+    display: inline-block; font-size: 8px; font-weight: 900; padding: 1px 5px;
+    border-radius: 4px; margin-top: 2px; letter-spacing: 0.3px;
+  }
+  .rv-role-pill.admin { background: #fef08a; color: #854d0e; }
+  .rv-role-pill.editor { background: #bfdbfe; color: #1e3a8a; }
+  .rv-role-pill.viewer { background: #e2e8f0; color: #334155; }
+
+  #rv-adm-modal {
+    position: fixed; inset: 0; z-index: 2147483647; background: rgba(15,23,42,0.86);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  #rv-adm-modal.open { display: flex; }
+  @media (min-width: 640px) {
+    #rv-adm-modal { align-items: center; padding: 16px; }
+    .rvadm-box { border-radius: 16px !important; }
+  }
+  .rvadm-box {
+    background: #f8fafc; color: #0f172a; width: 100%; max-width: 560px; max-height: 92vh;
+    border-radius: 18px 18px 0 0; display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 -12px 40px rgba(0,0,0,0.5); padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .rvadm-hdr {
+    background: linear-gradient(135deg, #78350f 0%, #0f172a 100%); color: #fff;
+    padding: 13px 15px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 3px solid #f59e0b;
+  }
+  .rvadm-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 12px; background: #fff; border-bottom: 1px solid #cbd5e1; }
+  .rvadm-tab { padding: 8px; border-radius: 8px; border: 1.5px solid #cbd5e1; background: #f8fafc; font-size: 11.5px; font-weight: 800; text-align: center; cursor: pointer; color: #475569; }
+  .rvadm-tab.active { background: #d97706; border-color: #d97706; color: #fff; }
+  .rvadm-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px; }
+</style>
+
+<div id="rv-adm-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="rvadm-box">
+    <div class="rvadm-hdr">
+      <div>
+        <div style="font-size:14px;font-weight:900">👑 ADMIN SETTING — USER & RAK A</div>
+        <div style="font-size:10px;opacity:0.88" id="rvadm-sub">All Access Control (Tersimpan ke Cloud PC & HP)</div>
+      </div>
+      <button type="button" class="rvs-icon-btn close" onclick="document.getElementById('rv-adm-modal').classList.remove('open')">✕</button>
+    </div>
+    <div class="rvadm-tabs">
+      <div class="rvadm-tab active" data-admtab="users">👥 ANGGOTA USER</div>
+      <div class="rvadm-tab" data-admtab="racks">🗺️ CUSTOM RAK A</div>
+    </div>
+    <div class="rvadm-body" id="rvadm-body"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var GIST_ID = 'b74c1d01a673dfb257e766ac144c42ee';
+  var FG_FILE = 'rct-fg-stock.json';
+  var FG_RAW_URL = 'https://gist.githubusercontent.com/biansyah07/' + GIST_ID + '/raw/' + FG_FILE;
+  var TOKEN_KEY = 'RCT_GITHUB_TOKEN';
+  var PIN_HASH_KEY = 'RVE_SEC_PIN_HASH_V1';
+  var PIN_OWNER_KEY = 'RVE_SEC_PIN_OWNER_V1';
+
+  var DEFAULT_USERS = [
+    { id: '18', name: 'VPH18 - Adm.RB',  role: 'ADMIN',  password: '', pin: '1818', active: true },
+    { id: '39', name: 'VPH39 - Spv.AB',  role: 'ADMIN',  password: '', pin: '3939', active: true },
+    { id: '10', name: 'VPH10 - PMgr.SG', role: 'ADMIN',  password: '', pin: '1010', active: true },
+    { id: '21', name: 'VPH21 - Danang',  role: 'EDITOR', password: '', pin: '2121', active: true },
+    { id: '77', name: 'VPH77 - Fiki',    role: 'EDITOR', password: '', pin: '7777', active: true },
+    { id: '01', name: 'VPH01 - Wh.Park', role: 'VIEWER', password: '', pin: '',     active: true },
+    { id: '0',  name: 'GUEST 👤',        role: 'VIEWER', password: '', pin: '',     active: true }
+  ];
+
+  var rbac = {
+    loaded: false,
+    doc: null,
+    users: DEFAULT_USERS.slice(),
+    rackConfig: { maxBay: 10, maxLevel: 6, hiddenRacks: ['A1-6', 'A2-6', 'A3-6', 'A4-6', 'A5-6', 'A6-6'] },
+    admTab: 'users',
+    admVerified: false,
+    userDraft: null
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '\x26amp;').replace(/</g, '\x26lt;').replace(/>/g, '\x26gt;').replace(/"/g, '\x26quot;');
+  }
+
+  function hashSecretPin(pin, owner) {
+    var str = 'VPHA_WMS_GUARD_2026::' + String(owner || '') + '::' + String(pin || '');
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (var i = 0, ch; i < str.length; i++) {
+      ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+
+  function getTodayWib() {
+    var d = new Date();
+    d.setHours(d.getHours() + 7);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function getActiveRole() {
+    return localStorage.getItem('rct_user_role') || 'VIEWER';
+  }
+
+  /* Tarik Daftar User & Konfigurasi Rak dari Cloud (Jalan sejak halaman Login dibuka) */
+  async function loadCloudUsersAndConfig() {
+    try {
+      var parsed = null;
+      var tok = String(localStorage.getItem(TOKEN_KEY) || '').trim();
+      var headers = tok.length >= 15 ? { 'Authorization': 'token ' + tok } : {};
+      try {
+        var res = await fetch('https://api.github.com/gists/' + GIST_ID + '?_u=' + Date.now(), { cache: 'no-store', headers: headers });
+        if (res.ok) {
+          var meta = await res.json();
+          var f = meta && meta.files && meta.files[FG_FILE];
+          if (f) {
+            parsed = (!f.truncated && typeof f.content === 'string')
+              ? JSON.parse(f.content)
+              : await (await fetch(f.raw_url, { cache: 'no-store' })).json();
+          }
+        }
+      } catch (e1) {}
+      if (!parsed) {
+        var r2 = await fetch(FG_RAW_URL + '?_u=' + Date.now(), { cache: 'no-store' });
+        if (r2.ok) parsed = JSON.parse(await r2.text());
+      }
+      if (parsed && typeof parsed === 'object') {
+        rbac.doc = parsed;
+        if (Array.isArray(parsed.users) && parsed.users.length > 0) rbac.users = parsed.users;
+        if (parsed.rackConfig && typeof parsed.rackConfig === 'object') rbac.rackConfig = parsed.rackConfig;
+        rbac.loaded = true;
+        syncLoggedInUserWithCloud();
+      }
+    } catch (e) {}
+    return rbac.users;
+  }
+
+  function findUserByCleanId(cleanId) {
+    var u = String(cleanId || '').trim().toUpperCase().replace(/^VPH/i, '');
+    return rbac.users.find(function (x) { return String(x.id || '').trim().toUpperCase() === u; }) || null;
+  }
+
+  function applyRoleAndSyncPin(userObj) {
+    if (!userObj) return;
+    localStorage.setItem('rct_user_id', userObj.name);
+    localStorage.setItem('rct_user_uid', userObj.id);
+    localStorage.setItem('rct_user_role', userObj.role || 'VIEWER');
+
+    var isViewer = (userObj.role !== 'ADMIN' && userObj.role !== 'EDITOR');
+    document.documentElement.classList.toggle('rct-role-viewer', isViewer);
+
+    /* Sinkronkan PIN Cloud user langsung ke sistem pengaman Edit Komponen & Edit FG */
+    if (!isViewer && userObj.pin && String(userObj.pin).length >= 4) {
+      localStorage.setItem(PIN_OWNER_KEY, userObj.name);
+      localStorage.setItem(PIN_HASH_KEY, hashSecretPin(String(userObj.pin), userObj.name));
+    } else if (isViewer) {
+      localStorage.removeItem(PIN_HASH_KEY);
+    }
+  }
+
+  function syncLoggedInUserWithCloud() {
+    var curName = localStorage.getItem('rct_user_id');
+    if (!curName) {
+      document.documentElement.classList.remove('rct-role-viewer');
+      return;
+    }
+    var uid = localStorage.getItem('rct_user_uid') || '';
+    if (!uid) {
+      if (/GUEST/i.test(curName)) uid = '0';
+      else {
+        var m = curName.match(/^VPH([A-Z0-9]+)/i);
+        if (m) uid = m[1];
+      }
+    }
+    var hit = uid ? findUserByCleanId(uid) : rbac.users.find(function (x) { return x.name === curName; });
+    if (hit) {
+      if (hit.active === false) {
+        alert('⛔ Akun [' + hit.name + '] telah dinonaktifkan oleh Admin.');
+        if (typeof window.logout === 'function') window.logout(true);
+        return;
+      }
+      applyRoleAndSyncPin(hit);
+    }
+    decorateHeaderAndPatchRackCount();
+  }
+
+  /* ═══ 1. OVERRIDE FORM LOGIN RCT VIEWER (SUPPORT USER BARU + PASSWORD CLOUD) ═══ */
+  function enhanceLoginFormIfPresent() {
+    var form = document.getElementById('login-form');
+    if (!form || form.getAttribute('data-rbac-enhanced') === '1') return;
+    form.setAttribute('data-rbac-enhanced', '1');
+
+    var inp = document.getElementById('employee-id-input');
+    if (inp) {
+      inp.removeAttribute('pattern');
+      inp.setAttribute('type', 'text');
+      inp.setAttribute('placeholder', 'ID (cth: 18 / 25)');
+    }
+
+    var passWrap = document.createElement('div');
+    passWrap.id = 'rv-cloud-pass-wrap';
+    passWrap.style.cssText = 'display:none;margin:10px 0 12px';
+    passWrap.innerHTML =
+      '<label style="font-size:11px;font-weight:800;color:#1e40af;text-transform:uppercase;">🔑 Password Akun:</label>' +
+      '<input id="rv-cloud-pass-inp" type="password" placeholder="Masukkan password..." ' +
+      'style="width:100%;box-sizing:border-box;border:2px solid #60a5fa;border-radius:8px;padding:11px 12px;margin-top:5px;font-size:15px;font-weight:800;background:#eff6ff;outline:none;color:#0f172a">';
+
+    var idBox = inp && inp.parentNode;
+    if (idBox && idBox.parentNode) {
+      idBox.parentNode.insertBefore(passWrap, idBox.nextSibling);
+    }
+
+    if (inp) {
+      inp.addEventListener('input', function () {
+        var clean = inp.value.trim().toUpperCase().replace(/^VPH/i, '').replace(/[^A-Z0-9]/g, '');
+        var u = findUserByCleanId(clean);
+        var needPass = !!(u && u.active !== false && String(u.password || '') !== '');
+        passWrap.style.display = needPass ? 'block' : 'none';
+        if (!needPass) document.getElementById('rv-cloud-pass-inp').value = '';
+      });
+    }
+  }
+
+  /* Capture-Phase Submit: Menangani Login sebelum map statis lama dijalankan */
+  window.addEventListener('submit', async function (e) {
+    if (!e.target || e.target.id !== 'login-form') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    var inp = document.getElementById('employee-id-input');
+    var passWrap = document.getElementById('rv-cloud-pass-wrap');
+    var passInp = document.getElementById('rv-cloud-pass-inp');
+    var btn = e.target.querySelector('button[type="submit"]');
+    var rawId = (inp ? inp.value : '').trim().toUpperCase().replace(/^VPH/i, '').replace(/[^A-Z0-9]/g, '');
+    if (!rawId) return;
+
+    var origTxt = btn ? btn.textContent : '🔓 MASUK SISTEM';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Memeriksa Akun Cloud...'; }
+    if (!rbac.loaded) await loadCloudUsersAndConfig();
+    if (btn) { btn.disabled = false; btn.textContent = origTxt; }
+
+    var hit = findUserByCleanId(rawId);
+    if (!hit || hit.active === false) {
+      alert('❌ AKSES DITOLAK!\nID Karyawan VPH' + rawId + ' tidak terdaftar atau dinonaktifkan Admin.');
+      if (inp) inp.value = '';
+      return;
+    }
+
+    var reqPass = String(hit.password || '');
+    if (reqPass !== '') {
+      if (passWrap && passWrap.style.display === 'none') {
+        passWrap.style.display = 'block';
+        if (passInp) passInp.focus();
+        alert('🔑 Akun ' + hit.name + ' dilengkapi Password. Silakan masukkan Password Anda.');
+        return;
+      }
+      if (!passInp || passInp.value !== reqPass) {
+        alert('❌ PASSWORD SALAH!');
+        if (passInp) { passInp.value = ''; passInp.focus(); }
+        return;
+      }
+    }
+
+    localStorage.setItem('rct_login_date', getTodayWib());
+    localStorage.setItem('rct_login_at', String(Date.now()));
+    applyRoleAndSyncPin(hit);
+    window.dispatchEvent(new Event('hashchange'));
+    setTimeout(decorateHeaderAndPatchRackCount, 80);
+  }, true);
+
+  /* Bersihkan role saat logout */
+  var origLogout = window.logout;
+  if (typeof origLogout === 'function') {
+    window.logout = function (isAuto) {
+      origLogout(isAuto);
+      if (!localStorage.getItem('rct_user_id')) {
+        localStorage.removeItem('rct_user_uid');
+        localStorage.removeItem('rct_user_role');
+        rbac.admVerified = false;
+        document.documentElement.classList.remove('rct-role-viewer');
+      }
+    };
+  }
+
+  /* ═══ 2. GUARD JAVASCRIPT UNTUK AKUN VIEW-ONLY & DEKORASI ROLE HEADER ═══ */
+  function installViewerActionGuards() {
+    if (window.__rveOpenEdit && !window.__rveOpenEdit.__rbacWrapped) {
+      var origRve = window.__rveOpenEdit;
+      var wrappedRve = function (opts) {
+        if (localStorage.getItem('rct_user_id') && getActiveRole() === 'VIEWER') {
+          alert('👁️ Akun Anda berstatus VIEW SAJA (Review) — Hanya dapat melihat stok & tidak dapat mengubah lokasi rak.');
+          return;
+        }
+        return origRve(opts);
+      };
+      wrappedRve.__rbacWrapped = true;
+      window.__rveOpenEdit = wrappedRve;
+    }
+
+    if (window.__openFgEditorModal && !window.__openFgEditorModal.__rbacWrapped) {
+      var origFgEd = window.__openFgEditorModal;
+      var wrappedFgEd = function (ctx) {
+        if (localStorage.getItem('rct_user_id') && getActiveRole() === 'VIEWER') {
+          alert('👁️ Akun Anda berstatus VIEW SAJA (Review) — Hubungi Admin jika membutuhkan akses Edit.');
+          return;
+        }
+        return origFgEd(ctx);
+      };
+      wrappedFgEd.__rbacWrapped = true;
+      window.__openFgEditorModal = wrappedFgEd;
+    }
+  }
+
+  function countActiveCustomRacks() {
+    var rc = rbac.rackConfig || { maxBay: 10, maxLevel: 6, hiddenRacks: [] };
+    var hid = {};
+    (rc.hiddenRacks || []).forEach(function (r) { hid[String(r).toUpperCase()] = 1; });
+    var cnt = 0;
+    for (var b = 1; b <= (Number(rc.maxBay) || 10); b++) {
+      for (var l = 1; l <= (Number(rc.maxLevel) || 6); l++) {
+        if (!hid['A' + b + '-' + l]) cnt++;
+      }
+    }
+    return cnt || 54;
+  }
+
+  function decorateHeaderAndPatchRackCount() {
+    enhanceLoginFormIfPresent();
+    installViewerActionGuards();
+
+    var loggedIn = !!localStorage.getItem('rct_user_id') && !document.body.classList.contains('qr-card-mode');
+    var role = getActiveRole();
+    document.documentElement.classList.toggle('rct-role-viewer', loggedIn && role === 'VIEWER');
+
+    /* Tampilkan Badge Level Akses di bawah Nama User */
+    var badge = document.getElementById('user-badge');
+    var disp = document.getElementById('user-id-display');
+    if (loggedIn && badge && disp) {
+      disp.textContent = localStorage.getItem('rct_user_id') || '-';
+      var pill = document.getElementById('rv-role-badge-pill');
+      if (!pill) {
+        pill = document.createElement('div');
+        pill.id = 'rv-role-badge-pill';
+        disp.parentNode.insertBefore(pill, disp.nextSibling);
+      }
+      var cls = role === 'ADMIN' ? 'admin' : (role === 'EDITOR' ? 'editor' : 'viewer');
+      var lbl = role === 'ADMIN' ? '👑 ADMIN ALL' : (role === 'EDITOR' ? '✏️ EDITOR' : '👁️ VIEW SAJA');
+      if (pill.textContent !== lbl) {
+        pill.className = 'rv-role-pill ' + cls;
+        pill.textContent = lbl;
+      }
+    }
+
+    /* Tombol ⚙️ Setting di Header HP khusus untuk akun ADMIN */
+    var syncBar = document.getElementById('sync-info');
+    var admBtn = document.getElementById('rv-hdr-adm-btn');
+    if (syncBar && loggedIn && role === 'ADMIN') {
+      if (!admBtn) {
+        admBtn = document.createElement('button');
+        admBtn.type = 'button';
+        admBtn.id = 'rv-hdr-adm-btn';
+        admBtn.innerHTML = '⚙️ Setting';
+        admBtn.onclick = openMobileAdminModal;
+        syncBar.appendChild(admBtn);
+      }
+    } else if (admBtn) {
+      admBtn.remove();
+    }
+
+    /* Otomatis ubah teks "/88" atau "88 Rak" di Room FG HP sesuai jumlah Rak Aktif (misal 54 Rak) */
+    var actCnt = countActiveCustomRacks();
+    document.querySelectorAll('#rfgm-k-empty b, #rfgm-tog-grid, #rfge-tog-map, #rv-fg-room-modal .rvs-card span').forEach(function (el) {
+      if (!el || !el.textContent) return;
+      if (el.textContent.indexOf('/88') !== -1) el.textContent = el.textContent.replace('/88', '/' + actCnt);
+      if (/\b88\s*RAK\b/i.test(el.textContent)) el.textContent = el.textContent.replace(/\b88\s*(RAK|Rak)/g, actCnt + ' $1');
+    });
+  }
+
+  /* ═══ 3. PANEL ADMIN SETTING DI HP (KELOLA USER & HIDE/UNHIDE RAK LANGSUNG DARI HP) ═══ */
+  async function saveAdminChangesToCloud(mutatorFn) {
+    var tok = String(localStorage.getItem(TOKEN_KEY) || '').trim();
+    if (tok.length < 15) {
+      var askTok = prompt('🔑 Masukkan Token Cloud GitHub PC (1x saja di HP ini) untuk menyimpan pengaturan Admin:');
+      if (!askTok || askTok.trim().length < 15) return false;
+      tok = askTok.trim();
+      localStorage.setItem(TOKEN_KEY, tok);
+    }
+    try {
+      var apiRes = await fetch('https://api.github.com/gists/' + GIST_ID + '?_adm=' + Date.now(), {
+        cache: 'no-store', headers: { 'Authorization': 'token ' + tok }
+      });
+      if (!apiRes.ok) throw new Error('HTTP ' + apiRes.status);
+      var meta = await apiRes.json();
+      var f = meta && meta.files && meta.files[FG_FILE];
+      var doc = (!f.truncated && typeof f.content === 'string')
+        ? JSON.parse(f.content)
+        : await (await fetch(f.raw_url, { cache: 'no-store' })).json();
+
+      doc.users = Array.isArray(doc.users) && doc.users.length ? doc.users : rbac.users;
+      doc.rackConfig = doc.rackConfig || rbac.rackConfig;
+      if (mutatorFn(doc) === false) return false;
+      doc.updatedAt = Date.now();
+
+      var filesObj = {};
+      filesObj[FG_FILE] = { content: JSON.stringify(doc, null, 2) };
+      var patch = await fetch('https://api.github.com/gists/' + GIST_ID, {
+        method: 'PATCH',
+        headers: { 'Authorization': 'token ' + tok, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ files: filesObj })
+      });
+      if (!patch.ok) throw new Error('HTTP ' + patch.status);
+
+      rbac.doc = doc;
+      rbac.users = doc.users;
+      rbac.rackConfig = doc.rackConfig;
+      syncLoggedInUserWithCloud();
+      renderMobileAdminBody();
+      return true;
+    } catch (err) {
+      alert('❌ Gagal simpan ke Cloud: ' + err.message);
+      return false;
+    }
+  }
+
+  function openMobileAdminModal() {
+    if (getActiveRole() !== 'ADMIN') return;
+    document.getElementById('rv-adm-modal').classList.add('open');
+    loadCloudUsersAndConfig().then(renderMobileAdminBody);
+    renderMobileAdminBody();
+  }
+
+  document.querySelectorAll('.rvadm-tab').forEach(function (tb) {
+    tb.onclick = function () {
+      rbac.admTab = tb.getAttribute('data-admtab');
+      document.querySelectorAll('.rvadm-tab').forEach(function (x) { x.classList.toggle('active', x === tb); });
+      renderMobileAdminBody();
+    };
+  });
+
+  function renderMobileAdminBody() {
+    var body = document.getElementById('rvadm-body');
+    if (!body) return;
+
+    var curUid = localStorage.getItem('rct_user_uid') || '';
+    var curAdmin = findUserByCleanId(curUid) || rbac.users.find(function (u) { return u.role === 'ADMIN'; });
+
+    if (!rbac.admVerified) {
+      body.innerHTML =
+        '<div class="rvs-card" style="text-align:center;padding:16px">' +
+          '<div style="font-size:13px;font-weight:900;margin-bottom:4px">🛡️ KONFIRMASI PIN ADMIN</div>' +
+          '<div style="font-size:11.5px;color:#64748b;margin-bottom:10px">' + esc(curAdmin ? curAdmin.name : 'Admin') + '</div>' +
+          '<input type="password" inputmode="numeric" maxlength="6" class="rfge-inp" id="rvadm-pin-inp" placeholder="••••" style="text-align:center;font-size:20px;letter-spacing:5px;margin-bottom:10px">' +
+          '<button type="button" class="rvs-btn success" id="rvadm-pin-btn" style="width:100%;padding:12px">🔓 Buka Pengaturan Admin</button>' +
+        '</div>';
+      var checkPin = function () {
+        var p = String(document.getElementById('rvadm-pin-inp').value || '').trim();
+        if (curAdmin && String(curAdmin.pin || '') === p) {
+          rbac.admVerified = true;
+          renderMobileAdminBody();
+        } else {
+          alert('❌ PIN Admin salah!');
+        }
+      };
+      document.getElementById('rvadm-pin-btn').onclick = checkPin;
+      document.getElementById('rvadm-pin-inp').onkeydown = function (e) { if (e.key === 'Enter') checkPin(); };
+      return;
+    }
+
+    if (rbac.admTab === 'users') {
+      var d = rbac.userDraft || { isEdit: false, origId: '', id: '', name: '', role: 'VIEWER', password: '', pin: '' };
+      body.innerHTML =
+        '<div class="rvs-card" style="border:1.8px solid #10b981;background:#f0fdf4">' +
+          '<div style="font-size:11.5px;font-weight:900;color:#065f46;margin-bottom:8px">' + (d.isEdit ? ('✏️ EDIT USER: VPH' + esc(d.origId)) : '➕ TAMBAH USER BARU') + '</div>' +
+          '<div class="rfge-grid2">' +
+            '<div><label class="rfge-lbl">No ID (Angka)</label><input type="text" class="rfge-inp" id="adm-u-id" value="' + esc(d.id) + '" placeholder="25" ' + (d.isEdit ? 'readonly style="background:#e2e8f0"' : '') + '></div>' +
+            '<div><label class="rfge-lbl">Hak Akses</label><select class="rfge-sel" id="adm-u-role">' +
+              '<option value="VIEWER"' + (d.role === 'VIEWER' ? ' selected' : '') + '>👁️ VIEW SAJA</option>' +
+              '<option value="EDITOR"' + (d.role === 'EDITOR' ? ' selected' : '') + '>✏️ BISA EDIT</option>' +
+              '<option value="ADMIN"' + (d.role === 'ADMIN' ? ' selected' : '') + '>👑 ADMIN ALL</option>' +
+            '</select></div>' +
+          '</div>' +
+          '<div style="margin-bottom:8px"><label class="rfge-lbl">Nama User</label><input type="text" class="rfge-inp" id="adm-u-name" value="' + esc(d.name) + '" placeholder="VPH25 - Budi"></div>' +
+          '<div class="rfge-grid2">' +
+            '<div><label class="rfge-lbl">Password Login (Opsional)</label><input type="text" class="rfge-inp" id="adm-u-pass" value="' + esc(d.password || '') + '" placeholder="Kosong = Tanpa Pass"></div>' +
+            '<div><label class="rfge-lbl">PIN Edit (4-6 Angka)</label><input type="tel" maxlength="6" class="rfge-inp" id="adm-u-pin" value="' + esc(d.pin || '') + '" placeholder="Wajib Editor/Admin"></div>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px">' +
+            '<button type="button" class="rvs-btn success" id="adm-u-save" style="flex:1;padding:11px">' + (d.isEdit ? '💾 Simpan Perubahan' : '➕ Tambah Akun') + '</button>' +
+            (d.isEdit ? '<button type="button" class="rvs-btn navy" id="adm-u-cancel">Batal</button>' : '') +
+          '</div>' +
+        '</div>' +
+
+        rbac.users.map(function (u) {
+          var isAct = u.active !== false;
+          var rTag = u.role === 'ADMIN' ? '👑 ADMIN' : (u.role === 'EDITOR' ? '✏️ EDITOR' : '👁️ VIEW SAJA');
+          return '<div class="rvs-card" style="padding:10px;opacity:' + (isAct ? '1' : '0.55') + '">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+              '<div>' +
+                '<b style="font-size:13px">' + esc(u.name) + '</b> <span style="font-family:Consolas,monospace;font-size:11px;color:#64748b">(ID: ' + esc(u.id) + ')</span>' +
+                '<div style="font-size:10.5px;margin-top:3px;font-weight:800;color:#047857">' + rTag +
+                  ' · Pass: ' + (u.password ? ('🔑 ' + esc(u.password)) : 'Tanpa Pass') +
+                  (u.role !== 'VIEWER' ? (' · PIN: ' + esc(u.pin || '-')) : '') +
+                '</div>' +
+              '</div>' +
+              '<div style="display:flex;gap:4px;flex-shrink:0">' +
+                '<button type="button" class="rfgm-abtn qr" data-admedit="' + esc(u.id) + '">✏️</button>' +
+                '<button type="button" class="rfgm-abtn edit" data-admtog="' + esc(u.id) + '">' + (isAct ? 'Off' : 'On') + '</button>' +
+                '<button type="button" class="rfgm-abtn" style="background:#dc2626" data-admdel="' + esc(u.id) + '">✕</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+      document.getElementById('adm-u-save').onclick = async function (e) {
+        var uid = String(document.getElementById('adm-u-id').value || '').trim().toUpperCase().replace(/^VPH/i, '').replace(/[^A-Z0-9]/g, '');
+        var uname = String(document.getElementById('adm-u-name').value || '').trim();
+        var urole = document.getElementById('adm-u-role').value;
+        var upass = String(document.getElementById('adm-u-pass').value || '').trim();
+        var upin = String(document.getElementById('adm-u-pin').value || '').replace(/[^0-9]/g, '');
+        if (!uid) return alert('❌ Nomor ID wajib diisi!');
+        if (!uname) uname = 'VPH' + uid;
+        else if (!/^VPH/i.test(uname) && uid !== '0') uname = 'VPH' + uid + ' - ' + uname;
+        if ((urole === 'ADMIN' || urole === 'EDITOR') && upin.length < 4) return alert('❌ PIN Edit minimal 4 angka untuk Editor/Admin!');
+
+        e.currentTarget.textContent = '⏳ Menyimpan...';
+        var ok = await saveAdminChangesToCloud(function (doc) {
+          if (d.isEdit) {
+            var t = doc.users.find(function (x) { return x.id === d.origId; });
+            if (!t) return false;
+            t.name = uname; t.role = urole; t.password = upass; t.pin = urole === 'VIEWER' ? '' : upin;
+          } else {
+            if (doc.users.some(function (x) { return x.id === uid; })) { alert('❌ ID VPH' + uid + ' sudah ada!'); return false; }
+            doc.users.push({ id: uid, name: uname, role: urole, password: upass, pin: urole === 'VIEWER' ? '' : upin, active: true });
+          }
+          return true;
+        });
+        if (ok) { rbac.userDraft = null; renderMobileAdminBody(); }
+      };
+
+      var cBtn = document.getElementById('adm-u-cancel');
+      if (cBtn) cBtn.onclick = function () { rbac.userDraft = null; renderMobileAdminBody(); };
+
+      body.querySelectorAll('[data-admedit]').forEach(function (b) {
+        b.onclick = function () {
+          var hit = rbac.users.find(function (x) { return x.id === b.getAttribute('data-admedit'); });
+          if (hit) { rbac.userDraft = Object.assign({ isEdit: true, origId: hit.id }, hit); renderMobileAdminBody(); }
+        };
+      });
+      body.querySelectorAll('[data-admtog]').forEach(function (b) {
+        b.onclick = function () {
+          var uid = b.getAttribute('data-admtog');
+          saveAdminChangesToCloud(function (doc) {
+            var hit = doc.users.find(function (x) { return x.id === uid; });
+            if (hit) hit.active = (hit.active === false);
+            return true;
+          });
+        };
+      });
+      body.querySelectorAll('[data-admdel]').forEach(function (b) {
+        b.onclick = function () {
+          var uid = b.getAttribute('data-admdel');
+          if (!confirm('🗑️ Hapus akun VPH' + uid + '?')) return;
+          saveAdminChangesToCloud(function (doc) {
+            doc.users = doc.users.filter(function (x) { return x.id !== uid; });
+            return true;
+          });
+        };
+      });
+      return;
+    }
+
+    /* TAB CUSTOM RAK A DI HP */
+    var rc = rbac.rackConfig || { maxBay: 10, maxLevel: 6, hiddenRacks: [] };
+    var hidMap = {};
+    (rc.hiddenRacks || []).forEach(function (r) { hidMap[String(r).toUpperCase()] = 1; });
+
+    body.innerHTML =
+      '<div class="rvs-card">' +
+        '<div class="rfge-grid2">' +
+          '<div><label class="rfge-lbl">Sampai Rak (A1..A' + rc.maxBay + ')</label><input type="number" min="1" max="40" class="rfge-inp" id="adm-rk-bay" value="' + rc.maxBay + '"></div>' +
+          '<div><label class="rfge-lbl">Max Level (1..' + rc.maxLevel + ')</label><input type="number" min="1" max="10" class="rfge-inp" id="adm-rk-lvl" value="' + rc.maxLevel + '"></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px">' +
+          '<button type="button" class="rvs-btn success" id="adm-rk-save" style="flex:1">💾 Terapkan</button>' +
+          '<button type="button" class="rvs-btn navy" id="adm-rk-preset" style="flex:1">⚡ Preset 54 Rak</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rvs-card">' +
+        '<div class="rfge-lbl" style="margin-bottom:8px">👇 TAP KOTAK RAK UNTUK HIDE / TAMPILKAN KEMBALI:</div>' +
+        Array.from({ length: rc.maxBay }, function (_, i) {
+          var bay = i + 1;
+          return '<div style="display:grid;grid-template-columns:42px repeat(' + rc.maxLevel + ',1fr);gap:4px;align-items:center;margin-bottom:5px">' +
+            '<b style="font-size:11px;font-family:Consolas,monospace">A' + bay + '</b>' +
+            Array.from({ length: rc.maxLevel }, function (__, j) {
+              var code = 'A' + bay + '-' + (j + 1);
+              var isH = !!hidMap[code];
+              return '<div data-admrktog="' + code + '" style="padding:6px 2px;border-radius:5px;text-align:center;font-size:10px;font-family:Consolas,monospace;font-weight:900;cursor:pointer;' +
+                (isH ? 'background:#e2e8f0;color:#94a3b8;text-decoration:line-through;border:1px dashed #94a3b8' : 'background:#dcfce7;color:#14532d;border:1px solid #4ade80') + '">' + (j + 1) + '</div>';
+            }).join('') +
+          '</div>';
+        }).join('') +
+      '</div>';
+
+    document.getElementById('adm-rk-save').onclick = function () {
+      var nb = Math.min(40, Math.max(1, Number(document.getElementById('adm-rk-bay').value) || 10));
+      var nl = Math.min(10, Math.max(1, Number(document.getElementById('adm-rk-lvl').value) || 6));
+      saveAdminChangesToCloud(function (doc) {
+        doc.rackConfig = { maxBay: nb, maxLevel: nl, hiddenRacks: rc.hiddenRacks || [] };
+        return true;
+      });
+    };
+    document.getElementById('adm-rk-preset').onclick = function () {
+      saveAdminChangesToCloud(function (doc) {
+        doc.rackConfig = { maxBay: 10, maxLevel: 6, hiddenRacks: ['A1-6', 'A2-6', 'A3-6', 'A4-6', 'A5-6', 'A6-6'] };
+        return true;
+      });
+    };
+    body.querySelectorAll('[data-admrktog]').forEach(function (el) {
+      el.onclick = function () {
+        var code = el.getAttribute('data-admrktog');
+        saveAdminChangesToCloud(function (doc) {
+          var arr = Array.isArray(doc.rackConfig.hiddenRacks) ? doc.rackConfig.hiddenRacks.slice() : [];
+          var idx = arr.indexOf(code);
+          if (idx >= 0) arr.splice(idx, 1);
+          else arr.push(code);
+          doc.rackConfig.hiddenRacks = arr;
+          return true;
+        });
+      };
+    });
+  }
+
+  /* Boot & Auto-Sync */
+  loadCloudUsersAndConfig();
+  decorateHeaderAndPatchRackCount();
+  new MutationObserver(decorateHeaderAndPatchRackCount).observe(document.body, { childList: true, subtree: true });
+  setInterval(decorateHeaderAndPatchRackCount, 1200);
 })();
 </script>
 </body>
