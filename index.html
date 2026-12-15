@@ -9135,32 +9135,69 @@
   }
 
   /* ═══ 1. CLOUD PULL & ATOMIC PATCH (MENJAGA 535 MASTER ITEM & ARSIP BULANAN) ═══ */
+  var FG_CACHE_KEY = 'RCT_FG_MOBILE_CACHE_V1';
+
+  function loadLocalCacheInstant() {
+    try {
+      var raw = localStorage.getItem(FG_CACHE_KEY);
+      if (!raw) return false;
+      var parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.boxes)) {
+        st.doc = parsed;
+        st.syncedLabel = (parsed.updatedAt ? new Date(parsed.updatedAt).toLocaleTimeString('id-ID') : 'Cache') + ' (Cache)';
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function saveLocalCache(docObj) {
+    try {
+      if (docObj && Array.isArray(docObj.boxes)) {
+        localStorage.setItem(FG_CACHE_KEY, JSON.stringify(docObj));
+      }
+    } catch (e) {}
+  }
+
+  // Muat instan dari memori HP begitu halaman dibuka (0.1 detik, anti 0 saat offline!)
+  loadLocalCacheInstant();
+
   async function pullCloudDoc() {
+    if (!st.doc) loadLocalCacheInstant();
     st.loading = true;
     if (st.open) renderModal();
     try {
       var parsed = null;
-      var api = await fetch('https://api.github.com/gists/' + GIST_ID + '?_m45=' + Date.now(), { cache: 'no-store' });
-      if (api.ok) {
-        var meta = await api.json();
-        if (meta && meta.files) {
-          Object.keys(meta.files).forEach(function (fn) {
-            var m = fn.match(/^rct-fg-hist-(\d{4}-\d{2})\.json$/);
-            if (m && st.archMonths.indexOf(m[1]) === -1) st.archMonths.push(m[1]);
-          });
-          st.archMonths.sort().reverse();
-          var f = meta.files[FG_FILE];
-          if (f) {
-            parsed = (!f.truncated && typeof f.content === 'string')
-              ? JSON.parse(f.content)
-              : await (await fetch(f.raw_url, { cache: 'no-store' })).json();
+      var tok = String(localStorage.getItem(TOKEN_KEY) || '').trim();
+      var hdrs = tok.length >= 15 ? { 'Authorization': 'token ' + tok } : {};
+
+      // 1. Coba Gist API (pakai token jika ada agar bebas limit 60/jam Wi-Fi)
+      try {
+        var api = await fetch('https://api.github.com/gists/' + GIST_ID + '?_m45=' + Date.now(), { cache: 'no-store', headers: hdrs });
+        if (api.ok) {
+          var meta = await api.json();
+          if (meta && meta.files) {
+            Object.keys(meta.files).forEach(function (fn) {
+              var m = fn.match(/^rct-fg-hist-(\d{4}-\d{2})\.json$/);
+              if (m && st.archMonths.indexOf(m[1]) === -1) st.archMonths.push(m[1]);
+            });
+            st.archMonths.sort().reverse();
+            var f = meta.files[FG_FILE];
+            if (f) {
+              parsed = (!f.truncated && typeof f.content === 'string')
+                ? JSON.parse(f.content)
+                : await (await fetch(f.raw_url, { cache: 'no-store' })).json();
+            }
           }
         }
-      }
+      } catch (e1) {}
+
+      // 2. Fallback langsung ke Raw URL GitHub (bebas limit API)
       if (!parsed) {
         var r2 = await fetch(FG_RAW + '?_t=' + Date.now(), { cache: 'no-store' });
         if (r2.ok) parsed = JSON.parse(await r2.text());
       }
+
       if (parsed && typeof parsed === 'object') {
         parsed.boxes = Array.isArray(parsed.boxes) ? parsed.boxes : [];
         parsed.packCatalog = Array.isArray(parsed.packCatalog) ? parsed.packCatalog : [];
@@ -9169,8 +9206,13 @@
         parsed.mtSnapshot = parsed.mtSnapshot || { dates: [], prod: [] };
         st.doc = parsed;
         st.syncedLabel = parsed.updatedAt ? new Date(parsed.updatedAt).toLocaleTimeString('id-ID') : 'Terbaru';
+        saveLocalCache(parsed);
+      } else if (st.doc) {
+        st.syncedLabel = '⚠️ Offline (Data Cache)';
       }
-    } catch (e) {}
+    } catch (e) {
+      if (st.doc) st.syncedLabel = '⚠️ Offline (Data Cache)';
+    }
     st.loading = false;
     if (st.open) renderModal();
     return st.doc;
@@ -9215,6 +9257,7 @@
       if (!patch.ok) throw new Error('HTTP ' + patch.status);
 
       st.doc = latest;
+      saveLocalCache(latest);
       st.syncedLabel = new Date(latest.updatedAt).toLocaleTimeString('id-ID');
       if (st.open) renderModal();
       // Sinkronkan juga tampilan halaman utama #A / #A1-1 di belakang layar
