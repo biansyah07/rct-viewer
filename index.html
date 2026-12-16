@@ -11096,7 +11096,7 @@
               '</span></div>'
             ) : '') +
             '<div class="v10m-rbox"><small>🏢 Total Rak</small><b>' + rc.rack.toLocaleString() + '</b><span>Semua Rak I100</span></div>' +
-            '<div class="v10m-rbox d200"><small>🛒 D200 (SKU)</small><b>' + rc.d200.toLocaleString() + '</b><span>' + (rc.d200 > 0 ? 'Blm Consume' : '0 Gantung') + '</span></div>' +
+            '<div class="v10m-rbox d200"><small>🛒 D200 Case</small><b>' + (!isPackBox && skuRegOut === 0 ? '0' : rc.d200.toLocaleString()) + '</b><span>' + (!isPackBox && skuRegOut === 0 ? 'Case Ini Utuh' : (rc.d200 > 0 ? 'Blm Consume' : '0 Gantung')) + '</span></div>' +
             '<div class="v10m-rbox it"><small>💻 Saldo IT</small><b>' + rc.it.toLocaleString() + '</b><span>Rak + D200</span></div>' +
           '</div>' +
         '</div>';
