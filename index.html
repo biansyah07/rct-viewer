@@ -11070,23 +11070,33 @@
         var rc = getSkuRecon(nk);
         if (!rc) return '';
         if (rc.d200 > 0) anyD200 = true;
+
+        var skuWhInit = 0, skuRegOut = 0, skuLabelRem = 0;
+        matchedRows.forEach(function (r) {
+          if (!isFeeder(r.address) && normItem(r.itemCd) === nk) {
+            skuWhInit += toNum(r.wh);
+            skuRegOut += toNum(r.raw);
+            skuLabelRem += toNum(r.actualRemain);
+          }
+        });
+
         return '<div style="margin-top:' + (targetSkus.length > 1 ? '7px' : '0') + '">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:#0f172a;margin-bottom:5px">' +
             '<span>⚖️ REKON IT vs FISIK — <span style="font-family:Consolas,monospace;color:#6d28d9">' + esc(rc.itemCd) + '</span></span>' +
             (rc.d200 > 0
-              ? (!isPackBox && totalRegOut === 0
+              ? (!isPackBox && skuRegOut === 0
                   ? '<span style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:1px 6px;border-radius:4px;font-size:9.5px">ℹ️ Case Ini Utuh (D200 Case Lain)</span>'
                   : '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:9.5px">⚠️ Ada D200 (Total SKU)</span>')
               : '<span style="background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;font-size:9.5px">✅ D200 Bersih</span>') +
           '</div>' +
           '<div class="v10m-recon-grid ' + (!isPackBox ? 'cols4' : '') + '">' +
             (!isPackBox ? (
-              '<div class="v10m-rbox rak"><small>📍 Label Ini</small><b style="color:' + (totalLabelRem === 0 ? '#dc2626' : '#15803d') + '">' + totalLabelRem.toLocaleString() + '</b><span>' +
-                (totalWhInit > 0 ? ('Awal ' + totalWhInit.toLocaleString() + (totalRegOut > 0 ? (' (-' + totalRegOut.toLocaleString() + ')') : '')) : 'Fisik Aktual') +
+              '<div class="v10m-rbox rak"><small>📍 Label Ini</small><b style="color:' + (skuLabelRem === 0 ? '#dc2626' : '#15803d') + '">' + skuLabelRem.toLocaleString() + '</b><span>' +
+                (skuWhInit > 0 ? ('Awal ' + skuWhInit.toLocaleString() + (skuRegOut > 0 ? (' (-' + skuRegOut.toLocaleString() + ')') : '')) : 'Fisik Aktual') +
               '</span></div>'
             ) : '') +
             '<div class="v10m-rbox"><small>🏢 Total Rak</small><b>' + rc.rack.toLocaleString() + '</b><span>Semua Rak I100</span></div>' +
-            '<div class="v10m-rbox d200"><small>🛒 D200 Line</small><b>' + rc.d200.toLocaleString() + '</b><span>' + (rc.d200 > 0 ? 'Blm Consume' : '0 Gantung') + '</span></div>' +
+            '<div class="v10m-rbox d200"><small>🛒 D200 (SKU)</small><b>' + rc.d200.toLocaleString() + '</b><span>' + (rc.d200 > 0 ? 'Blm Consume' : '0 Gantung') + '</span></div>' +
             '<div class="v10m-rbox it"><small>💻 Saldo IT</small><b>' + rc.it.toLocaleString() + '</b><span>Rak + D200</span></div>' +
           '</div>' +
         '</div>';
