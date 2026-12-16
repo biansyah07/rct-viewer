@@ -10752,5 +10752,615 @@
   pullCloudDoc();
 })();
 </script>
+
+ <!-- ═════════════════════════════════════════════════════════════════════
+     ADD-ON V10: DUAL-VIEW LEDGER (RAK vs D200 vs SALDO IT) + INVOICE & CASE NO
+     100% Terisolasi — Otomatis memperkaya Kartu QR, Search, Detail Rak, STO & Excel
+     ═════════════════════════════════════════════════════════════════════ -->
+<style>
+  .v10m-pill-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; align-items: center; }
+  .v10m-pill {
+    display: inline-flex; align-items: center; gap: 3px; font-family: Consolas, monospace;
+    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; line-height: 1.2;
+  }
+  .v10m-pill.inv  { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .v10m-pill.case { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+  .v10m-pill.reg  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+  .v10m-pill.d200 { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+
+  .v10m-recon-card {
+    margin: 10px 12px 4px; padding: 10px 11px; border-radius: 10px;
+    background: #f8fafc; border: 1.5px solid #cbd5e1;
+  }
+  .v10m-recon-card.has-d200 { background: #fffbeb; border-color: #f59e0b; }
+  .v10m-recon-hdr {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    flex-wrap: wrap; font-size: 11px; font-weight: 900; color: #0f172a; margin-bottom: 7px;
+  }
+  .v10m-recon-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-family: Consolas, monospace;
+  }
+  .v10m-recon-grid.cols4 { grid-template-columns: repeat(2, 1fr); }
+  @media (min-width: 460px) {
+    .v10m-recon-grid.cols4 { grid-template-columns: repeat(4, 1fr); }
+  }
+  .v10m-rbox {
+    background: #ffffff; border: 1px solid #e2e8f0; border-left: 3px solid #0284c7;
+    border-radius: 7px; padding: 6px 7px;
+  }
+  .v10m-rbox small {
+    display: block; font-family: -apple-system, Arial, sans-serif; font-size: 8.5px;
+    font-weight: 800; color: #64748b; text-transform: uppercase;
+  }
+  .v10m-rbox b { display: block; font-size: 13.5px; font-weight: 900; color: #0f172a; margin-top: 2px; }
+  .v10m-rbox span { display: block; font-size: 9px; color: #64748b; margin-top: 1px; }
+  .v10m-rbox.rak  { border-left-color: #16a34a; } .v10m-rbox.rak b  { color: #15803d; }
+  .v10m-rbox.d200 { border-left-color: #f59e0b; background: #fffdf5; } .v10m-rbox.d200 b { color: #b45309; }
+  .v10m-rbox.it   { border-left-color: #1e3a8a; background: #eff6ff; } .v10m-rbox.it b   { color: #1e3a8a; }
+
+  .v10m-vc-ledger {
+    margin-top: 10px; padding: 10px 11px; border-radius: 9px;
+    background: #f8fafc; border: 1.5px solid #cbd5e1;
+  }
+  .v10m-vc-ledger.warn { background: #fffbeb; border-color: #f59e0b; }
+</style>
+
+<script>
+(function () {
+  'use strict';
+  if (window.__RCT_VIEWER_V10_LEDGER__) return;
+  window.__RCT_VIEWER_V10_LEDGER__ = true;
+
+  var ledgerMap = {};       // itemCd -> { i100, rack, d200, it, used, ym }
+  var byLabelItem = {};     // "LABEL||ITEM" -> row
+  var byLabelFirst = {};    // "LABEL" -> [rows]
+  var skuRackTotals = {};   // normItem -> sum actualRemain di rak gudang
+  var feederTotals = {};    // normItem -> sum actualRemain di I200/Feeder
+  var domBusy = false;
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"');
+  }
+
+  function normCode(v) { return String(v || '').trim().toUpperCase(); }
+  function normItem(v) { return String(v || '').trim().toUpperCase().replace(/^ID(?=\d)/i, ''); }
+  function toNum(v) {
+    if (v == null || v === '') return 0;
+    var n = Number(String(v).replace(/,/g, '').trim());
+    return isFinite(n) ? n : 0;
+  }
+  function isFeeder(addr) {
+    var u = normCode(addr);
+    return !u || u === 'I200' || u.indexOf('FEEDER') !== -1 || u.indexOf('TROLLEY') !== -1 || u.indexOf('PROD') !== -1;
+  }
+
+  /* ═══ 1. TANGKAP PAYLOAD rct-data.json (TERMASUK FIELD ledger, invNo & caseNo) ═══ */
+  var prevFetch = window.fetch;
+  if (prevFetch) {
+    window.fetch = function (input, init) {
+      var url = typeof input === 'string' ? input : ((input && input.url) || '');
+      var p = prevFetch.apply(this, arguments);
+      if (url.indexOf('rct-data.json') !== -1 || url.indexOf('api.github.com/gists/b74c1d01a673dfb257e766ac144c42ee') !== -1) {
+        p.then(function (res) {
+          try {
+            res.clone().json().then(function (json) {
+              var doc = json;
+              if (json && json.files && json.files['rct-data.json'] && typeof json.files['rct-data.json'].content === 'string') {
+                doc = JSON.parse(json.files['rct-data.json'].content);
+              }
+              if (doc && typeof doc === 'object' && Array.isArray(doc.data)) {
+                if (doc.ledger && typeof doc.ledger === 'object') {
+                  ledgerMap = doc.ledger;
+                  window.__RCT_VIEWER_LEDGER__ = doc.ledger;
+                }
+                rebuildIndex(doc.data);
+              }
+            }).catch(function () {});
+          } catch (e) {}
+        }).catch(function () {});
+      }
+      return p;
+    };
+  }
+
+  function rebuildIndex(rows) {
+    var data = Array.isArray(rows) ? rows : (window.__RCT_VIEWER_DATA__ || []);
+    byLabelItem = {};
+    byLabelFirst = {};
+    skuRackTotals = {};
+    feederTotals = {};
+
+    data.forEach(function (r) {
+      if (!r) return;
+      var lbl = normCode(r.arrivalNo);
+      var itm = normItem(r.itemCd);
+      var rem = toNum(r.actualRemain);
+
+      if (lbl && lbl !== '-') {
+        if (!byLabelFirst[lbl]) byLabelFirst[lbl] = [];
+        byLabelFirst[lbl].push(r);
+        if (itm) byLabelItem[lbl + '||' + itm] = r;
+      }
+
+      if (r.isActive && rem > 0 && itm) {
+        if (isFeeder(r.address)) {
+          feederTotals[itm] = (feederTotals[itm] || 0) + rem;
+        } else {
+          skuRackTotals[itm] = (skuRackTotals[itm] || 0) + rem;
+        }
+      }
+    });
+
+    scheduleEnhance();
+  }
+
+  function getSkuRecon(itemCd) {
+    var raw = normCode(itemCd);
+    var nk = normItem(raw);
+    if (!nk) return null;
+
+    var ldg = ledgerMap[raw] || ledgerMap['ID' + nk] || ledgerMap[nk] || null;
+    var sampleRow = null;
+    var data = window.__RCT_VIEWER_DATA__ || [];
+    for (var i = 0; i < data.length; i++) {
+      if (data[i] && normItem(data[i].itemCd) === nk && (data[i].itTotal != null || data[i].d200 != null)) {
+        sampleRow = data[i];
+        break;
+      }
+    }
+
+    var rackReal = skuRackTotals[nk] || 0;
+    var d200 = ldg ? toNum(ldg.d200) : (sampleRow ? toNum(sampleRow.d200) : (feederTotals[nk] || 0));
+    var i100 = ldg ? toNum(ldg.i100) : (sampleRow && sampleRow.i100 != null ? toNum(sampleRow.i100) : rackReal);
+    var itTotal = ldg ? toNum(ldg.it) : (sampleRow && sampleRow.itTotal != null ? toNum(sampleRow.itTotal) : (rackReal + d200));
+    var used = ldg ? toNum(ldg.used) : 0;
+
+    return {
+      itemCd: raw.indexOf('ID') === 0 ? raw : ('ID' + nk),
+      normKey: nk,
+      rack: rackReal,
+      i100: i100,
+      d200: d200,
+      it: itTotal,
+      used: used
+    };
+  }
+
+  function findRowMeta(labelCode, itemCd) {
+    var lbl = normCode(labelCode);
+    var nk = normItem(itemCd);
+    if (lbl && nk && byLabelItem[lbl + '||' + nk]) return byLabelItem[lbl + '||' + nk];
+    var list = byLabelFirst[lbl] || [];
+    if (nk) {
+      for (var i = 0; i < list.length; i++) {
+        if (normItem(list[i].itemCd) === nk) return list[i];
+      }
+    }
+    return list[0] || null;
+  }
+
+  /* ═══ 2. PERKAYA KARTU QR PALLET (#label=...) & PACKING BOX (mode=packbox) ═══ */
+  function enhanceValeoQrOverlay() {
+    var ov = document.getElementById('rct-qr-label-overlay');
+    if (!ov || !Array.isArray(window.__RCT_VIEWER_DATA__) || !window.__RCT_VIEWER_DATA__.length) return;
+    if (ov.getAttribute('data-v10-done') === '1') return;
+
+    var card = ov.querySelector('.valeo-card');
+    var infoGrid = ov.querySelector('.vc-info');
+    var codeVal = normCode(ov.querySelector('.vc-code-val') ? ov.querySelector('.vc-code-val').textContent : '');
+    var pillTxt = normCode(ov.querySelector('.vc-code-pill') ? ov.querySelector('.vc-code-pill').textContent : '');
+    if (!card || !infoGrid || !codeVal) return;
+
+    var isPackBox = pillTxt.indexOf('PACKING BOX') !== -1;
+    var matchedRows = [];
+    var targetSkus = [];
+
+    if (!isPackBox) {
+      matchedRows = byLabelFirst[codeVal] || [];
+      matchedRows.forEach(function (r) {
+        var nk = normItem(r.itemCd);
+        if (nk && targetSkus.indexOf(nk) === -1) targetSkus.push(nk);
+      });
+    } else {
+      codeVal.split('|').forEach(function (p) {
+        var nk = normItem(p);
+        if (nk && targetSkus.indexOf(nk) === -1) targetSkus.push(nk);
+      });
+      // Ambil label-label aktif di tabel Packing Box untuk info Invoice/Case
+      ov.querySelectorAll('.vc-table tbody tr:not(.pbv-gone-row) .vc-td-part').forEach(function (td) {
+        var m = (td.textContent || '').match(/\d{6}-\d+/);
+        if (m && byLabelFirst[m[0]]) {
+          byLabelFirst[m[0]].forEach(function (r) { matchedRows.push(r); });
+        }
+      });
+    }
+
+    var invSet = [], caseSet = [];
+    var totalWhInit = 0, totalRegOut = 0, totalLabelRem = 0;
+    matchedRows.forEach(function (r) {
+      var iv = String(r.invNo || '').trim();
+      var cs = String(r.caseNo || '').trim();
+      if (iv && iv !== '-' && iv !== 'PROD-TROLLEY' && invSet.indexOf(iv) === -1) invSet.push(iv);
+      if (cs && cs !== '-' && caseSet.indexOf('#' + cs) === -1) caseSet.push('#' + cs);
+      if (!isFeeder(r.address)) {
+        totalWhInit += toNum(r.wh);
+        totalRegOut += toNum(r.raw);
+        totalLabelRem += toNum(r.actualRemain);
+      }
+    });
+
+    // 1. Tambah baris INVOICE & CASE di dalam .vc-info
+    var invDisplay = invSet.length ? invSet.join(', ') : '-';
+    var caseDisplay = caseSet.length ? (' (Case ' + caseSet.join(', ') + ')') : '';
+    var d1 = document.createElement('div'); d1.textContent = 'INVOICE / CASE';
+    var d2 = document.createElement('div'); d2.textContent = ':';
+    var d3 = document.createElement('div');
+    d3.style.cssText = 'font-family:Consolas,monospace;font-size:14.5px;font-weight:900;color:#065f46';
+    d3.innerHTML = esc(invDisplay) + (caseDisplay ? ('<span style="color:#0369a1">' + esc(caseDisplay) + '</span>') : '');
+    infoGrid.appendChild(d1); infoGrid.appendChild(d2); infoGrid.appendChild(d3);
+
+    // 2. Jika Packing Box, sisipkan info Invoice & Case kecil di tiap baris label
+    if (isPackBox) {
+      ov.querySelectorAll('.vc-table tbody tr:not(.pbv-gone-row)').forEach(function (tr) {
+        var partTd = tr.querySelector('.vc-td-part');
+        if (!partTd) return;
+        var m = (partTd.textContent || '').match(/\d{6}-\d+/);
+        if (!m) return;
+        var r0 = (byLabelFirst[m[0]] || [])[0];
+        if (!r0) return;
+        var iv = String(r0.invNo || '').trim();
+        var cs = String(r0.caseNo || '').trim();
+        if (iv || cs) {
+          var sub = document.createElement('div');
+          sub.style.cssText = 'font-size:10px;font-weight:800;color:#475569;margin-top:2px';
+          sub.textContent = (iv ? ('Inv: ' + iv) : '') + (iv && cs ? ' · ' : '') + (cs ? ('Case #' + cs) : '');
+          partTd.appendChild(sub);
+        }
+      });
+    }
+
+    // 3. Tambahkan Panel Dual-View Ledger (Fisik Label vs Rak Gudang vs Gantung D200 vs Saldo IT)
+    if (targetSkus.length > 0) {
+      var anyD200 = false;
+      var blocksHtml = targetSkus.map(function (nk) {
+        var rc = getSkuRecon(nk);
+        if (!rc) return '';
+        if (rc.d200 > 0) anyD200 = true;
+        return '<div style="margin-top:' + (targetSkus.length > 1 ? '7px' : '0') + '">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:#0f172a;margin-bottom:5px">' +
+            '<span>⚖️ REKON IT vs FISIK — <span style="font-family:Consolas,monospace;color:#6d28d9">' + esc(rc.itemCd) + '</span></span>' +
+            (rc.d200 > 0
+              ? '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:9.5px">⚠️ Nyangkut D200!</span>'
+              : '<span style="background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;font-size:9.5px">✅ D200 Bersih</span>') +
+          '</div>' +
+          '<div class="v10m-recon-grid ' + (!isPackBox ? 'cols4' : '') + '">' +
+            (!isPackBox ? (
+              '<div class="v10m-rbox rak"><small>📍 Label Ini</small><b>' + totalLabelRem.toLocaleString() + '</b><span>' +
+                (totalWhInit > 0 ? ('Awal ' + totalWhInit.toLocaleString() + (totalRegOut > 0 ? (' (-' + totalRegOut.toLocaleString() + ')') : '')) : 'Fisik Aktual') +
+              '</span></div>'
+            ) : '') +
+            '<div class="v10m-rbox"><small>🏢 Total Rak</small><b>' + rc.rack.toLocaleString() + '</b><span>Semua Rak I100</span></div>' +
+            '<div class="v10m-rbox d200"><small>🛒 D200 Line</small><b>' + rc.d200.toLocaleString() + '</b><span>' + (rc.d200 > 0 ? 'Blm Consume' : '0 Gantung') + '</span></div>' +
+            '<div class="v10m-rbox it"><small>💻 Saldo IT</small><b>' + rc.it.toLocaleString() + '</b><span>Rak + D200</span></div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      if (blocksHtml) {
+        var box = document.createElement('div');
+        box.className = 'v10m-vc-ledger' + (anyD200 ? ' warn' : '');
+        box.innerHTML = blocksHtml;
+        var footer = card.querySelector('.vc-footer');
+        if (footer) card.insertBefore(box, footer);
+        else card.appendChild(box);
+      }
+    }
+
+    ov.setAttribute('data-v10-done', '1');
+  }
+
+  /* ═══ 3. PERKAYA KARTU SEARCH, DETAIL RAK & BANNER REKON SKU DI HP ═══ */
+  function enhanceCaseCardsAndSearch() {
+    var content = document.getElementById('content');
+    if (!content || !Array.isArray(window.__RCT_VIEWER_DATA__) || !window.__RCT_VIEWER_DATA__.length) return;
+
+    // A. Tambahkan pill Invoice, Case No & Awal/Regist di setiap .case-card
+    var cards = content.querySelectorAll('.case-card');
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      if (card.getAttribute('data-v10-card') === '1') continue;
+      card.setAttribute('data-v10-card', '1');
+
+      if (card.classList.contains('feeder')) continue;
+      var lblEl = card.querySelector('.case-label');
+      var itmEl = card.querySelector('.case-item');
+      var metaEl = card.querySelector('.case-meta');
+      if (!lblEl || !itmEl || !metaEl) continue;
+
+      var mLbl = (lblEl.textContent || '').match(/\d{6}-\d+/);
+      var pureLbl = mLbl ? mLbl[0] : normCode(lblEl.textContent);
+      var pureItm = normCode(itmEl.textContent);
+      var row = findRowMeta(pureLbl, pureItm);
+      if (!row) continue;
+
+      var inv = String(row.invNo || '').trim();
+      var cs  = String(row.caseNo || '').trim();
+      var wh  = toNum(row.wh);
+      var reg = toNum(row.raw);
+
+      var pills = [];
+      if (inv && inv !== '-' && inv !== 'PROD-TROLLEY') pills.push('<span class="v10m-pill inv">🧾 Inv: ' + esc(inv) + '</span>');
+      else pills.push('<span class="v10m-pill reg" style="color:#dc2626">🧾 Inv: -</span>');
+      if (cs && cs !== '-') pills.push('<span class="v10m-pill case">📦 Case #' + esc(cs) + '</span>');
+      if (wh > 0 && reg > 0) pills.push('<span class="v10m-pill reg">Awal ' + wh.toLocaleString() + ' · Reg -' + reg.toLocaleString() + '</span>');
+
+      if (pills.length) {
+        var pRow = document.createElement('div');
+        pRow.className = 'v10m-pill-row';
+        pRow.innerHTML = pills.join('');
+        metaEl.parentNode.insertBefore(pRow, metaEl.nextSibling);
+      }
+    }
+
+    // B. Jika user sedang Search Item / Label / Invoice: munculkan Kartu Ringkasan Rekon IT vs Fisik!
+    var hash = String(location.hash || '').replace(/^#/, '').trim();
+    if (hash.toUpperCase().indexOf('SEARCH:') !== 0) return;
+    var q = decodeURIComponent(hash.slice(7)).trim().toUpperCase();
+    if (!q) return;
+
+    var mainCard = content.querySelector('.result-card');
+    if (!mainCard) return;
+
+    // Jika pencarian kosong karena user mencari Nomor Case / kombinasi Invoice+Case, tampilkan hasil fallback
+    var emptyEl = mainCard.querySelector('.empty-state');
+    if (emptyEl && emptyEl.style.display !== 'none') {
+      var qClean = q.replace(/^#/, '');
+      var extraHits = (window.__RCT_VIEWER_DATA__ || []).filter(function (r) {
+        if (!r || !r.isActive || toNum(r.actualRemain) <= 0 || isFeeder(r.address)) return false;
+        return normCode(r.invNo).indexOf(qClean) !== -1 || (qClean.length >= 1 && normCode(r.caseNo) === qClean);
+      });
+      if (extraHits.length > 0) {
+        emptyEl.style.display = 'none';
+        var listDiv = document.createElement('div');
+        listDiv.className = 'case-list';
+        listDiv.innerHTML = extraHits.map(function (c) {
+          var sfL = String(c.arrivalNo || '').replace(/'/g, "\\'");
+          var sfI = String(c.itemCd || '').replace(/'/g, "\\'");
+          return '<div class="case-card" onclick="window.openBOMByLabel(\'' + sfL + '\', \'' + sfI + '\')">' +
+            '<div><div class="case-label">' + esc(c.arrivalNo) + '</div><div class="case-item">' + esc(c.itemCd) + '</div><div class="case-name">' + esc(c.engItemNm) + '</div>' +
+            '<div class="case-meta"><span class="case-meta-addr">📍 ' + esc(c.address) + '</span> In: ' + esc(c.inDt || '-') + '</div></div>' +
+            '<div><div class="case-qty">' + toNum(c.actualRemain).toLocaleString() + '</div><div class="case-qty-lbl">' + esc(c.unt || 'PCS') + '</div></div></div>';
+        }).join('');
+        mainCard.insertBefore(listDiv, emptyEl);
+        setTimeout(enhanceCaseCardsAndSearch, 20);
+      }
+    }
+
+    if (mainCard.querySelector('.v10m-recon-card')) return;
+
+    // Kumpulkan SKU unik dari kartu hasil search yang tampil (maksimal 3 SKU agar ringkas)
+    var foundSkus = [];
+    mainCard.querySelectorAll('.case-card:not(.feeder) .case-item').forEach(function (el) {
+      var nk = normItem(el.textContent);
+      if (nk && foundSkus.indexOf(nk) === -1) foundSkus.push(nk);
+    });
+    if (foundSkus.length === 0 || foundSkus.length > 3) return;
+
+    var anyWarn = false;
+    var reconInner = foundSkus.map(function (nk) {
+      var rc = getSkuRecon(nk);
+      if (!rc) return '';
+      if (rc.d200 > 0) anyWarn = true;
+      return '<div style="margin-bottom:' + (foundSkus.length > 1 ? '7px' : '0') + '">' +
+        '<div class="v10m-recon-hdr">' +
+          '<span>⚖️ DATA IT vs FISIK RAK — <span style="font-family:Consolas,monospace;color:#6d28d9">' + esc(rc.itemCd) + '</span></span>' +
+          (rc.d200 > 0
+            ? '<span class="v10m-pill d200">⚠️ ' + rc.d200.toLocaleString() + ' Nyangkut D200</span>'
+            : '<span class="v10m-pill inv">✅ Klop IT (0 D200)</span>') +
+        '</div>' +
+        '<div class="v10m-recon-grid">' +
+          '<div class="v10m-rbox rak"><small>📍 Fisik Rak</small><b>' + rc.rack.toLocaleString() + '</b><span>Semua Rak I100</span></div>' +
+          '<div class="v10m-rbox d200"><small>🛒 D200 Line</small><b>' + rc.d200.toLocaleString() + '</b><span>Belum Consume</span></div>' +
+          '<div class="v10m-rbox it"><small>💻 Saldo IT</small><b>' + rc.it.toLocaleString() + '</b><span>Total Ledger</span></div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    if (reconInner) {
+      var rCard = document.createElement('div');
+      rCard.className = 'v10m-recon-card' + (anyWarn ? ' has-d200' : '');
+      rCard.innerHTML = reconInner;
+      var anchor = mainCard.querySelector('.export-row') || mainCard.querySelector('.case-list');
+      if (anchor) mainCard.insertBefore(rCard, anchor);
+    }
+
+    // C. Lengkapi juga tabel #print-area untuk tombol "🖨️ PDF / Cetak" HP dengan kolom Invoice & Case No
+    var printTbl = document.querySelector('#print-area .print-table');
+    if (printTbl && !printTbl.getAttribute('data-v10-print')) {
+      printTbl.setAttribute('data-v10-print', '1');
+      var headTr = printTbl.querySelector('thead tr');
+      if (headTr && headTr.children.length === 6) {
+        var thInv = document.createElement('th'); thInv.textContent = 'Invoice / Case';
+        headTr.insertBefore(thInv, headTr.lastElementChild);
+        printTbl.querySelectorAll('tbody tr').forEach(function (tr) {
+          if (tr.children.length !== 6) return;
+          var itmTxt = tr.children[2].textContent;
+          var lblTxt = tr.children[4].textContent;
+          var rMeta = findRowMeta(lblTxt, itmTxt);
+          var tdInv = document.createElement('td');
+          tdInv.className = 'center';
+          if (rMeta && !tr.classList.contains('feeder-row')) {
+            var iv = String(rMeta.invNo || '').trim() || '-';
+            var cs = String(rMeta.caseNo || '').trim();
+            tdInv.textContent = iv + (cs ? (' (#' + cs + ')') : '');
+          } else {
+            tdInv.textContent = 'D200 / FEEDER';
+          }
+          tr.insertBefore(tdInv, tr.lastElementChild);
+        });
+      }
+    }
+  }
+
+  /* ═══ 4. TAMPILKAN REKON SKU + INVOICE/CASE DI MODAL BOM & SCAN CARI BARANG HP ═══ */
+  function enhanceBomAndScanCari() {
+    // Modal BOM saat kartu di-tap
+    var bomTarget = document.getElementById('bom-target-code');
+    var bomBox = document.getElementById('bom-list-container');
+    var bomModal = document.getElementById('bom-modal');
+    if (bomModal && bomModal.classList.contains('active') && bomTarget && bomBox && !bomBox.querySelector('.v10m-bom-recon')) {
+      var code = normCode(bomTarget.textContent);
+      var rc = getSkuRecon(code);
+      if (rc) {
+        var div = document.createElement('div');
+        div.className = 'v10m-bom-recon v10m-recon-card' + (rc.d200 > 0 ? ' has-d200' : '');
+        div.style.margin = '0 0 10px 0';
+        div.innerHTML =
+          '<div class="v10m-recon-hdr"><span>⚖️ SALDO FISIK RAK vs D200 vs IT</span>' +
+            (rc.d200 > 0 ? '<span class="v10m-pill d200">⚠️ Ada Gantung D200</span>' : '<span class="v10m-pill inv">✅ Klop IT</span>') +
+          '</div>' +
+          '<div class="v10m-recon-grid">' +
+            '<div class="v10m-rbox rak"><small>📍 Rak Gudang</small><b>' + rc.rack.toLocaleString() + '</b></div>' +
+            '<div class="v10m-rbox d200"><small>🛒 D200 Line</small><b>' + rc.d200.toLocaleString() + '</b></div>' +
+            '<div class="v10m-rbox it"><small>💻 Saldo IT</small><b>' + rc.it.toLocaleString() + '</b></div>' +
+          '</div>';
+        bomBox.insertBefore(div, bomBox.firstChild);
+      }
+    }
+
+    // Hasil Scan Cari Barang di Modal Kamera HP (#rvs-view-cari)
+    var cariView = document.getElementById('rvs-view-cari');
+    if (cariView && cariView.style.display !== 'none') {
+      var banner = cariView.querySelector('.rvs-banner');
+      if (banner && !banner.querySelector('.v10m-cari-extra')) {
+        var topTxt = banner.textContent || '';
+        var m = topTxt.match(/\d{6}-\d+/);
+        if (m && byLabelFirst[m[0]] && byLabelFirst[m[0]].length) {
+          var r0 = byLabelFirst[m[0]][0];
+          var rc0 = getSkuRecon(r0.itemCd);
+          var iv0 = String(r0.invNo || '').trim() || '-';
+          var cs0 = String(r0.caseNo || '').trim() || '-';
+          var ex = document.createElement('div');
+          ex.className = 'v10m-cari-extra';
+          ex.style.cssText = 'margin-top:8px;padding-top:7px;border-top:1px dashed rgba(255,255,255,0.35);font-size:11.5px;font-family:Consolas,monospace';
+          ex.innerHTML =
+            '<div>🧾 Invoice: <b>' + esc(iv0) + '</b>  |  📦 Case: <b>' + (cs0 !== '-' ? ('#' + esc(cs0)) : '-') + '</b></div>' +
+            (rc0 ? ('<div style="margin-top:3px;color:#fef08a">⚖️ Total Rak SKU: <b>' + rc0.rack.toLocaleString() + '</b> · D200: <b>' + rc0.d200.toLocaleString() + '</b> · Saldo IT: <b>' + rc0.it.toLocaleString() + '</b></div>') : '');
+          banner.appendChild(ex);
+        }
+      }
+    }
+  }
+
+  /* ═══ 5. UPGRADE EXPORT EXCEL SEARCH HP (TAMBAH CASE NO, D200 & SALDO IT) ═══ */
+  function hookMobileExcelExport() {
+    if (typeof window.exportExcelSearch !== 'function' || window.exportExcelSearch.__v10) return;
+    var exportV10 = function (query) {
+      query = String(query || '').toUpperCase().trim();
+      if (!query) return alert('Tidak ada pencarian.');
+      var qNoSp = query.replace(/\s+/g, '');
+      var all = window.__RCT_VIEWER_DATA__ || [];
+      var cases = all.filter(function (r) {
+        if (!r || !r.isActive || toNum(r.actualRemain) <= 0) return false;
+        var adNoSp = String(r.address || '').replace(/\s+/g, '').toUpperCase();
+        var blob = [r.itemCd, r.arrivalNo, r.address, r.engItemNm, r.invNo, r.caseNo].join(' ').toUpperCase();
+        return blob.indexOf(query) !== -1 || (qNoSp.length >= 2 && adNoSp.indexOf(qNoSp) !== -1);
+      });
+      if (query.length >= 3) {
+        var exact = cases.filter(function (r) {
+          var ic = normCode(r.itemCd), ar = normCode(r.arrivalNo), iv = normCode(r.invNo);
+          var ad = String(r.address || '').replace(/\s+/g, '').toUpperCase();
+          return ic === query || ic === 'ID' + query || ar === query || ad === qNoSp || iv === query;
+        });
+        if (exact.length > 0) cases = exact;
+      }
+      if (!cases.length) return alert('Tidak ada data untuk di-export.');
+
+      var whCases = cases.filter(function (c) { return !isFeeder(c.address); });
+      var fdCases = cases.filter(function (c) { return isFeeder(c.address); });
+      var cell = function (v) {
+        var s = String(v == null ? '' : v);
+        return /[",\n\r]/.test(s) ? ('"' + s.replace(/"/g, '""') + '"') : s;
+      };
+
+      var lines = [[
+        'No', 'Location Type', 'Address', 'Item Code', 'Item Name', 'Arrival No',
+        'Invoice No', 'Case No', 'In Date', 'Qty Awal', 'Sudah Regist', 'Actual Qty Rak',
+        'Total Rak SKU', 'Gantung D200 SKU', 'Total Saldo IT SKU', 'Unit'
+      ].join(',')];
+
+      var no = 1, whQty = 0, fdQty = 0;
+      whCases.forEach(function (c) {
+        var q = toNum(c.actualRemain); whQty += q;
+        var rc = getSkuRecon(c.itemCd) || { rack: q, d200: 0, it: q };
+        lines.push([
+          no++, 'WAREHOUSE RACK', cell(c.address), cell(c.itemCd), cell(c.engItemNm),
+          cell(' ' + (c.arrivalNo || '')), cell(c.invNo || ''), cell(c.caseNo || ''), cell(c.inDt || ''),
+          toNum(c.wh), toNum(c.raw), q, rc.rack, rc.d200, rc.it, cell(c.unt || 'PCS')
+        ].join(','));
+      });
+      fdCases.forEach(function (c) {
+        var q = toNum(c.actualRemain); fdQty += q;
+        var rc = getSkuRecon(c.itemCd) || { rack: 0, d200: q, it: q };
+        lines.push([
+          no++, 'D200 / FEEDER (BELUM CONSUME)', cell(c.address || 'I200'), cell(c.itemCd), cell(c.engItemNm),
+          cell(c.arrivalNo || '-'), cell(c.invNo || ''), '', cell(c.inDt || ''),
+          q, 0, q, rc.rack, rc.d200, rc.it, cell(c.unt || 'PCS')
+        ].join(','));
+      });
+
+      var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'Stock_Rekon_' + query.replace(/[^A-Z0-9_-]+/gi, '_').slice(0, 35) + '.csv';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    };
+    exportV10.__v10 = true;
+    window.exportExcelSearch = exportV10;
+  }
+
+  var enhanceTimer = null;
+  function runAllEnhancements() {
+    if (domBusy) return;
+    domBusy = true;
+    try {
+      if (Array.isArray(window.__RCT_VIEWER_DATA__) && window.__RCT_VIEWER_DATA__.length && Object.keys(byLabelFirst).length === 0) {
+        rebuildIndex(window.__RCT_VIEWER_DATA__);
+      }
+      hookMobileExcelExport();
+      enhanceValeoQrOverlay();
+      enhanceCaseCardsAndSearch();
+      enhanceBomAndScanCari();
+    } finally {
+      setTimeout(function () { domBusy = false; }, 40);
+    }
+  }
+
+  function scheduleEnhance() {
+    if (enhanceTimer) clearTimeout(enhanceTimer);
+    enhanceTimer = setTimeout(runAllEnhancements, 90);
+  }
+
+  new MutationObserver(function (muts) {
+    if (domBusy) return;
+    for (var i = 0; i < muts.length; i++) {
+      var t = muts[i].target;
+      if (t && t.classList && (t.classList.contains('v10m-pill-row') || t.classList.contains('v10m-recon-card') || t.classList.contains('v10m-vc-ledger'))) continue;
+      scheduleEnhance();
+      break;
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+
+  window.addEventListener('hashchange', function () {
+    var ov = document.getElementById('rct-qr-label-overlay');
+    if (ov) ov.removeAttribute('data-v10-done');
+    scheduleEnhance();
+  });
+  setInterval(runAllEnhancements, 1500);
+})();
+</script>
 </body>
 </html>
