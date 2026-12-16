@@ -472,6 +472,8 @@
  window.__RCT_VIEWER_DATA__ = allData;
  window.__RCT_VIEWER_BOM__ = bomData;
  window.__RCT_VIEWER_SYNC__ = syncInfo;
+ window.__RCT_VIEWER_LEDGER__ = (json.ledger && typeof json.ledger === 'object') ? json.ledger : {};
+ window.__RCT_VIEWER_ZEROCASES__ = (json.zeroCases && typeof json.zeroCases === 'object') ? json.zeroCases : {};
  window.__RCT_SYNC_STATE__ = 'loaded';
  if (typeof window.__refreshValeoLabelCard === 'function') window.__refreshValeoLabelCard();
  updateSyncInfo();
@@ -11072,7 +11074,9 @@
           '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:#0f172a;margin-bottom:5px">' +
             '<span>⚖️ REKON IT vs FISIK — <span style="font-family:Consolas,monospace;color:#6d28d9">' + esc(rc.itemCd) + '</span></span>' +
             (rc.d200 > 0
-              ? '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:9.5px">⚠️ Nyangkut D200!</span>'
+              ? (!isPackBox && totalRegOut === 0
+                  ? '<span style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:1px 6px;border-radius:4px;font-size:9.5px">ℹ️ Case Ini Utuh (D200 Case Lain)</span>'
+                  : '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:9.5px">⚠️ Ada D200 (Total SKU)</span>')
               : '<span style="background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;font-size:9.5px">✅ D200 Bersih</span>') +
           '</div>' +
           '<div class="v10m-recon-grid ' + (!isPackBox ? 'cols4' : '') + '">' +
@@ -11386,6 +11390,12 @@
     if (domBusy) return;
     domBusy = true;
     try {
+      if (window.__RCT_VIEWER_LEDGER__ && !Object.keys(ledgerMap).length) {
+        ledgerMap = window.__RCT_VIEWER_LEDGER__;
+      }
+      if (window.__RCT_VIEWER_ZEROCASES__ && !Object.keys(zeroCasesMap).length) {
+        zeroCasesMap = window.__RCT_VIEWER_ZEROCASES__;
+      }
       if (Array.isArray(window.__RCT_VIEWER_DATA__) && window.__RCT_VIEWER_DATA__.length && Object.keys(byLabelFirst).length === 0) {
         rebuildIndex(window.__RCT_VIEWER_DATA__);
       }
