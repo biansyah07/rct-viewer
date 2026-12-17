@@ -5624,9 +5624,28 @@ if (isOldLabel) {
     return list.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
   }
 
+  function getTrolleyList() {
+    var rc = (fgStore.rawDoc && fgStore.rawDoc.rackConfig) || {};
+    var maxT = Math.min(100, Math.max(1, Number(rc.maxTrolley) || 20));
+    var list = [];
+    for (var i = 1; i <= maxT; i++) list.push('TROLLEY-' + i);
+    fgStore.boxes.forEach(function (x) {
+      if (x && x.status === 'RACK_A' && /^TROLLEY[\-\s]?\d+$/i.test(x.rack || '')) {
+        var u = String(x.rack).trim().toUpperCase().replace(/\s+/g, '-');
+        if (list.indexOf(u) === -1) list.push(u);
+      }
+    });
+    return list.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
+  }
+
+  function isValidFgLocation(addr) {
+    var c = String(addr || '').trim().toUpperCase();
+    return /^A\d+-\d+[A-Z]*$/.test(c) || /^TROLLEY[\-\s]?\d+$/.test(c);
+  }
+
   function buildRackMap() {
     var map = {};
-    getZoneARacks().forEach(function (r) { map[r] = { boxes: [], qty: 0, parts: [], cov: false, dsc: false }; });
+    getZoneARacks().concat(getTrolleyList()).forEach(function (r) { map[r] = { boxes: [], qty: 0, parts: [], cov: false, dsc: false }; });
     fgStore.boxes.forEach(function (b) {
       if (!b || b.status !== 'RACK_A') return;
       var rk = String(b.rack || '').toUpperCase();
@@ -5640,13 +5659,13 @@ if (isOldLabel) {
     return map;
   }
 
-  function findFirstEmptyRack() {
+  function findFirstEmptyRack(prodType) {
     var map = buildRackMap();
-    var racks = Object.keys(map);
-    for (var i = 0; i < racks.length; i++) {
-      if (map[racks[i]].boxes.length === 0) return racks[i];
+    var locs = String(prodType || '').toUpperCase() === 'DISC' ? getTrolleyList() : getZoneARacks();
+    for (var i = 0; i < locs.length; i++) {
+      if (map[locs[i]] && map[locs[i]].boxes.length === 0) return locs[i];
     }
-    return 'A1-1';
+    return String(prodType || '').toUpperCase() === 'DISC' ? 'TROLLEY-1' : 'A1-1';
   }
 
   /* ═══ 1. SECURITY GATE (KOMPATIBEL DENGAN TOKEN & PIN EDIT KOMPONEN) ═══ */
@@ -6159,11 +6178,11 @@ if (isOldLabel) {
     if (!requireUnlockedOrOpenGate({ mode: 'edit', label: labelCode })) return false;
     var preview = fgStore.boxes.find(function (x) { return x && x.label === labelCode; });
     if (!preview) return false;
-    var defRk = (preview.prevRack && /^A\d+-\d+/i.test(preview.prevRack)) ? preview.prevRack : findFirstEmptyRack();
-    var ask = prompt('↩️ KEMBALIKAN KE RAK A\nMasukkan Rak A tujuan untuk ' + preview.label + ' (' + preview.partName + '):', defRk);
+    var defRk = (preview.prevRack && isValidFgLocation(preview.prevRack)) ? preview.prevRack : findFirstEmptyRack(preview.originType || preview.type);
+    var ask = prompt('↩️ KEMBALIKAN KE LOKASI FG\nMasukkan Lokasi Rak A / TROLLEY tujuan untuk ' + preview.label + ' (' + preview.partName + '):', defRk);
     if (ask === null) return false;
     var tgt = ask.trim().toUpperCase() || defRk;
-    if (!/^A\d+-\d+[A-Z]*$/.test(tgt)) { alert('❌ Format Rak wajib A1-1 s/d A22-4!'); return false; }
+    if (!isValidFgLocation(tgt)) { alert('❌ Format Lokasi wajib Rak A atau TROLLEY-1..20!'); return false; }
 
     var ok = await commitFgMutation(function (doc) {
       var b = doc.boxes.find(function (x) { return x && x.label === labelCode; });
@@ -6436,7 +6455,7 @@ if (isOldLabel) {
           '<label class="rfge-lbl" style="margin:0;color:#065f46">📍 Lokasi Rak Zona A & Status</label>' +
           '<div style="display:flex;gap:4px">' +
             '<button type="button" class="rfgm-abtn ship" id="rfge-pick-empty" style="padding:3px 7px">🟢 Rak Kosong</button>' +
-            '<button type="button" class="rfgm-abtn qr" id="rfge-tog-map" style="padding:3px 7px">' + (ctx.showMap ? 'Tutup Peta' : '🗺️ Peta 88 Rak') + '</button>' +
+            '<button type="button" class="rfgm-abtn qr" id="rfge-tog-map" style="padding:3px 7px">' + (ctx.showMap ? 'Tutup Peta' : '🗺️ Peta Lokasi') + '</button>' +
           '</div>' +
         '</div>' +
         '<div class="rfge-grid2" style="margin-bottom:0">' +
@@ -6498,7 +6517,7 @@ if (isOldLabel) {
       '<div class="rfge-grid3">' +
         '<div><label class="rfge-lbl">Produk</label><select class="rfge-sel" id="rfge-f-type"><option value="COVER"' + (d.type === 'COVER' ? ' selected' : '') + '>COVER</option><option value="DISC"' + (d.type === 'DISC' ? ' selected' : '') + '>DISC</option><option value="SET"' + (d.type === 'SET' ? ' selected' : '') + '>SET</option></select></div>' +
         '<div><label class="rfge-lbl">Line</label><select class="rfge-sel" id="rfge-f-line"><option value="LINE A"' + (d.lineCode === 'LINE A' ? ' selected' : '') + '>LINE A</option><option value="LINE B"' + (d.lineCode === 'LINE B' ? ' selected' : '') + '>LINE B</option></select></div>' +
-        '<div><label class="rfge-lbl">OEM / OES</label><select class="rfge-sel" id="rfge-f-mkt"><option value=""' + (!d.market ? ' selected' : '') + '>—</option><option value="OEM"' + (d.market === 'OEM' ? ' selected' : '') + '>OEM</option><option value="OES"' + (d.market === 'OES' ? ' selected' : '') + '>OES</option><option value="EXPORT"' + (d.market === 'EXPORT' ? ' selected' : '') + '>EXPORT</option></select></div>' +
+        '<div><label class="rfge-lbl">OEM / OES</label><select class="rfge-sel" id="rfge-f-mkt"><option value=""' + (!d.market ? ' selected' : '') + '>—</option><option value="OEM"' + (d.market === 'OEM' ? ' selected' : '') + '>OEM</option><option value="OES"' + (d.market === 'OES' ? ' selected' : '') + '>OES</option><option value="IAM"' + (d.market === 'IAM' ? ' selected' : '') + '>IAM</option><option value="EXPORT"' + (d.market === 'EXPORT' ? ' selected' : '') + '>EXPORT</option></select></div>' +
       '</div>' +
 
       '<button type="button" class="rvs-btn success" id="rfge-btn-save" style="width:100%;padding:13px;font-size:13.5px;margin-top:4px">' +
@@ -6534,7 +6553,7 @@ if (isOldLabel) {
       };
     }
 
-    document.getElementById('rfge-pick-empty').onclick = function () { syncDraft(); d.rack = findFirstEmptyRack(); renderFgEditorModalBody(); };
+    document.getElementById('rfge-pick-empty').onclick = function () { syncDraft(); d.rack = findFirstEmptyRack(d.type); renderFgEditorModalBody(); };
     document.getElementById('rfge-tog-map').onclick = function () { syncDraft(); ctx.showMap = !ctx.showMap; renderFgEditorModalBody(); };
     body.querySelectorAll('[data-pickrk]').forEach(function (el) {
       el.onclick = function () { syncDraft(); d.rack = el.getAttribute('data-pickrk'); d.status = 'RACK_A'; renderFgEditorModalBody(); };
@@ -7835,7 +7854,7 @@ if (isOldLabel) {
     var container = document.getElementById('rfgm-view-content');
     if (!container) return;
 
-    var racks = getZoneARacks();
+    var racks = getZoneARacks().concat(getTrolleyList());
     var expected = fgStore.boxes.filter(function (b) {
       return b && b.status === 'RACK_A' && (fgUi.stoRack === 'ALL_A' || b.rack === fgUi.stoRack);
     });
@@ -9111,7 +9130,7 @@ if (isOldLabel) {
   </div>
 
   <div class="fg45-rooms">
-    <div class="fg45-room active" data-rm="dash">📊 RAK A</div>
+    <div class="fg45-room active" data-rm="dash">📊 DASHBOARD</div>
     <div class="fg45-room" data-rm="prod">🏭 1. PROD</div>
     <div class="fg45-room" data-rm="pack">📦 2. PACK</div>
     <div class="fg45-room" data-rm="deliv">🚚 3. DELIV</div>
@@ -9426,28 +9445,51 @@ if (isOldLabel) {
     var rc = (doc && doc.rackConfig) || {};
     var mb = Math.min(40, Math.max(1, Number(rc.maxBay) || 10));
     var ml = Math.min(10, Math.max(1, Number(rc.maxLevel) || 6));
+    var maxT = Math.min(100, Math.max(1, Number(rc.maxTrolley) || 20));
     var hid = {};
     (Array.isArray(rc.hiddenRacks) ? rc.hiddenRacks : ['A1-6','A2-6','A3-6','A4-6','A5-6','A6-6']).forEach(function (r) { hid[String(r).toUpperCase()] = 1; });
     var freed = (doc && doc.lastFreedRacks) || {};
-    var list = [], map = {};
+    var rackAList = [], trolleyList = [], map = {};
     for (var b = 1; b <= mb; b++) {
       for (var l = 1; l <= ml; l++) {
         var c = 'A' + b + '-' + l;
-        if (!hid[c]) { list.push(c); map[c] = { boxes: [], qty: 0, parts: [], freed: freed[c] || null }; }
+        if (!hid[c]) { rackAList.push(c); map[c] = { boxes: [], qty: 0, parts: [], freed: freed[c] || null, cov: false, dsc: false }; }
       }
+    }
+    for (var t = 1; t <= maxT; t++) {
+      var tc = 'TROLLEY-' + t;
+      trolleyList.push(tc);
+      map[tc] = { boxes: [], qty: 0, parts: [], freed: freed[tc] || null, cov: false, dsc: false };
     }
     ((doc && doc.boxes) || []).forEach(function (x) {
       if (!x || x.status !== 'RACK_A') return;
-      var rk = String(x.rack || '').toUpperCase();
-      if (!map[rk]) { list.push(rk); map[rk] = { boxes: [], qty: 0, parts: [], freed: null }; }
+      var rk = String(x.rack || '').toUpperCase().replace(/\s+/g, '-');
+      if (!map[rk]) {
+        if (/^TROLLEY-\d+$/.test(rk)) trolleyList.push(rk);
+        else rackAList.push(rk);
+        map[rk] = { boxes: [], qty: 0, parts: [], freed: null, cov: false, dsc: false };
+      }
       map[rk].boxes.push(x);
       map[rk].qty += Number(x.qty) || 0;
+      if (x.type === 'DISC') map[rk].dsc = true; else map[rk].cov = true;
       var sp = x.salePno || x.prodPno;
       if (sp && map[rk].parts.indexOf(sp) === -1) map[rk].parts.push(sp);
     });
-    list.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
-    var firstEmpty = list.find(function (r) { return map[r].boxes.length === 0; }) || 'A1-1';
-    return { list: list, map: map, firstEmpty: firstEmpty };
+    rackAList.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
+    trolleyList.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
+    var list = rackAList.concat(trolleyList);
+    var firstEmptyA = rackAList.find(function (r) { return map[r].boxes.length === 0; }) || 'A1-1';
+    var firstEmptyT = trolleyList.find(function (r) { return map[r].boxes.length === 0; }) || 'TROLLEY-1';
+    return {
+      list: list,
+      rackAList: rackAList,
+      trolleyList: trolleyList,
+      map: map,
+      firstEmpty: firstEmptyA,
+      firstEmptyFor: function (prodType) {
+        return String(prodType || '').toUpperCase() === 'DISC' ? firstEmptyT : firstEmptyA;
+      }
+    };
   }
 
   /* ═══ 2. PRINT SUPER JUMBO A4 LANDSCAPE (FG ASSY, RECEHAN, FPK & DELIVERY PART TAG) ═══ */
@@ -9621,7 +9663,8 @@ if (isOldLabel) {
     var digits = cfg.initDigits != null ? String(cfg.initDigits) : '';
     var maxQ = Number(cfg.maxQty) || 0;
     var rInfo = getActiveRacks(st.doc);
-    var retRack = (cfg.defRack && rInfo.map[cfg.defRack]) ? cfg.defRack : rInfo.firstEmpty;
+    var npLocs = cfg.prodType === 'DISC' ? rInfo.trolleyList : (cfg.prodType === 'COVER' ? rInfo.rackAList : rInfo.list);
+    var retRack = (cfg.defRack && rInfo.map[cfg.defRack]) ? cfg.defRack : rInfo.firstEmptyFor(cfg.prodType);
 
     var ov = document.createElement('div');
     ov.id = 'fg45-numpad-ov';
@@ -9638,7 +9681,7 @@ if (isOldLabel) {
           (cfg.withRack ? (
             '<div id="fg45-np-rkwrap" style="display:none;margin-bottom:8px">' +
               '<select id="fg45-np-rksel" class="rfge-sel" style="font-family:Consolas,monospace;padding:7px">' +
-                rInfo.list.map(function (rk) {
+                npLocs.map(function (rk) {
                   var inf = rInfo.map[rk];
                   return '<option value="' + esc(rk) + '"' + (rk === retRack ? ' selected' : '') + '>' + esc(inf.boxes.length === 0 ? ('🟢 Balik ke ' + rk + ' (Kosong)') : ('🔴 Balik ke ' + rk + ' (Terisi)')) + '</option>';
                 }).join('') +
@@ -9770,7 +9813,7 @@ if (isOldLabel) {
       title: '📦 SELESAI PACKING — ' + wipBox.label,
       sub: fCust + ' · ' + fSale + (fSale !== origSale ? (' (Konversi dari ' + origProd + ')') : ''),
       label: 'KETIK SISA RECEHAN YANG KEMBALI KE RAK A (0 = HABIS):',
-      maxQty: startQ, initDigits: '', emptyDef: 0, withRack: true, defRack: origRk,
+      prodType: wipBox.originType || wipBox.type, maxQty: startQ, initDigits: '', emptyDef: 0, withRack: true, defRack: origRk,
       zeroBtn: '✅ HABIS 100% (0 SISA) — FINAL PACK ' + startQ.toLocaleString() + ' PCS',
       okText: '💾 SIMPAN FINAL PACK & SISA RAK',
       onDone: async function (retQty, extra) {
@@ -10095,19 +10138,21 @@ if (isOldLabel) {
     /* ── ROOM 1: 📊 DASHBOARD RAK A, REKAP 3-DEPT & ARSIP BULANAN ── */
     if (st.room === 'dash') {
       var remCnt = rackA.filter(function (x) { return !!x.isRemnant; }).length;
-      var html =
-        '<div class="fg45-kpis">' +
-          '<div class="fg45-kpi" style="border-left-color:#10b981"><small>🟢 RAK A KOSONG</small><b>' + emptyCnt + ' / ' + rInfo.list.length + '</b></div>' +
-          '<div class="fg45-kpi" style="border-left-color:#0284c7"><small>🏭 BUFFER RAK A</small><b>' + sumQ(rackA).toLocaleString() + ' PCS</b>' + (remCnt ? '<small style="color:#c2410c">🔥 ' + remCnt + ' Recehan #1</small>' : '') + '</div>' +
-          '<div class="fg45-kpi" style="border-left-color:#7c3aed"><small>📦 WIP / FINAL PACK</small><b>' + sumQ(wip).toLocaleString() + ' / ' + sumQ(ready).toLocaleString() + '</b></div>' +
-          '<div class="fg45-kpi" style="border-left-color:#059669"><small>🚚 SUDAH DELIVERY</small><b>' + sumQ(deliv).toLocaleString() + ' PCS</b></div>' +
-        '</div>' +
-        '<div class="fg45-subpills">' +
-          '<div class="fg45-pill' + (st.dashSub === 'map' ? ' active' : '') + '" data-ds="map">🗺️ Peta & Rak A (' + rackA.length + ')</div>' +
-          '<div class="fg45-pill' + (st.dashSub === 'sum' ? ' active' : '') + '" data-ds="sum">📊 Summary Rak A</div>' +
-          '<div class="fg45-pill' + (st.dashSub === 'dept' ? ' active' : '') + '" data-ds="dept">🏛️ Rekap 3-Dept</div>' +
-          '<div class="fg45-pill' + (st.dashSub === 'arch' ? ' active' : '') + '" data-ds="arch">🗄️ Arsip Bulanan</div>' +
-        '</div>';
+    var emptyA = rInfo.rackAList.filter(function (r) { return rInfo.map[r].boxes.length === 0; }).length;
+    var emptyT = rInfo.trolleyList.filter(function (r) { return rInfo.map[r].boxes.length === 0; }).length;
+    var html =
+      '<div class="fg45-kpis">' +
+        '<div class="fg45-kpi" style="border-left-color:#10b981"><small>🟢 LOKASI FG KOSONG</small><b>' + emptyCnt + ' / ' + rInfo.list.length + '</b><small style="color:#059669">A: ' + emptyA + ' · Trl: ' + emptyT + '</small></div>' +
+        '<div class="fg45-kpi" style="border-left-color:#0284c7"><small>🏭 STOK LOKASI FG</small><b>' + sumQ(rackA).toLocaleString() + ' PCS</b>' + (remCnt ? '<small style="color:#c2410c">🔥 ' + remCnt + ' Recehan #1</small>' : '') + '</div>' +
+        '<div class="fg45-kpi" style="border-left-color:#7c3aed"><small>📦 WIP / FINAL PACK</small><b>' + sumQ(wip).toLocaleString() + ' / ' + sumQ(ready).toLocaleString() + '</b></div>' +
+        '<div class="fg45-kpi" style="border-left-color:#059669"><small>🚚 SUDAH DELIVERY</small><b>' + sumQ(deliv).toLocaleString() + ' PCS</b></div>' +
+      '</div>' +
+      '<div class="fg45-subpills">' +
+        '<div class="fg45-pill' + (st.dashSub === 'map' ? ' active' : '') + '" data-ds="map">🗺️ Peta Lokasi FG (' + rackA.length + ')</div>' +
+        '<div class="fg45-pill' + (st.dashSub === 'sum' ? ' active' : '') + '" data-ds="sum">📊 Summary Model</div>' +
+        '<div class="fg45-pill' + (st.dashSub === 'dept' ? ' active' : '') + '" data-ds="dept">🏛️ Rekap 3-Dept</div>' +
+        '<div class="fg45-pill' + (st.dashSub === 'arch' ? ' active' : '') + '" data-ds="arch">🗄️ Arsip Bulanan</div>' +
+      '</div>';
 
       var q = st.q.trim().toUpperCase();
       if (st.dashSub === 'map') {
@@ -10121,16 +10166,25 @@ if (isOldLabel) {
         html +=
           '<div class="rvs-card">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
-              '<b style="font-size:11.5px">🗺️ PETA ' + rInfo.list.length + ' RAK A ' + (st.filterRack ? ('(' + st.filterRack + ')') : '') + '</b>' +
-              '<div style="display:flex;gap:5px">' +
-                (st.filterRack ? '<button type="button" class="rfgm-abtn" style="background:#dc2626" id="fg45-clr-rk">✕</button>' : '') +
-                '<button type="button" class="rfgm-abtn qr" id="fg45-tog-map">' + (st.showMap ? 'Tutup Peta' : 'Buka Peta') + '</button>' +
-              '</div>' +
+            '<b style="font-size:11.5px">🗺️ PETA LOKASI FG (' + rInfo.list.length + ') ' + (st.filterRack ? ('(' + st.filterRack + ')') : '') + '</b>' +
+            '<div style="display:flex;gap:5px">' +
+              (st.filterRack ? '<button type="button" class="rfgm-abtn" style="background:#dc2626" id="fg45-clr-rk">✕</button>' : '') +
+              '<button type="button" class="rfgm-abtn qr" id="fg45-tog-map">' + (st.showMap ? 'Tutup Peta' : 'Buka Peta') + '</button>' +
             '</div>' +
-            (st.showMap ? '<div class="rfgm-rgrid">' + rInfo.list.map(function (rk) {
-              var inf = rInfo.map[rk];
-              return '<div class="rfgm-rcell ' + (inf.boxes.length ? 'cov' : 'empty') + (st.filterRack === rk ? ' sel' : '') + '" data-rk="' + rk + '"><b>' + rk + '</b><br><span>' + (inf.boxes.length ? (inf.boxes.length + '·' + inf.qty) : 'Kosong') + '</span></div>';
-            }).join('') + '</div>' : '') +
+          '</div>' +
+          (st.showMap ? (function () {
+            var drawCells = function (arr) {
+              return arr.map(function (rk) {
+                var inf = rInfo.map[rk];
+                var cls = !inf.boxes.length ? 'empty' : (inf.cov && inf.dsc ? 'mix' : (inf.dsc ? 'dsc' : 'cov'));
+                return '<div class="rfgm-rcell ' + cls + (st.filterRack === rk ? ' sel' : '') + '" data-rk="' + rk + '"><b>' + rk + '</b><br><span>' + (inf.boxes.length ? (inf.boxes.length + '·' + inf.qty) : 'Kosong') + '</span></div>';
+              }).join('');
+            };
+            return '<div style="font-size:10.5px;font-weight:900;color:#0369a1;background:#f0f9ff;border-left:4px solid #0284c7;padding:4px 8px;border-radius:5px;margin-top:4px">🔵 ZONA RAK A — COVER (' + rInfo.rackAList.length + ')</div>' +
+              '<div class="rfgm-rgrid" style="max-height:150px">' + drawCells(rInfo.rackAList) + '</div>' +
+              '<div style="font-size:10.5px;font-weight:900;color:#6d28d9;background:#faf5ff;border-left:4px solid #7c3aed;padding:4px 8px;border-radius:5px;margin-top:8px">🟣 AREA TROLLEY — DISC (' + rInfo.trolleyList.length + ')</div>' +
+              '<div class="rfgm-rgrid" style="max-height:130px">' + drawCells(rInfo.trolleyList) + '</div>';
+          })() : '') +
             '<input type="text" class="rfge-inp" id="fg45-q" value="' + esc(st.q) + '" placeholder="🔍 Cari Model / P/No / Rak / Label..." style="margin-top:7px">' +
           '</div>' +
           (!listA.length ? '<div style="text-align:center;padding:22px;color:#64748b">Tidak ada box di Rak A pada filter ini.</div>' : listA.map(function (b) {
@@ -10151,39 +10205,51 @@ if (isOldLabel) {
               '</div></div>';
           }).join(''));
       } else if (st.dashSub === 'sum') {
-        var sMap = {};
-        rackA.forEach(function (b) {
-          var k = (b.type || 'COVER') + '__' + (b.salePno || b.prodPno);
-          if (!sMap[k]) sMap[k] = { type: b.type, cust: b.customer || '-', name: b.partName || '-', sale: b.salePno || '-', cnt: 0, pcs: 0, rks: {} };
-          sMap[k].cnt++; sMap[k].pcs += Number(b.qty) || 0; sMap[k].rks[b.rack] = (sMap[k].rks[b.rack] || 0) + (Number(b.qty) || 0);
-        });
-        html += Object.keys(sMap).map(function (k) {
-          var m = sMap[k];
-          var rkStr = Object.keys(m.rks).map(function (r) { return r + ' (' + m.rks[r] + ')'; }).join(', ');
-          return '<div class="rfgm-bcard"><div style="display:flex;justify-content:space-between"><div><span class="mc-badge" style="background:#e0f2fe;color:#0369a1">' + esc(m.type) + '</span> <b style="font-size:11.5px;color:#047857">' + esc(m.cust) + '</b><div style="font-size:13.5px;font-weight:900;margin-top:2px">' + esc(m.name) + '</div><div style="font-size:10.5px;color:#475569">Sale: <b>' + esc(m.sale) + '</b> · Rak: <b>' + esc(rkStr) + '</b></div></div><div style="text-align:right"><b style="font-size:19px;color:#047857;font-family:Consolas,monospace">' + m.pcs.toLocaleString() + '</b><div style="font-size:10px">' + m.cnt + ' FG</div></div></div></div>';
-        }).join('');
-      } else if (st.dashSub === 'dept') {
-        var dMap = {};
-        boxes.forEach(function (b) {
-          if (!b || b.hiddenBySet || (Number(b.qty) || 0) <= 0) return;
-          var k = (b.salePno || b.prodPno) + '__' + b.customer;
-          if (!dMap[k]) dMap[k] = { cust: b.customer || '-', name: b.partName || '-', sale: b.salePno || '-', a: 0, w: 0, p: 0, d: 0 };
-          var qv = Number(b.qty) || 0;
-          if (b.status === 'RACK_A') dMap[k].a += qv;
-          else if (b.status === 'WIP_PACKING') dMap[k].w += qv;
-          else if (b.status === 'PACKED') dMap[k].p += qv;
-          else if (b.status === 'DELIVERED') dMap[k].d += qv;
-        });
-        html += Object.keys(dMap).map(function (k) {
-          var r = dMap[k];
-          return '<div class="rfgm-bcard"><div style="font-size:11px;font-weight:900;color:#047857">' + esc(r.cust) + ' · ' + esc(r.sale) + '</div><div style="font-size:13px;font-weight:900;margin-bottom:6px">' + esc(r.name) + '</div>' +
-            '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;font-size:10px;background:#f8fafc;padding:6px;border-radius:7px">' +
-              '<div><span style="color:#0369a1;font-weight:800">1. Rak A</span><br><b style="font-size:13px">' + r.a.toLocaleString() + '</b></div>' +
-              '<div><span style="color:#b45309;font-weight:800">2. WIP</span><br><b style="font-size:13px">' + r.w.toLocaleString() + '</b></div>' +
-              '<div><span style="color:#6d28d9;font-weight:800">3. Ready</span><br><b style="font-size:13px">' + r.p.toLocaleString() + '</b></div>' +
-              '<div><span style="color:#047857;font-weight:800">4. Kirim</span><br><b style="font-size:13px">' + r.d.toLocaleString() + '</b></div>' +
-            '</div></div>';
-        }).join('');
+      var sMap = {};
+      rackA.forEach(function (b) {
+        var tp = b.type || 'COVER';
+        var k = tp + '__' + (b.salePno || b.prodPno);
+        if (!sMap[k]) sMap[k] = { type: tp, cust: b.customer || '-', name: b.partName || '-', sale: b.salePno || '-', cnt: 0, pcs: 0, rks: {} };
+        sMap[k].cnt++; sMap[k].pcs += Number(b.qty) || 0; sMap[k].rks[b.rack] = (sMap[k].rks[b.rack] || 0) + (Number(b.qty) || 0);
+      });
+      var sList = Object.keys(sMap).map(function (k) { return sMap[k]; });
+      var drawSum = function (m) {
+        var rkStr = Object.keys(m.rks).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); }).map(function (r) { return r + ' (' + m.rks[r] + ')'; }).join(', ');
+        return '<div class="rfgm-bcard' + (m.type === 'DISC' ? ' disc' : '') + '"><div style="display:flex;justify-content:space-between"><div><span class="mc-badge" style="background:' + (m.type === 'DISC' ? '#ede9fe;color:#6d28d9' : '#e0f2fe;color:#0369a1') + '">' + esc(m.type) + '</span> <b style="font-size:11.5px;color:#047857">' + esc(m.cust) + '</b><div style="font-size:13.5px;font-weight:900;margin-top:2px">' + esc(m.name) + '</div><div style="font-size:10.5px;color:#475569">Sale: <b>' + esc(m.sale) + '</b> · Lokasi: <b>' + esc(rkStr) + '</b></div></div><div style="text-align:right"><b style="font-size:19px;color:#047857;font-family:Consolas,monospace">' + m.pcs.toLocaleString() + '</b><div style="font-size:10px">' + m.cnt + ' FG</div></div></div></div>';
+      };
+      var sCov = sList.filter(function (x) { return x.type === 'COVER'; });
+      var sDsc = sList.filter(function (x) { return x.type === 'DISC'; });
+      if (sCov.length) html += '<div style="font-size:11px;font-weight:900;color:#0369a1;background:#f0f9ff;border-left:4px solid #0284c7;padding:5px 9px;border-radius:6px;margin:4px 0 6px">🔵 LINE COVER — ZONA RAK A (' + sCov.length + ' Model)</div>' + sCov.map(drawSum).join('');
+      if (sDsc.length) html += '<div style="font-size:11px;font-weight:900;color:#6d28d9;background:#faf5ff;border-left:4px solid #7c3aed;padding:5px 9px;border-radius:6px;margin:8px 0 6px">🟣 LINE DISC — AREA TROLLEY (' + sDsc.length + ' Model)</div>' + sDsc.map(drawSum).join('');
+    } else if (st.dashSub === 'dept') {
+      var dMap = {};
+      boxes.forEach(function (b) {
+        if (!b || b.hiddenBySet || (Number(b.qty) || 0) <= 0) return;
+        var tp = b.type || 'COVER';
+        var k = tp + '__' + (b.salePno || b.prodPno) + '__' + b.customer;
+        if (!dMap[k]) dMap[k] = { type: tp, cust: b.customer || '-', name: b.partName || '-', sale: b.salePno || '-', a: 0, w: 0, p: 0, d: 0 };
+        var qv = Number(b.qty) || 0;
+        if (b.status === 'RACK_A') dMap[k].a += qv;
+        else if (b.status === 'WIP_PACKING') dMap[k].w += qv;
+        else if (b.status === 'PACKED') dMap[k].p += qv;
+        else if (b.status === 'DELIVERED') dMap[k].d += qv;
+      });
+      var dList = Object.keys(dMap).map(function (k) { return dMap[k]; });
+      var drawDept = function (r) {
+        return '<div class="rfgm-bcard' + (r.type === 'DISC' ? ' disc' : '') + '"><div style="font-size:11px;font-weight:900;color:#047857"><span class="mc-badge" style="background:' + (r.type === 'DISC' ? '#ede9fe;color:#6d28d9' : '#e0f2fe;color:#0369a1') + '">' + esc(r.type) + '</span> ' + esc(r.cust) + ' · ' + esc(r.sale) + '</div><div style="font-size:13px;font-weight:900;margin:2px 0 6px">' + esc(r.name) + '</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;font-size:10px;background:#f8fafc;padding:6px;border-radius:7px">' +
+            '<div><span style="color:#0369a1;font-weight:800">1. Lok FG</span><br><b style="font-size:13px">' + r.a.toLocaleString() + '</b></div>' +
+            '<div><span style="color:#b45309;font-weight:800">2. WIP</span><br><b style="font-size:13px">' + r.w.toLocaleString() + '</b></div>' +
+            '<div><span style="color:#6d28d9;font-weight:800">3. Ready</span><br><b style="font-size:13px">' + r.p.toLocaleString() + '</b></div>' +
+            '<div><span style="color:#047857;font-weight:800">4. Kirim</span><br><b style="font-size:13px">' + r.d.toLocaleString() + '</b></div>' +
+          '</div></div>';
+      };
+      var dCov = dList.filter(function (x) { return x.type === 'COVER'; });
+      var dDsc = dList.filter(function (x) { return x.type === 'DISC'; });
+      var dOth = dList.filter(function (x) { return x.type !== 'COVER' && x.type !== 'DISC'; });
+      if (dCov.length) html += '<div style="font-size:11px;font-weight:900;color:#0369a1;background:#f0f9ff;border-left:4px solid #0284c7;padding:5px 9px;border-radius:6px;margin:4px 0 6px">🔵 LINE COVER — ZONA RAK A (' + dCov.length + ' Model)</div>' + dCov.map(drawDept).join('');
+      if (dDsc.length) html += '<div style="font-size:11px;font-weight:900;color:#6d28d9;background:#faf5ff;border-left:4px solid #7c3aed;padding:5px 9px;border-radius:6px;margin:8px 0 6px">🟣 LINE DISC — AREA TROLLEY (' + dDsc.length + ' Model)</div>' + dDsc.map(drawDept).join('');
+      if (dOth.length) html += '<div style="font-size:11px;font-weight:900;color:#047857;background:#ecfdf5;border-left:4px solid #059669;padding:5px 9px;border-radius:6px;margin:8px 0 6px">🟢 SET / PARTIAL LAINNYA (' + dOth.length + ' Model)</div>' + dOth.map(drawDept).join('');
       } else {
         var archSrc = st.archMonth === 'ACTIVE' ? boxes : (st.archCache[st.archMonth] || []);
         var archHits = archSrc.filter(function (b) {
@@ -10213,7 +10279,9 @@ if (isOldLabel) {
       var feedPack = buildAssyFeedAccurate(doc);
       var feedList = feedPack.feed;
       var f = st.assyForm;
-      if (!f.rack || !rInfo.map[f.rack]) f.rack = rInfo.firstEmpty;
+      var prodLocs = f.prodType === 'DISC' ? rInfo.trolleyList : rInfo.rackAList;
+      var prodEmptyCnt = prodLocs.filter(function (rk) { return rInfo.map[rk].boxes.length === 0; }).length;
+      if (!f.rack || prodLocs.indexOf(f.rack) === -1) f.rack = rInfo.firstEmptyFor(f.prodType);
       var curInf = rInfo.map[f.rack] || { boxes: [], qty: 0, parts: [], freed: null };
       var isEmpty = curInf.boxes.length === 0;
       var isSame = !isEmpty && f.salePno && curInf.parts.indexOf(f.salePno) !== -1;
@@ -10265,24 +10333,24 @@ if (isOldLabel) {
 
           '<div class="rvs-card fg45-mut-btn" id="fg45-assy-form" style="border:2px solid #10b981">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-              '<span style="font-size:12px;font-weight:900;color:#047857">📍 2. PILIH RAK A & SIMPAN / PRINT FG</span>' +
-              '<span style="font-size:10.5px;font-weight:900;color:#059669">🟢 ' + emptyCnt + ' Kosong</span>' +
+              '<span style="font-size:12px;font-weight:900;color:#047857">📍 2. PILIH LOKASI FG & SIMPAN / PRINT</span>' +
+              '<span style="font-size:10.5px;font-weight:900;color:#059669">🟢 ' + prodEmptyCnt + ' Kosong</span>' +
             '</div>' +
             '<div class="rfge-grid3">' +
               '<div><label class="rfge-lbl">Produk</label><select class="rfge-sel" id="mc-f-type"><option value="COVER"' + (f.prodType === 'COVER' ? ' selected' : '') + '>🔵 COVER</option><option value="DISC"' + (f.prodType === 'DISC' ? ' selected' : '') + '>🟣 DISC</option></select></div>' +
               '<div><label class="rfge-lbl">Line</label><select class="rfge-sel" id="mc-f-line"><option value="LINE A"' + (f.lineCode === 'LINE A' ? ' selected' : '') + '>LINE A</option><option value="LINE B"' + (f.lineCode === 'LINE B' ? ' selected' : '') + '>LINE B</option></select></div>' +
-              '<div><label class="rfge-lbl">OEM / OES</label><select class="rfge-sel" id="mc-f-mkt" style="background:#fefce8"><option value=""' + (!f.market ? ' selected' : '') + '>—</option><option value="OEM"' + (f.market === 'OEM' ? ' selected' : '') + '>OEM</option><option value="OES"' + (f.market === 'OES' ? ' selected' : '') + '>OES</option><option value="EXPORT"' + (f.market === 'EXPORT' ? ' selected' : '') + '>EXPORT</option></select></div>' +
+              '<div><label class="rfge-lbl">OEM / OES</label><select class="rfge-sel" id="mc-f-mkt" style="background:#fefce8"><option value=""' + (!f.market ? ' selected' : '') + '>—</option><option value="OEM"' + (f.market === 'OEM' ? ' selected' : '') + '>OEM</option><option value="OES"' + (f.market === 'OES' ? ' selected' : '') + '>OES</option><option value="IAM"' + (f.market === 'IAM' ? ' selected' : '') + '>IAM</option><option value="EXPORT"' + (f.market === 'EXPORT' ? ' selected' : '') + '>EXPORT</option></select></div>' +
             '</div>' +
             '<div style="background:#f8fafc;border:1.5px solid #94a3b8;border-radius:9px;padding:9px;margin-bottom:9px">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">' +
-                '<label class="rfge-lbl" style="margin:0">Lokasi Rak Zona A</label>' +
+                '<label class="rfge-lbl" style="margin:0">' + (f.prodType === 'DISC' ? 'Area Trolley (DISC)' : 'Lokasi Rak A (COVER)') + '</label>' +
                 '<div style="display:flex;gap:4px">' +
                   '<button type="button" class="rfgm-abtn ship" id="mc-auto-empty" style="padding:4px 8px">🟢 Rak Kosong</button>' +
                   '<button type="button" class="rfgm-abtn qr" id="mc-tog-map" style="padding:4px 8px">' + (st.assyShowMap ? 'Tutup Peta' : '🗺️ Peta Rak') + '</button>' +
                 '</div>' +
               '</div>' +
               '<select class="rfge-sel" id="mc-f-rack" style="font-family:Consolas,monospace">' +
-                rInfo.list.map(function (rk) {
+                prodLocs.map(function (rk) {
                   var inf = rInfo.map[rk];
                   var txt = inf.boxes.length === 0 ? ('🟢 ' + rk + ' — KOSONG') : ('🔴 ' + rk + ' — TERISI (' + inf.parts.join(',') + ')');
                   return '<option value="' + esc(rk) + '"' + (f.rack === rk ? ' selected' : '') + '>' + esc(txt) + '</option>';
@@ -10291,9 +10359,10 @@ if (isOldLabel) {
               '<div style="margin-top:6px;padding:6px 8px;border-radius:6px;font-size:11px;font-weight:800;background:' + (isEmpty ? '#dcfce7;color:#14532d' : (isSame ? '#dbeafe;color:#1e3a8a' : '#fee2e2;color:#991b1b')) + '">' +
                 (isEmpty ? ('✅ RAK ' + esc(f.rack) + ' KOSONG — Aman ditempati!') : (isSame ? ('⭐ RAK ' + esc(f.rack) + ' berisi Part sama') : ('⚠️ RAK ' + esc(f.rack) + ' sudah terisi ' + esc(curInf.parts.join(', '))))) +
               '</div>' +
-              (st.assyShowMap ? '<div class="rfgm-rgrid" style="margin-top:7px">' + rInfo.list.map(function (rk) {
+              (st.assyShowMap ? '<div class="rfgm-rgrid" style="margin-top:7px">' + prodLocs.map(function (rk) {
                 var inf = rInfo.map[rk];
-                return '<div class="rfgm-rcell ' + (inf.boxes.length ? 'cov' : 'empty') + (f.rack === rk ? ' sel' : '') + '" data-mcrk="' + rk + '"><b>' + rk + '</b><br><span>' + (inf.boxes.length ? (inf.boxes.length + '·' + inf.qty) : 'Kosong') + '</span></div>';
+                var cls = !inf.boxes.length ? 'empty' : (inf.cov && inf.dsc ? 'mix' : (inf.dsc ? 'dsc' : 'cov'));
+                return '<div class="rfgm-rcell ' + cls + (f.rack === rk ? ' sel' : '') + '" data-mcrk="' + rk + '"><b>' + rk + '</b><br><span>' + (inf.boxes.length ? (inf.boxes.length + '·' + inf.qty) : 'Kosong') + '</span></div>';
               }).join('') + '</div>' : '') +
             '</div>' +
             '<div style="margin-bottom:8px"><label class="rfge-lbl">Customer</label><input type="text" list="mc-cust-dl" class="rfge-inp" id="mc-f-cust" value="' + esc(f.customer) + '" style="text-transform:uppercase"><datalist id="mc-cust-dl">' + VPHA_CUST.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist></div>' +
@@ -10308,8 +10377,8 @@ if (isOldLabel) {
               '<div><label class="rfge-lbl" style="color:#166534">Isi per Pallet / FG</label><input type="number" class="rfge-inp" id="mc-f-std" value="' + esc(f.stdQty) + '"></div>' +
             '</div>' +
             '<div style="display:grid;gap:7px;margin-top:9px">' +
-              '<button type="button" class="rvs-btn success" id="mc-btn-print-save" style="padding:13px;font-size:13px">🖨️ PRINT LABEL A4 & MASUKKAN KE RAK ' + esc(f.rack) + '</button>' +
-              '<button type="button" class="rvs-btn navy" id="mc-btn-only-save" style="padding:11px;font-size:12px">💾 Masuk Rak ' + esc(f.rack) + ' Saja (Reprint Nanti di PC)</button>' +
+              '<button type="button" class="rvs-btn success" id="mc-btn-print-save" style="padding:13px;font-size:13px">🖨️ PRINT LABEL A4 & MASUKKAN KE ' + esc(f.rack) + '</button>' +
+              '<button type="button" class="rvs-btn navy" id="mc-btn-only-save" style="padding:11px;font-size:12px">💾 Masuk ' + esc(f.rack) + ' Saja (Reprint Nanti di PC)</button>' +
             '</div>' +
           '</div>';
       } else {
@@ -10344,8 +10413,9 @@ if (isOldLabel) {
         document.getElementById('fg45-af-ftype').onchange = function (e) { syncF(); st.assyFltType = e.target.value; renderModal(); };
         document.getElementById('fg45-af-fline').onchange = function (e) { syncF(); st.assyFltLine = e.target.value; renderModal(); };
         document.getElementById('fg45-af-fdm').onchange = function (e) { syncF(); st.assyFltDate = e.target.value; renderModal(); };
+        document.getElementById('mc-f-type').onchange = function () { syncF(); f.rack = rInfo.firstEmptyFor(f.prodType); renderModal(); };
         document.getElementById('mc-f-rack').onchange = function () { syncF(); renderModal(); };
-        document.getElementById('mc-auto-empty').onclick = function () { syncF(); f.rack = rInfo.firstEmpty; renderModal(); };
+        document.getElementById('mc-auto-empty').onclick = function () { syncF(); f.rack = rInfo.firstEmptyFor(f.prodType); renderModal(); };
         document.getElementById('mc-tog-map').onclick = function () { syncF(); st.assyShowMap = !st.assyShowMap; renderModal(); };
         ws.querySelectorAll('[data-mcrk]').forEach(function (c) { c.onclick = function () { syncF(); f.rack = c.getAttribute('data-mcrk'); renderModal(); }; });
 
@@ -10358,7 +10428,7 @@ if (isOldLabel) {
             f.customer = it.customer || ''; f.partName = it.partName || '';
             f.salePno = it.salePno || ''; f.prodPno = it.prodPno || it.salePno || '';
             f.prodDate = dmToIso(it.dm); f.qty = String(it.remQty); f.stdQty = String(it.remQty);
-            f.rack = rInfo.firstEmpty;
+            f.rack = rInfo.firstEmptyFor(f.prodType);
             renderModal();
             var fc = document.getElementById('fg45-assy-form');
             if (fc) fc.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -10399,7 +10469,7 @@ if (isOldLabel) {
           }, 'COMOT ASSY HP', Math.ceil(tot / std) + ' FG (' + tot + ' pcs) ' + (f.partName || f.salePno) + ' -> Rak ' + f.rack);
 
           if (ok && created.length) {
-            f.qty = ''; f.rack = getActiveRacks(st.doc).firstEmpty;
+            f.qty = ''; f.rack = getActiveRacks(st.doc).firstEmptyFor(f.prodType);
             if (wantPrint && pWin) printSuperJumboA4(created, pWin);
             else toast('✅ Tersimpan di Rak ' + created[0].rack + ' (' + created.length + ' FG)', '#059669');
             renderModal();
@@ -10426,7 +10496,7 @@ if (isOldLabel) {
         '</div>' +
         '<div class="fg45-subpills">' +
           '<div class="fg45-pill' + (st.packSub === 'exec' ? ' active' : '') + '" data-pks="exec">⚡ 1. Pilih Customer & Scan</div>' +
-          '<div class="fg45-pill' + (st.packSub === 'ready' ? ' active' : '') + '" data-pks="ready">📦 2. Ready FPK (' + ready.length + ')</div>' +
+          '<div class="fg45-pill' + (st.packSub === 'ready' ? ' active' : '') + '" data-pks="ready">📦 2. Actual Stok Packing (' + ready.length + ')</div>' +
           '<div class="fg45-pill' + (st.packSub === 'sum' ? ' active' : '') + '" data-pks="sum">📊 3. Summary Packing</div>' +
         '</div>';
 
