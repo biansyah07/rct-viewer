@@ -1092,10 +1092,23 @@
  it.partName = ref.engItemNm;
  }
  });
- lokasi = urlFallbackLoc || 'MENUNGGU SYNC PC';
- bannerClass = 'wait';
- bannerText = '🟡 Pallet baru belum masuk Sync — Klik tombol Sync di PC WMS';
- }
+ var mLblDt = labelCode.match(/^(\d{2})(\d{2})(\d{2})-/);
+var isOldLabel = false;
+if (mLblDt) {
+  var lblMs = Date.UTC(2000 + (+mLblDt[3]), (+mLblDt[2]) - 1, +mLblDt[1]);
+  isOldLabel = (Date.now() - lblMs) > (2 * 24 * 3600 * 1000);
+}
+if (isOldLabel) {
+  isConsumed = true;
+  items.forEach(function (it) { it.qty = 0; });
+  lokasi = 'HABIS / SUDAH KELUAR RAK';
+  bannerClass = 'empty';
+  bannerText = '🔴 STOK PALLET INI SUDAH 0 / HABIS TERCONSUME';
+} else {
+  lokasi = urlFallbackLoc || 'MENUNGGU SYNC PC';
+  bannerClass = 'wait';
+  bannerText = '🟡 Pallet baru belum masuk Sync — Klik tombol Sync di PC WMS';
+}
  } else if (syncState === 'error') {
  bannerClass = 'wait';
  bannerText = '⚠️ Gagal terhubung ke Cloud — Cek sinyal internet HP';
