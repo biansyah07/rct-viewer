@@ -474,6 +474,7 @@
  window.__RCT_VIEWER_SYNC__ = syncInfo;
  window.__RCT_VIEWER_LEDGER__ = (json.ledger && typeof json.ledger === 'object') ? json.ledger : {};
  window.__RCT_VIEWER_ZEROCASES__ = (json.zeroCases && typeof json.zeroCases === 'object') ? json.zeroCases : {};
+ window.__RCT_VIEWER_D200CASES__ = (json.d200Cases && typeof json.d200Cases === 'object') ? json.d200Cases : {};
  window.__RCT_SYNC_STATE__ = 'loaded';
  if (typeof window.__refreshValeoLabelCard === 'function') window.__refreshValeoLabelCard();
  updateSyncInfo();
@@ -11110,10 +11111,8 @@ if (isOldLabel) {
           if (!rc) return '';
           var i100Base = (rc.i100 != null && rc.i100 > 0) ? rc.i100 : rc.rack;
           var gapItI100 = Math.max(0, toNum(rc.it) - toNum(i100Base));
-          var effD200 = Math.max(toNum(rc.d200), gapItI100);
+          var skuD200Total = Math.max(toNum(rc.d200), gapItI100);
           var rackVsItDiff = toNum(rc.it) - toNum(rc.rack);
-          var hasAlert = (effD200 > 0 || rackVsItDiff !== 0);
-          if (hasAlert) anyD200 = true;
 
           var skuWhInit = 0, skuRegOut = 0, skuLabelRem = 0;
           matchedRows.forEach(function (r) {
@@ -11124,27 +11123,37 @@ if (isOldLabel) {
             }
           });
 
-          var isCaseUtuh = (!isPackBox && skuLabelRem > 0 && skuRegOut === 0);
-          var isZeroButD200 = (!isPackBox && skuLabelRem === 0 && effD200 > 0);
+          // Ambil D200 MURNI CASE INI dari d200Cases
+          var d200Map = window.__RCT_VIEWER_D200CASES__ || {};
+          var myCaseRec = (!isPackBox && codeVal) ? d200Map[codeVal.toUpperCase() + '||' + nk] : null;
+          var myCaseD200 = 0;
+          if (!isPackBox) {
+            if (skuRegOut === 0 && skuLabelRem > 0) {
+              myCaseD200 = 0;
+            } else if (myCaseRec && myCaseRec.d200 != null) {
+              myCaseD200 = toNum(myCaseRec.d200);
+            } else if (skuRegOut > 0 && skuD200Total > 0) {
+              myCaseD200 = Math.min(skuRegOut, skuD200Total);
+            }
+          }
+          var otherCasesD200 = Math.max(0, skuD200Total - myCaseD200);
+          var hasSkuAlert = (skuD200Total > 0 || rackVsItDiff !== 0);
+          if (myCaseD200 > 0 || hasSkuAlert) anyD200 = true;
 
           var badgeHtml = '';
-          if (effD200 > 0) {
-            if (isZeroButD200) {
-              badgeHtml = '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:9.5px">🛒 Rak 0 · Masih Ada di D200!</span>';
-            } else if (isCaseUtuh) {
-              badgeHtml = '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:9.5px">⚠️ Case Ini Utuh · Ada D200 (' + effD200.toLocaleString() + ')</span>';
-            } else {
-              badgeHtml = '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:9.5px">⚠️ Ada D200 (Total SKU)</span>';
-            }
+          if (myCaseD200 > 0) {
+            badgeHtml = '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:9.5px">🛒 Case Ini Gantung D200: ' + myCaseD200.toLocaleString() + '</span>';
+          } else if (otherCasesD200 > 0) {
+            badgeHtml = '<span style="background:#eff6ff;color:#1e40af;border:1px solid #93c5fd;padding:1px 6px;border-radius:4px;font-size:9.5px">✅ Case Ini Aman · ⚠️ Case Lain D200 (' + otherCasesD200.toLocaleString() + ')</span>';
           } else if (rackVsItDiff !== 0) {
-            badgeHtml = '<span style="background:#fee2e2;color:#991b1b;border:1px solid #f87171;padding:1px 6px;border-radius:4px;font-size:9.5px">⚠️ Selisih Rak vs IT (' + (rackVsItDiff > 0 ? '+' : '') + rackVsItDiff.toLocaleString() + ')</span>';
+            badgeHtml = '<span style="background:#fee2e2;color:#991b1b;border:1px solid #f87171;padding:1px 6px;border-radius:4px;font-size:9.5px">⚠️ Selisih Rak vs IT</span>';
           } else {
             badgeHtml = '<span style="background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;font-size:9.5px">✅ D200 Bersih</span>';
           }
 
           return '<div style="margin-top:' + (targetSkus.length > 1 ? '7px' : '0') + '">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:#0f172a;margin-bottom:5px">' +
-              '<span>⚖️ REKON IT vs FISIK — <span style="font-family:Consolas,monospace;color:#6d28d9">' + esc(rc.itemCd) + '</span></span>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:#0f172a;margin-bottom:5px;gap:4px;flex-wrap:wrap">' +
+              '<span>⚖️ REKON — <span style="font-family:Consolas,monospace;color:#6d28d9">' + esc(rc.itemCd) + '</span></span>' +
               badgeHtml +
             '</div>' +
             '<div class="v10m-recon-grid ' + (!isPackBox ? 'cols4' : '') + '">' +
@@ -11154,8 +11163,12 @@ if (isOldLabel) {
                 '</span></div>'
               ) : '') +
               '<div class="v10m-rbox"><small>🏢 Total Rak</small><b>' + rc.rack.toLocaleString() + '</b><span>' + (rc.i100 && rc.i100 !== rc.rack ? ('Buku I100: ' + rc.i100.toLocaleString()) : 'Semua Rak I100') + '</span></div>' +
-              '<div class="v10m-rbox d200"><small>🛒 D200 (SKU)</small><b>' + effD200.toLocaleString() + '</b><span>' + (effD200 > 0 ? (isCaseUtuh ? 'Nyangkut di Case Lain' : 'Belum Consume D200') : 'D200 Clear') + '</span></div>' +
-              '<div class="v10m-rbox it" data-jump-sku="' + esc(rc.itemCd) + '" style="cursor:pointer" title="Klik untuk cek semua lokasi & D200"><small>💻 Saldo IT ' + (hasAlert ? '🔍' : '') + '</small><b>' + rc.it.toLocaleString() + '</b><span>' + (hasAlert ? 'Cek List Case →' : 'Rak + D200') + '</span></div>' +
+              '<div class="v10m-rbox d200"><small>🛒 ' + (!isPackBox ? 'D200 Case Ini' : 'D200') + '</small><b style="color:' + (myCaseD200 > 0 ? '#b45309' : '#64748b') + '">' + (!isPackBox ? myCaseD200.toLocaleString() : skuD200Total.toLocaleString()) + '</b><span>' +
+                (myCaseD200 > 0 ? 'Belum Consume!' : (otherCasesD200 > 0 ? 'Case Ini Clear' : 'D200 Clear')) +
+              '</span></div>' +
+              '<div class="v10m-rbox it" data-jump-sku="' + esc(rc.itemCd) + '" style="cursor:pointer" title="Klik untuk lihat daftar case yang gantung D200"><small>💻 Saldo IT ' + (hasSkuAlert ? '🔍' : '') + '</small><b>' + rc.it.toLocaleString() + '</b><span>' +
+                (skuD200Total > 0 ? ('Total D200: ' + skuD200Total.toLocaleString() + ' → Cek') : (hasSkuAlert ? 'Cek Selisih →' : 'Rak + D200')) +
+              '</span></div>' +
             '</div>' +
           '</div>';
         }).join('');
@@ -11184,6 +11197,122 @@ if (isOldLabel) {
   function enhanceCaseCardsAndSearch() {
     var content = document.getElementById('content');
     if (!content || !Array.isArray(window.__RCT_VIEWER_DATA__) || !window.__RCT_VIEWER_DATA__.length) return;
+
+   // === RINGKASAN KHUSUS CASE GANTUNG D200 PALING ATAS SAAT MODE SEARCH ===
+      var hashStr = String(window.location.hash || '');
+      var isSearchMode = /^#?SEARCH:/i.test(hashStr) || !!document.querySelector('#searchInput, input[type="search"], .search-input');
+      var searchInp = document.querySelector('#searchInput, input[type="search"], .search-input');
+      var rawKw = '';
+      if (/^#?SEARCH:/i.test(hashStr)) {
+        rawKw = decodeURIComponent(hashStr.replace(/^#?SEARCH:/i, '')).trim();
+      } else if (searchInp && searchInp.value) {
+        rawKw = String(searchInp.value).trim();
+      }
+
+      var oldD200Panel = document.getElementById('rct-v10-d200-problem-panel');
+      if (oldD200Panel) oldD200Panel.remove();
+
+      var normKw = String(rawKw || '').toUpperCase().replace(/^ID(?=\d)/i, '').trim();
+      if (isSearchMode && normKw.length >= 3) {
+        var d200Map = window.__RCT_VIEWER_D200CASES__ || {};
+        var zeroMap = window.__RCT_VIEWER_ZEROCASES__ || {};
+        var allRows = window.__RCT_VIEWER_DATA__ || [];
+        var problemMap = new Map();
+
+        // 1. Ambil semua entri dari d200Cases yang cocok dengan SKU/label yang dicari
+        Object.keys(d200Map).forEach(function (k) {
+          var rec = d200Map[k];
+          if (!rec) return;
+          var itemNorm = String(rec.i || '').toUpperCase().replace(/^ID(?=\d)/i, '');
+          var lblNorm = String(rec.l || '').toUpperCase();
+          var d200Val = Number(rec.d200 || 0);
+          if (d200Val <= 0) return;
+          if (itemNorm === normKw || itemNorm.indexOf(normKw) !== -1 || lblNorm.indexOf(normKw) !== -1) {
+            problemMap.set(lblNorm + '||' + itemNorm, {
+              label: rec.l || '-',
+              itemCd: rec.i || normKw,
+              addr: rec.a || '-',
+              d200: d200Val,
+              used: Number(rec.u || 0),
+              remRack: Number(rec.rem || 0),
+              inv: rec.iv || '',
+              cs: rec.cs || ''
+            });
+          }
+        });
+
+        // 2. Lengkapi info lokasi rak aktif / sisa rak dari allRows jika case tersebut masih ada di rak
+        allRows.forEach(function (r) {
+          if (!r) return;
+          var itemNorm = String(r.itemCd || '').toUpperCase().replace(/^ID(?=\d)/i, '');
+          var lblNorm = String(r.arrivalNo || '').toUpperCase();
+          if (itemNorm !== normKw && itemNorm.indexOf(normKw) === -1 && lblNorm.indexOf(normKw) === -1) return;
+          var key = lblNorm + '||' + itemNorm;
+          var regOut = Number(r.raw || 0);
+          var remVal = Number(r.actualRemain != null ? r.actualRemain : Math.max(0, Number(r.wh || 0) - regOut));
+          if (problemMap.has(key)) {
+            var ex = problemMap.get(key);
+            if (r.address) ex.addr = String(r.address).toUpperCase();
+            ex.remRack = remVal;
+            if (!ex.inv && r.invNo) ex.inv = String(r.invNo);
+            if (!ex.cs && r.caseNo) ex.cs = String(r.caseNo);
+          } else if (regOut > 0) {
+            problemMap.set(key, {
+              label: r.arrivalNo || '-',
+              itemCd: r.itemCd || normKw,
+              addr: r.address ? String(r.address).toUpperCase() : '-',
+              d200: regOut,
+              used: 0,
+              remRack: remVal,
+              inv: r.invNo || '',
+              cs: r.caseNo || '',
+              isEst: true
+            });
+          }
+        });
+
+        // 3. Cek juga zeroCases jika ada label yang sisa raknya 0 dan tercatat di zeroMap
+        Object.keys(zeroMap).forEach(function (lblKey) {
+          var z = zeroMap[lblKey];
+          if (!z) return;
+          var itemNorm = String(z.i || '').toUpperCase().replace(/^ID(?=\d)/i, '');
+          var lblNorm = String(lblKey || '').toUpperCase();
+          if (itemNorm !== normKw && itemNorm.indexOf(normKw) === -1 && lblNorm.indexOf(normKw) === -1) return;
+          var key = lblNorm + '||' + itemNorm;
+          if (problemMap.has(key)) {
+            var ex2 = problemMap.get(key);
+            if ((!ex2.addr || ex2.addr === '-') && z.a) ex2.addr = 'Eks ' + String(z.a).toUpperCase();
+          }
+        });
+
+        var probList = Array.from(problemMap.values()).sort(function (a, b) { return b.d200 - a.d200; });
+        if (probList.length > 0) {
+          var panel = document.createElement('div');
+          panel.id = 'rct-v10-d200-problem-panel';
+          panel.style.cssText = 'margin:10px 12px 12px;padding:12px 14px;border-radius:10px;background:#fffbeb;border:1.5px solid #f59e0b;color:#0f172a;font-family:Inter,Arial,sans-serif';
+          panel.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">' +
+              '<div style="font-size:12.5px;font-weight:900;color:#92400e">🎯 CASE GANTUNG D200 (' + probList.length + ' Case)</div>' +
+              '<div style="font-size:10.5px;color:#78350f;font-weight:700">Diurutkan dari D200 terbesar</div>' +
+            '</div>' +
+            probList.map(function (p, idx) {
+              var metaParts = ['Rak: <b>' + String(p.addr || '-') + '</b>', 'Sisa Rak: <b>' + Number(p.remRack || 0).toLocaleString() + '</b>'];
+              if (p.inv) metaParts.push('Inv: <b>' + String(p.inv) + '</b>');
+              if (p.cs) metaParts.push('Case <b>#' + String(p.cs) + '</b>');
+              return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin-top:' + (idx ? '6px' : '0') + ';background:#fff;border:1px solid #fde68a;border-radius:8px">' +
+                '<div>' +
+                  '<div style="font-family:Consolas,monospace;font-size:12.5px;font-weight:900;color:#0f172a">' + String(p.label) + ' <span style="color:#6d28d9;font-size:11px">(' + String(p.itemCd) + ')</span></div>' +
+                  '<div style="font-size:10.5px;color:#475569;margin-top:2px">' + metaParts.join(' · ') + '</div>' +
+                '</div>' +
+                '<div style="text-align:right;font-family:Consolas,monospace;flex-shrink:0">' +
+                  '<div style="font-size:13px;font-weight:900;color:#b45309">' + (p.isEst ? '~' : '') + Number(p.d200 || 0).toLocaleString() + '</div>' +
+                  '<div style="font-size:9.5px;color:#92400e;font-weight:700">D200 Case</div>' +
+                '</div>' +
+              '</div>';
+            }).join('');
+          content.insertBefore(panel, content.firstChild);
+        }
+      }
 
     var cards = content.querySelectorAll('.case-card');
     for (var i = 0; i < cards.length; i++) {
