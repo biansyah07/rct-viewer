@@ -10295,7 +10295,7 @@ if (isOldLabel) {
           '<div class="fg45-kpi" style="border-left-color:#ea580c"><small>⏳ BELUM MASUK RAK A</small><b style="color:' + (totRem > 0 ? '#ea580c' : '#059669') + '">' + totRem.toLocaleString() + ' PCS</b></div>' +
         '</div>' +
         '<div class="fg45-subpills">' +
-          '<div class="fg45-pill' + (st.prodSub === 'exec' ? ' active' : '') + '" data-prs="exec">🖨️ 1. Comot & Print Assy</div>' +
+          '<div class="fg45-pill' + (st.prodSub === 'exec' ? ' active' : '') + '" data-prs="exec">🖨️ 1. Output & Print Assy</div>' +
           '<div class="fg45-pill' + (st.prodSub === 'sum' ? ' active' : '') + '" data-prs="sum">📊 2. Summary Prod Actual</div>' +
         '</div>';
 
@@ -10326,7 +10326,7 @@ if (isOldLabel) {
                     '<div style="text-align:right;flex-shrink:0">' +
                       (isDone
                         ? '<div style="font-size:10px;font-weight:900;color:#059669;margin-bottom:3px">✅ Sudah</div><button type="button" class="rfgm-abtn qr" data-reprintassy="' + idx + '">🔄 Reprint</button>'
-                        : '<div style="font-size:10.5px;font-weight:900;color:#ea580c;margin-bottom:3px">⏳ ' + it.remQty.toLocaleString() + ' blm</div><button type="button" class="rfgm-abtn ship fg45-mut-btn" data-comotassy="' + idx + '">🖨️ Comot</button>') +
+                        : '<div style="font-size:10.5px;font-weight:900;color:#ea580c;margin-bottom:3px">⏳ ' + it.remQty.toLocaleString() + ' blm</div><button type="button" class="rfgm-abtn ship fg45-mut-btn" data-comotassy="' + idx + '">🖨️ Print & Rak</button>') +
                     '</div></div>';
                 }).join('') + '</div>') +
           '</div>' +
@@ -10445,7 +10445,7 @@ if (isOldLabel) {
           syncF();
           var tot = Number(f.qty) || 0;
           var std = Math.max(1, Number(f.stdQty) || tot);
-          if ((!f.salePno && !f.partName) || tot <= 0) return alert('❌ Comot Part & isi Total Qty Output terlebih dahulu!');
+          if ((!f.salePno && !f.partName) || tot <= 0) return alert('❌ Pilih Part & isi Total Qty Output terlebih dahulu!');
           var pWin = null;
           if (wantPrint) {
             pWin = window.open('', '_blank');
@@ -10466,7 +10466,7 @@ if (isOldLabel) {
             if (f.prodPno) d.partMeta[f.prodPno] = { salePno: f.salePno, customer: f.customer, market: f.market, prodType: f.prodType, lineCode: f.lineCode };
             delete d.lastFreedRacks[f.rack];
             return true;
-          }, 'COMOT ASSY HP', Math.ceil(tot / std) + ' FG (' + tot + ' pcs) ' + (f.partName || f.salePno) + ' -> Rak ' + f.rack);
+          }, 'PRINT ASSY HP', Math.ceil(tot / std) + ' FG (' + tot + ' pcs) ' + (f.partName || f.salePno) + ' -> Rak ' + f.rack);
 
           if (ok && created.length) {
             f.qty = ''; f.rack = getActiveRacks(st.doc).firstEmptyFor(f.prodType);
@@ -10846,7 +10846,7 @@ if (isOldLabel) {
       var banner = document.createElement('div');
       banner.id = 'mc-shortcut-banner';
       banner.style.marginBottom = '10px';
-      banner.innerHTML = '<button type="button" class="rvs-btn" style="width:100%;background:linear-gradient(135deg,#0284c7,#0369a1);padding:11px;font-size:12px">📡 Comot dari Live Output Produksi Assy (MangoTree) →</button>';
+      banner.innerHTML = '<button type="button" class="rvs-btn" style="width:100%;background:linear-gradient(135deg,#0284c7,#0369a1);padding:11px;font-size:12px">📡 Pilih dari Live Output Produksi Assy (MangoTree) →</button>';
       banner.querySelector('button').onclick = function () {
         editModal.classList.remove('open');
         openFg45Modal('', 'prod');
