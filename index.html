@@ -11157,19 +11157,7 @@ if (isOldLabel) {
           el.addEventListener('click', function () {
             var sku = String(el.getAttribute('data-jump-sku') || '').replace(/^ID(?=\d)/i, '').trim();
             if (!sku) return;
-            var menuBtn = ov.querySelector('.vc-btn-wms, #btnMenuWms');
-            if (menuBtn) { menuBtn.click(); } else { ov.style.display = 'none'; }
-            setTimeout(function () {
-              var inp = document.querySelector('#searchInput, #q, input[placeholder*="Cari"], input[type="text"]');
-              if (inp) {
-                inp.value = sku;
-                inp.dispatchEvent(new Event('input', { bubbles: true }));
-              }
-              var btnCari = Array.from(document.querySelectorAll('button')).find(function (b) {
-                return /cari/i.test(b.textContent || '');
-              });
-              if (btnCari) btnCari.click();
-            }, 150);
+            window.location.hash = 'SEARCH:' + encodeURIComponent(sku);
           });
         });
       }
