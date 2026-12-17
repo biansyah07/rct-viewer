@@ -11107,44 +11107,58 @@ if (isOldLabel) {
       var anyD200 = false;
       var blocksHtml = targetSkus.map(function (nk) {
         var rc = getSkuRecon(nk);
-        if (!rc) return '';
-        if (rc.d200 > 0) anyD200 = true;
+          if (!rc) return '';
+          var i100Base = (rc.i100 != null && rc.i100 > 0) ? rc.i100 : rc.rack;
+          var gapItI100 = Math.max(0, toNum(rc.it) - toNum(i100Base));
+          var effD200 = Math.max(toNum(rc.d200), gapItI100);
+          var rackVsItDiff = toNum(rc.it) - toNum(rc.rack);
+          var hasAlert = (effD200 > 0 || rackVsItDiff !== 0);
+          if (hasAlert) anyD200 = true;
 
-        var skuWhInit = 0, skuRegOut = 0, skuLabelRem = 0;
-        matchedRows.forEach(function (r) {
-          if (!isFeeder(r.address) && normItem(r.itemCd) === nk) {
-            skuWhInit += toNum(r.wh);
-            skuRegOut += toNum(r.raw);
-            skuLabelRem += toNum(r.actualRemain);
+          var skuWhInit = 0, skuRegOut = 0, skuLabelRem = 0;
+          matchedRows.forEach(function (r) {
+            if (!isFeeder(r.address) && normItem(r.itemCd) === nk) {
+              skuWhInit += toNum(r.wh);
+              skuRegOut += toNum(r.raw);
+              skuLabelRem += toNum(r.actualRemain);
+            }
+          });
+
+          var isCaseUtuh = (!isPackBox && skuLabelRem > 0 && skuRegOut === 0);
+          var isZeroButD200 = (!isPackBox && skuLabelRem === 0 && effD200 > 0);
+
+          var badgeHtml = '';
+          if (effD200 > 0) {
+            if (isZeroButD200) {
+              badgeHtml = '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:9.5px">🛒 Rak 0 · Masih Ada di D200!</span>';
+            } else if (isCaseUtuh) {
+              badgeHtml = '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:9.5px">⚠️ Case Ini Utuh · Ada D200 (' + effD200.toLocaleString() + ')</span>';
+            } else {
+              badgeHtml = '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:9.5px">⚠️ Ada D200 (Total SKU)</span>';
+            }
+          } else if (rackVsItDiff !== 0) {
+            badgeHtml = '<span style="background:#fee2e2;color:#991b1b;border:1px solid #f87171;padding:1px 6px;border-radius:4px;font-size:9.5px">⚠️ Selisih Rak vs IT (' + (rackVsItDiff > 0 ? '+' : '') + rackVsItDiff.toLocaleString() + ')</span>';
+          } else {
+            badgeHtml = '<span style="background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;font-size:9.5px">✅ D200 Bersih</span>';
           }
-        });
 
-        var isCaseUtuh = (!isPackBox && skuLabelRem > 0 && skuRegOut === 0);
-        var isZeroButD200 = (!isPackBox && skuLabelRem === 0 && rc.d200 > 0);
-
-        return '<div style="margin-top:' + (targetSkus.length > 1 ? '7px' : '0') + '">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:#0f172a;margin-bottom:5px">' +
-            '<span>⚖️ REKON IT vs FISIK — <span style="font-family:Consolas,monospace;color:#6d28d9">' + esc(rc.itemCd) + '</span></span>' +
-            (rc.d200 > 0
-              ? (isCaseUtuh
-                  ? '<span style="background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;font-size:9.5px">✅ D200 Bersih</span>'
-                  : (isZeroButD200
-                      ? '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:9.5px">🛒 Rak 0 · Masih Ada di D200!</span>'
-                      : '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:9.5px">⚠️ Ada D200 (Total SKU)</span>'))
-              : '<span style="background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;font-size:9.5px">✅ D200 Bersih</span>') +
-          '</div>' +
-          '<div class="v10m-recon-grid ' + (!isPackBox ? 'cols4' : '') + '">' +
-            (!isPackBox ? (
-              '<div class="v10m-rbox rak"><small>📍 Label Ini</small><b style="color:' + (skuLabelRem === 0 ? '#dc2626' : '#15803d') + '">' + skuLabelRem.toLocaleString() + '</b><span>' +
-                (skuWhInit > 0 ? ('Awal ' + skuWhInit.toLocaleString() + (skuRegOut > 0 ? (' (-' + skuRegOut.toLocaleString() + ')') : '')) : (skuLabelRem === 0 ? 'Habis di Rak' : 'Fisik Aktual')) +
-              '</span></div>'
-            ) : '') +
-            '<div class="v10m-rbox"><small>🏢 Total Rak</small><b>' + rc.rack.toLocaleString() + '</b><span>Semua Rak I100</span></div>' +
-            '<div class="v10m-rbox d200"><small>🛒 D200 ' + (isCaseUtuh ? 'Case' : '(SKU)') + '</small><b>' + (isCaseUtuh ? '0' : rc.d200.toLocaleString()) + '</b><span>' + (isCaseUtuh ? 'D200 Clear' : (rc.d200 > 0 ? 'Masih di D200' : 'D200 Clear')) + '</span></div>' +
-            '<div class="v10m-rbox it" data-jump-sku="' + esc(rc.itemCd) + '" style="cursor:pointer" title="Klik untuk cek semua lokasi & D200"><small>💻 Saldo IT ' + (rc.d200 > 0 ? '🔍' : '') + '</small><b>' + rc.it.toLocaleString() + '</b><span>' + (rc.d200 > 0 ? 'Cek List & D200 →' : 'Rak + D200') + '</span></div>' +
-          '</div>' +
-        '</div>';
-      }).join('');
+          return '<div style="margin-top:' + (targetSkus.length > 1 ? '7px' : '0') + '">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:#0f172a;margin-bottom:5px">' +
+              '<span>⚖️ REKON IT vs FISIK — <span style="font-family:Consolas,monospace;color:#6d28d9">' + esc(rc.itemCd) + '</span></span>' +
+              badgeHtml +
+            '</div>' +
+            '<div class="v10m-recon-grid ' + (!isPackBox ? 'cols4' : '') + '">' +
+              (!isPackBox ? (
+                '<div class="v10m-rbox rak"><small>📍 Label Ini</small><b style="color:' + (skuLabelRem === 0 ? '#dc2626' : '#15803d') + '">' + skuLabelRem.toLocaleString() + '</b><span>' +
+                  (skuWhInit > 0 ? ('Awal ' + skuWhInit.toLocaleString() + (skuRegOut > 0 ? (' (-' + skuRegOut.toLocaleString() + ')') : '')) : (skuLabelRem === 0 ? 'Habis di Rak' : 'Fisik Aktual')) +
+                '</span></div>'
+              ) : '') +
+              '<div class="v10m-rbox"><small>🏢 Total Rak</small><b>' + rc.rack.toLocaleString() + '</b><span>' + (rc.i100 && rc.i100 !== rc.rack ? ('Buku I100: ' + rc.i100.toLocaleString()) : 'Semua Rak I100') + '</span></div>' +
+              '<div class="v10m-rbox d200"><small>🛒 D200 (SKU)</small><b>' + effD200.toLocaleString() + '</b><span>' + (effD200 > 0 ? (isCaseUtuh ? 'Nyangkut di Case Lain' : 'Belum Consume D200') : 'D200 Clear') + '</span></div>' +
+              '<div class="v10m-rbox it" data-jump-sku="' + esc(rc.itemCd) + '" style="cursor:pointer" title="Klik untuk cek semua lokasi & D200"><small>💻 Saldo IT ' + (hasAlert ? '🔍' : '') + '</small><b>' + rc.it.toLocaleString() + '</b><span>' + (hasAlert ? 'Cek List Case →' : 'Rak + D200') + '</span></div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
 
       if (blocksHtml) {
         var box = document.createElement('div');
