@@ -1063,7 +1063,26 @@
  }
  });
  lokasi = uniqueAddrs.join(', ') || '-';
- items = Object.keys(mapLive).map(function (k) { return mapLive[k]; });
+ var origUrlItems = (items || []).slice();
+items = Object.keys(mapLive).map(function (k) { return mapLive[k]; });
+var activeSet = {};
+items.forEach(function (it) {
+  activeSet[String(it.partNo || '').replace(/^ID(?=\d)/i, '').toUpperCase()] = true;
+});
+origUrlItems.forEach(function (uit) {
+  var k = String(uit.partNo || '').replace(/^ID(?=\d)/i, '').toUpperCase();
+  if (k && !activeSet[k]) {
+    var ref = liveData.find(function (r) {
+      var ic = String(r.itemCd || '').trim().toUpperCase();
+      return ic === String(uit.partNo || '').toUpperCase() || ic === k || ic === ('ID' + k);
+    });
+    items.push({
+      partNo: uit.partNo,
+      partName: (ref && ref.engItemNm) ? ref.engItemNm : (uit.partName || '-'),
+      qty: 0
+    });
+  }
+});
  bannerClass = 'live';
  bannerText = '🟢 REAL-TIME WMS · Sync: ' + (syncTime || 'Terbaru');
  } else if (historyMatches.length > 0) {
@@ -11122,7 +11141,7 @@ if (isOldLabel) {
             ) : '') +
             '<div class="v10m-rbox"><small>🏢 Total Rak</small><b>' + rc.rack.toLocaleString() + '</b><span>Semua Rak I100</span></div>' +
             '<div class="v10m-rbox d200"><small>🛒 D200 ' + (isCaseUtuh ? 'Case' : '(SKU)') + '</small><b>' + (isCaseUtuh ? '0' : rc.d200.toLocaleString()) + '</b><span>' + (isCaseUtuh ? 'D200 Clear' : (rc.d200 > 0 ? 'Masih di D200' : 'D200 Clear')) + '</span></div>' +
-            '<div class="v10m-rbox it"><small>💻 Saldo IT</small><b>' + rc.it.toLocaleString() + '</b><span>Rak + D200</span></div>' +
+            '<div class="v10m-rbox it" data-jump-sku="' + esc(rc.itemCd) + '" style="cursor:pointer" title="Klik untuk cek semua lokasi & D200"><small>💻 Saldo IT ' + (rc.d200 > 0 ? '🔍' : '') + '</small><b>' + rc.it.toLocaleString() + '</b><span>' + (rc.d200 > 0 ? 'Cek List & D200 →' : 'Rak + D200') + '</span></div>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -11134,6 +11153,25 @@ if (isOldLabel) {
         var footer = card.querySelector('.vc-footer');
         if (footer) card.insertBefore(box, footer);
         else card.appendChild(box);
+       box.querySelectorAll('[data-jump-sku]').forEach(function (el) {
+          el.addEventListener('click', function () {
+            var sku = String(el.getAttribute('data-jump-sku') || '').replace(/^ID(?=\d)/i, '').trim();
+            if (!sku) return;
+            var menuBtn = ov.querySelector('.vc-btn-wms, #btnMenuWms');
+            if (menuBtn) { menuBtn.click(); } else { ov.style.display = 'none'; }
+            setTimeout(function () {
+              var inp = document.querySelector('#searchInput, #q, input[placeholder*="Cari"], input[type="text"]');
+              if (inp) {
+                inp.value = sku;
+                inp.dispatchEvent(new Event('input', { bubbles: true }));
+              }
+              var btnCari = Array.from(document.querySelectorAll('button')).find(function (b) {
+                return /cari/i.test(b.textContent || '');
+              });
+              if (btnCari) btnCari.click();
+            }, 150);
+          });
+        });
       }
     }
 
