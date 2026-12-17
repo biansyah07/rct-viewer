@@ -1108,8 +1108,9 @@ if (isOldLabel) {
   lokasi = urlFallbackLoc || 'MENUNGGU SYNC PC';
   bannerClass = 'wait';
   bannerText = '🟡 Pallet baru belum masuk Sync — Klik tombol Sync di PC WMS';
-}
- } else if (syncState === 'error') {
+    }
+  }
+} else if (syncState === 'error') {
  bannerClass = 'wait';
  bannerText = '⚠️ Gagal terhubung ke Cloud — Cek sinyal internet HP';
  }
