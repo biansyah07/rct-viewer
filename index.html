@@ -726,7 +726,7 @@
  function renderSearch(query) {
  query = String(query || '').toUpperCase().trim();
  var input = document.getElementById('global-search');
- if (input && !input.value) input.value = query;
+ if (input) input.value = query;
  var qNoSp = query.replace(/\s+/g, '');
  var cases = allData.filter(function (r) {
  if (!isValidCase(r)) return false;
