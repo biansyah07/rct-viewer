@@ -1,0 +1,2677 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1120">
+<title>RCT Putaway Pro — Pindah Rak Full-Scan</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Putaway Pro">
+<style>
+  :root {
+    --bg: #070d19;
+    --surface: #0f172a;
+    --surface-2: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #f97316;
+    --accent-dark: #c2410c;
+    --blue: #0284c7;
+    --sky: #38bdf8;
+    --green: #10b981;
+    --green-dark: #059669;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #8b5cf6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    min-height: 100vh;
+    overscroll-behavior-y: none;
+  }
+  body {
+    max-width: 680px;
+    margin: 0 auto;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ═══ FULL-SCREEN FLASH FEEDBACK ═══ */
+  #flash-border {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99990;
+    border: 0 solid transparent;
+    transition: border-width 0.12s ease, opacity 0.25s ease;
+    opacity: 0;
+  }
+  #flash-border.ok { border: 9px solid var(--green); opacity: 1; box-shadow: inset 0 0 40px rgba(16,185,129,0.55); }
+  #flash-border.step { border: 9px solid var(--sky); opacity: 1; box-shadow: inset 0 0 36px rgba(56,189,248,0.5); }
+  #flash-border.warn { border: 9px solid var(--amber); opacity: 1; box-shadow: inset 0 0 36px rgba(245,158,11,0.5); }
+  #flash-border.err { border: 9px solid var(--red); opacity: 1; box-shadow: inset 0 0 40px rgba(239,68,68,0.55); }
+
+  /* ═══ HEADER ═══ */
+  .hdr {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: linear-gradient(135deg, #0a192f 0%, #172554 100%);
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 9px;
+    border-bottom: 2px solid var(--accent);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+  }
+  .hdr-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 10px rgba(249,115,22,0.45);
+  }
+  .brand-title { font-size: 14.5px; font-weight: 900; letter-spacing: 0.3px; line-height: 1.1; }
+  .brand-sub { font-size: 9.5px; color: #cbd5e1; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hdr-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .hbtn {
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border-radius: 8px;
+    height: 33px;
+    padding: 0 9px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    text-decoration: none;
+  }
+  .hbtn:active { transform: scale(0.95); }
+  .hbtn.on { background: #059669; border-color: #6ee7b7; }
+  .hbtn.warn { background: #d97706; border-color: #fde68a; }
+  .hbtn.danger { background: #dc2626; border-color: #fca5a5; }
+  .hdr-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 7px;
+    font-size: 10px;
+    color: #cbd5e1;
+    flex-wrap: wrap;
+  }
+  .status-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--amber);
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .status-dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .status-dot.err { background: var(--red); }
+  .pill-mini {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-weight: 800;
+    font-size: 9.5px;
+    color: #e2e8f0;
+  }
+  .pill-mini.locked-mode { background: rgba(16,185,129,0.22); border-color: #34d399; color: #6ee7b7; }
+
+  /* ═══ MAIN WRAPPER ═══ */
+  .main { padding: 10px 10px 16px; display: flex; flex-direction: column; gap: 10px; }
+
+  /* ═══ 3-STEP STEPPER ═══ */
+  .stepper {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .step-box {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+    transition: all 0.2s ease;
+  }
+  .step-box .sn { font-size: 9.5px; font-weight: 900; letter-spacing: 0.4px; color: var(--muted); }
+  .step-box .sv {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13px;
+    font-weight: 900;
+    margin-top: 2px;
+    color: #e2e8f0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .step-box.active { border-color: var(--sky); background: rgba(2,132,199,0.2); box-shadow: 0 0 0 1px rgba(56,189,248,0.45); }
+  .step-box.active .sn { color: var(--sky); }
+  .step-box.done { border-color: var(--green); background: rgba(16,185,129,0.16); }
+  .step-box.done .sn { color: #6ee7b7; }
+  .step-box.ready {
+    border-color: var(--accent);
+    background: rgba(249,115,22,0.22);
+    animation: pulseStep 1.25s ease-in-out infinite;
+  }
+  .step-box.ready .sn { color: #fdba74; }
+  @keyframes pulseStep {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(249,115,22,0.45); }
+    50% { box-shadow: 0 0 0 5px rgba(249,115,22,0); }
+  }
+
+  /* ═══ CAMERA PANEL ═══ */
+  .cam-card {
+    background: #020617;
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+  }
+  .cam-card.open { border-color: var(--blue); }
+  .cam-card.tone-ok { border-color: var(--green); }
+  .cam-card.tone-step { border-color: var(--sky); }
+  .cam-card.tone-warn { border-color: var(--amber); }
+  .cam-card.tone-err { border-color: var(--red); }
+  .cam-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    background: rgba(15,23,42,0.96);
+    border-bottom: 1px solid #1e293b;
+    gap: 6px;
+  }
+  .cam-lbl { font-size: 10.5px; font-weight: 900; color: var(--sky); display: flex; align-items: center; gap: 5px; }
+  .cam-ctrls { display: flex; gap: 5px; }
+  .cbtn {
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #fff;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .cbtn.on { background: #eab308; color: #0f172a; border-color: #eab308; }
+  .cbtn.stop { background: #dc2626; border-color: #ef4444; }
+  .cam-stage {
+    display: none;
+    position: relative;
+    width: 100%;
+    height: 220px;
+    background: #000;
+    overflow: hidden;
+  }
+  .cam-card.open .cam-stage { display: flex; align-items: center; justify-content: center; }
+  #cam-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transform-origin: center center;
+    transition: transform 0.16s ease;
+  }
+  .reticle {
+    position: absolute;
+    width: 68%;
+    max-width: 240px;
+    height: 140px;
+    border: 2.5px solid rgba(56,189,248,0.92);
+    border-radius: 14px;
+    box-shadow: 0 0 0 999px rgba(2,6,23,0.42);
+    pointer-events: none;
+  }
+  .reticle.ready { border-color: var(--green); }
+  .reticle.wait-rel { border-color: var(--amber); border-style: dashed; }
+  .laser {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    top: 50%;
+    height: 2px;
+    background: #ef4444;
+    box-shadow: 0 0 9px #ef4444;
+    animation: scanMove 1.65s ease-in-out infinite;
+  }
+  @keyframes scanMove {
+    0%, 100% { transform: translateY(-48px); opacity: 0.55; }
+    50% { transform: translateY(48px); opacity: 1; }
+  }
+  .cam-pill {
+    position: absolute;
+    left: 9px;
+    right: 9px;
+    bottom: 8px;
+    background: rgba(15,23,42,0.88);
+    border: 1px solid rgba(255,255,255,0.16);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 6px 10px;
+    border-radius: 999px;
+    text-align: center;
+    pointer-events: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cam-pill.ok { background: rgba(5,150,105,0.96); }
+  .cam-pill.step { background: rgba(2,132,199,0.96); }
+  .cam-pill.warn { background: rgba(217,119,6,0.96); }
+  .cam-pill.err { background: rgba(220,38,38,0.96); }
+
+  /* ═══ SCANNER INPUT BAR (BLUETOOTH / USB GUN + CAMERA LAUNCH) ═══ */
+  .scan-bar {
+    display: flex;
+    gap: 6px;
+    align-items: stretch;
+  }
+  .btn-cam-big {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    color: #fff;
+    border: none;
+    border-radius: 11px;
+    padding: 0 13px;
+    font-size: 12.5px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn-cam-big.active { background: linear-gradient(135deg, #ea580c, #c2410c); }
+  .scan-inp-wrap { flex: 1; display: flex; position: relative; min-width: 0; }
+  #scan-input {
+    width: 100%;
+    height: 46px;
+    background: #0f172a;
+    border: 2px solid var(--sky);
+    border-radius: 11px;
+    color: #fff;
+    padding: 0 40px 0 11px;
+    font-family: Consolas, monospace;
+    font-size: 14px;
+    font-weight: 900;
+    text-transform: uppercase;
+    outline: none;
+  }
+  #scan-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(249,115,22,0.28); }
+  #scan-input::placeholder { color: #64748b; font-size: 11.5px; text-transform: none; font-weight: 700; font-family: inherit; }
+  #btn-kbd-toggle {
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 31px;
+    height: 31px;
+    border-radius: 7px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #cbd5e1;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  #btn-kbd-toggle.on { background: var(--accent); border-color: #fdba74; color: #fff; }
+  #btn-scan-ok {
+    background: var(--green-dark);
+    color: #fff;
+    border: none;
+    border-radius: 11px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  /* ═══ HERO HUD CARD (FORKLIFT HIGH CONTRAST) ═══ */
+  .hud {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 8px 26px rgba(0,0,0,0.35);
+  }
+  .hud.state-s1 { border-color: #334155; }
+  .hud.state-s2 { border-color: var(--sky); background: linear-gradient(180deg, rgba(2,132,199,0.16) 0%, #0f172a 55%); }
+  .hud.state-s3 { border-color: var(--green); background: linear-gradient(180deg, rgba(16,185,129,0.18) 0%, #0f172a 60%); }
+  .hud.state-saved { border-color: #34d399; background: linear-gradient(180deg, rgba(16,185,129,0.32) 0%, #0f172a 70%); }
+  .hud-kicker {
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hud-headline {
+    font-size: clamp(22px, 6vw, 30px);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-top: 6px;
+  }
+  .hud-sub {
+    font-size: 12.5px;
+    color: #cbd5e1;
+    margin-top: 5px;
+    line-height: 1.4;
+  }
+
+  /* Source Item Card */
+  .src-card {
+    margin-top: 11px;
+    background: #172033;
+    border: 1.5px solid #334155;
+    border-left: 5px solid var(--accent);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .src-lbl { font-family: Consolas, monospace; font-size: 17px; font-weight: 900; color: #fff; }
+  .src-meta { font-size: 11.5px; color: #cbd5e1; margin-top: 2px; line-height: 1.3; }
+  .src-old {
+    background: #334155;
+    color: #fff;
+    padding: 4px 9px;
+    border-radius: 7px;
+    font-family: Consolas, monospace;
+    font-size: 13px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+
+  /* Target Rack Giant Display + Elevator Level Bar */
+  .tgt-box {
+    margin-top: 11px;
+    background: #020617;
+    border: 2px solid var(--sky);
+    border-radius: 14px;
+    padding: 12px;
+    text-align: center;
+  }
+  .tgt-box.same-warn { border-color: var(--amber); }
+  .tgt-code-giant {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: clamp(42px, 12vw, 60px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    line-height: 1.05;
+    color: #38bdf8;
+    text-shadow: 0 0 22px rgba(56,189,248,0.28);
+  }
+  .tgt-box.ready .tgt-code-giant { color: #34d399; text-shadow: 0 0 24px rgba(16,185,129,0.35); }
+  .tgt-box.same-warn .tgt-code-giant { color: #fbbf24; }
+  .tgt-hint-friend {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 4px;
+  }
+  .tgt-hint-friend b { color: #e2e8f0; font-family: Consolas, monospace; }
+
+  .lvl-bar {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+    margin-top: 11px;
+  }
+  .lvl-cell {
+    background: #0f172a;
+    border: 1.5px solid #334155;
+    border-radius: 9px;
+    padding: 7px 2px;
+    text-align: center;
+    cursor: pointer;
+    color: #94a3b8;
+    transition: all 0.14s ease;
+  }
+  .lvl-cell:active { transform: scale(0.95); }
+  .lvl-cell b { display: block; font-size: 15px; font-weight: 900; font-family: Consolas, monospace; color: #e2e8f0; }
+  .lvl-cell span { display: block; font-size: 8.5px; font-weight: 800; margin-top: 2px; }
+  .lvl-cell.empty { border-color: #1e3a5f; }
+  .lvl-cell.empty span { color: #6ee7b7; }
+  .lvl-cell.occ span { color: #cbd5e1; }
+  .lvl-cell.sel {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    border-color: #7dd3fc;
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(2,132,199,0.5);
+  }
+  .lvl-cell.sel b, .lvl-cell.sel span { color: #fff; }
+  .lvl-cell.sel.is-same { background: linear-gradient(135deg, #d97706, #b45309); border-color: #fde68a; }
+
+  .hud-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-top: 11px;
+  }
+  .hud-btn-row.tri { grid-template-columns: 1fr 1fr 1fr; }
+  .act-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 9px;
+    font-size: 12px;
+    font-weight: 900;
+    color: #fff;
+    cursor: pointer;
+    background: #334155;
+  }
+  .act-btn:active { transform: scale(0.97); }
+  .act-btn.save { background: linear-gradient(135deg, #10b981, #059669); font-size: 13px; }
+  .act-btn.blue { background: #0284c7; }
+  .act-btn.orange { background: #ea580c; }
+  .act-btn.red { background: #dc2626; }
+  .act-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .last-banner {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    font-size: 11.5px;
+    font-weight: 800;
+    background: rgba(16,185,129,0.14);
+    border: 1px solid rgba(52,211,153,0.35);
+    color: #6ee7b7;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* ═══ TABS FOR QUEUE / CLOUD PC / HISTORY ═══ */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .tab {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 9px 4px;
+    font-size: 11px;
+    font-weight: 900;
+    text-align: center;
+    cursor: pointer;
+  }
+  .tab.active { background: #1e293b; border-color: var(--accent); color: #fff; }
+  .panel {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .qrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 10px;
+    background: #172033;
+    border: 1px solid #263449;
+    border-left: 4px solid var(--accent);
+    border-radius: 9px;
+    margin-bottom: 6px;
+  }
+  .qrow.done { border-left-color: var(--green); }
+  .qrow.err { border-left-color: var(--red); }
+  .qrow.pend { border-left-color: var(--amber); }
+  .q-lbl { font-family: Consolas, monospace; font-size: 13.5px; font-weight: 900; color: #fff; }
+  .q-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .q-move {
+    font-family: Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 900;
+    background: rgba(16,185,129,0.18);
+    color: #6ee7b7;
+    border: 1px solid rgba(52,211,153,0.4);
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .empty { text-align: center; padding: 18px 8px; color: #64748b; font-size: 12px; font-weight: 700; }
+
+  /* ═══ MODAL (AUTH GATE & SETTINGS) ═══ */
+  .modal-ov {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: rgba(2,6,23,0.88);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-ov.open { display: flex; }
+  @media (min-width: 600px) {
+    .modal-ov { align-items: center; padding: 16px; }
+    .modal-box { border-radius: 16px !important; }
+  }
+  .modal-box {
+    width: 100%;
+    max-width: 500px;
+    max-height: 92vh;
+    background: #0f172a;
+    border: 1.5px solid #334155;
+    border-radius: 18px 18px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .modal-hdr {
+    background: linear-gradient(135deg, #0a192f, #172554);
+    padding: 13px 15px;
+    border-bottom: 2px solid var(--accent);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .modal-body { flex: 1; overflow-y: auto; padding: 14px; }
+  .inp-dark {
+    width: 100%;
+    background: #020617;
+    border: 1.8px solid #475569;
+    border-radius: 9px;
+    color: #fff;
+    padding: 11px 12px;
+    font-size: 15px;
+    font-weight: 900;
+    font-family: Consolas, monospace;
+    outline: none;
+    margin-bottom: 10px;
+  }
+  .inp-dark:focus { border-color: var(--accent); }
+  .inp-pin { text-align: center; letter-spacing: 8px; font-size: 24px; }
+  .lbl-dark { display: block; font-size: 10.5px; font-weight: 900; color: #94a3b8; text-transform: uppercase; margin-bottom: 5px; }
+  .set-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 0;
+    border-bottom: 1px solid #1e293b;
+  }
+  .set-title { font-size: 12.5px; font-weight: 800; color: #f1f5f9; }
+  .set-desc { font-size: 10.5px; color: #94a3b8; margin-top: 2px; line-height: 1.3; }
+  .sel-dark {
+    background: #020617;
+    color: #fff;
+    border: 1.5px solid #475569;
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-weight: 800;
+    font-size: 12px;
+  }
+  #pair-vid-wrap { display: none; border-radius: 10px; overflow: hidden; height: 190px; background: #000; margin: 8px 0; }
+  #pair-vid { width: 100%; height: 100%; object-fit: cover; }
+
+  .toast {
+    position: fixed;
+    top: calc(74px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 99999;
+    padding: 9px 16px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 900;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    white-space: nowrap;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="flash-border"></div>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-top">
+    <div class="brand">
+      <div class="brand-badge">🚜</div>
+      <div style="min-width:0">
+        <div class="brand-title">PUTAWAY PRO</div>
+        <div class="brand-sub" id="hdr-user">Komponen → Rak MangoTree</div>
+      </div>
+    </div>
+    <div class="hdr-actions">
+      <button type="button" class="hbtn on" id="btn-voice" title="Suara ON/OFF">🔊</button>
+      <button type="button" class="hbtn" id="btn-sync" title="Tarik Data WMS Terbaru">🔄</button>
+      <button type="button" class="hbtn" id="btn-settings" title="Pengaturan">⚙️</button>
+      <a class="hbtn" href="./index.html" title="Kembali ke Dashboard">🏠</a>
+    </div>
+  </div>
+  <div class="hdr-meta">
+    <span><span class="status-dot" id="wms-dot"></span><span id="wms-status">Memuat data WMS...</span></span>
+    <span class="pill-mini" id="mode-pill">🔄 3-Scan · ⚡ Auto-Kirim</span>
+  </div>
+</header>
+
+<main class="main">
+  <!-- 3-STEP INDICATOR -->
+  <section class="stepper">
+    <div class="step-box active" id="st-1">
+      <div class="sn">1. BARANG</div>
+      <div class="sv" id="st-1-val">—</div>
+    </div>
+    <div class="step-box" id="st-2">
+      <div class="sn">2. RAK / LVL</div>
+      <div class="sv" id="st-2-val">—</div>
+    </div>
+    <div class="step-box" id="st-3">
+      <div class="sn">3. SIMPAN</div>
+      <div class="sv" id="st-3-val">—</div>
+    </div>
+  </section>
+
+  <!-- LIVE CAMERA CARD -->
+  <section class="cam-card" id="cam-card">
+    <div class="cam-topbar">
+      <div class="cam-lbl">📷 <span id="cam-mode-txt">KAMERA STANDBY</span></div>
+      <div class="cam-ctrls">
+        <button type="button" class="cbtn" id="cam-torch" style="display:none">🔦</button>
+        <button type="button" class="cbtn" id="cam-zoom">1x</button>
+        <button type="button" class="cbtn" id="cam-flip">🔄</button>
+        <button type="button" class="cbtn stop" id="cam-stop" style="display:none">⏹️</button>
+      </div>
+    </div>
+    <div class="cam-stage">
+      <video id="cam-video" playsinline webkit-playsinline muted autoplay></video>
+      <div class="reticle" id="cam-reticle"><div class="laser"></div></div>
+      <div class="cam-pill" id="cam-pill">🎯 Arahkan ke QR / Barcode...</div>
+    </div>
+  </section>
+
+  <!-- SCANNER INPUT BAR (BLUETOOTH/USB GUN + CAMERA) -->
+  <section class="scan-bar">
+    <button type="button" class="btn-cam-big" id="btn-cam-toggle">📷 Kamera</button>
+    <div class="scan-inp-wrap">
+      <input type="text" id="scan-input" placeholder="Scan QR / Barcode di sini..." autocomplete="off" autocapitalize="characters" enterkeyhint="done" inputmode="none">
+      <button type="button" id="btn-kbd-toggle" title="Tampilkan / Sembunyikan Keyboard HP">⌨️</button>
+    </div>
+    <button type="button" id="btn-scan-ok">OK</button>
+  </section>
+
+  <!-- HERO HUD (DYNAMIC STATE MACHINE) -->
+  <section class="hud state-s1" id="hud"></section>
+
+  <!-- TABS: ANTREAN / STATUS PC / RIWAYAT -->
+  <nav class="tabs">
+    <div class="tab active" data-tab="queue" id="tab-queue">📝 Antrean (0)</div>
+    <div class="tab" data-tab="cloud" id="tab-cloud">📡 Status PC (0)</div>
+    <div class="tab" data-tab="hist" id="tab-hist">🕒 Riwayat (0)</div>
+  </nav>
+  <section class="panel" id="tab-panel"></section>
+</main>
+
+<!-- AUTH / PAIR / PIN MODAL -->
+<div class="modal-ov" id="auth-modal">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <div>
+        <div style="font-size:14.5px;font-weight:900" id="auth-title">🔒 OTORISASI PERANGKAT</div>
+        <div style="font-size:10px;color:#cbd5e1;margin-top:2px" id="auth-sub">Terhubung ke Gist & PIN yang sama dengan RCT Viewer</div>
+      </div>
+      <a class="hbtn" href="./index.html">← Dashboard</a>
+    </div>
+    <div class="modal-body" id="auth-body"></div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-ov" id="set-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <div>
+        <div style="font-size:14.5px;font-weight:900">⚙️ PENGATURAN PUTAWAY PRO</div>
+        <div style="font-size:10px;color:#cbd5e1;margin-top:2px">Mode Forklift, Level Rak, Kamera & Keamanan</div>
+      </div>
+      <button type="button" class="hbtn danger" onclick="document.getElementById('set-modal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body" id="set-body"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ═══ KONFIGURASI GIST & KUNCI SHARED DENGAN index.html ═══ */
+  var GIST_ID       = 'b74c1d01a673dfb257e766ac144c42ee';
+  var DATA_FILE     = 'rct-data.json';
+  var QUEUE_FILE    = 'rct-loc-queue.json';
+  var FG_FILE       = 'rct-fg-stock.json';
+  var DATA_RAW_URL  = 'https://gist.githubusercontent.com/biansyah07/' + GIST_ID + '/raw/' + DATA_FILE;
+  var FG_RAW_URL    = 'https://gist.githubusercontent.com/biansyah07/' + GIST_ID + '/raw/' + FG_FILE;
+
+  var TOKEN_KEY     = 'RCT_GITHUB_TOKEN';
+  var PIN_HASH_KEY  = 'RVE_SEC_PIN_HASH_V1';
+  var PIN_OWNER_KEY = 'RVE_SEC_PIN_OWNER_V1';
+  var FAIL_CNT_KEY  = 'RVE_SEC_FAIL_CNT_V1';
+  var LOCK_UNTIL_KEY= 'RVE_SEC_LOCK_UNTIL_V1';
+  var DRAFT_KEY     = 'RVE_LOC_DRAFT_V1';
+  var DATE_PFX_KEY  = 'mt_labelDate';
+
+  var CFG_KEY       = 'RCT_PUTAWAY_CFG_V1';
+  var CACHE_KEY     = 'RCT_PUTAWAY_CACHE_V1';
+  var HIST_KEY      = 'RCT_PUTAWAY_HIST_V1';
+
+  var STAFF_MAP = {
+    '18': 'VPH18 - Adm.RB', '39': 'VPH39 - Spv.AB', '10': 'VPH10 - PMgr.SG',
+    '21': 'VPH21 - Danang', '77': 'VPH77 - Fiki', '01': 'VPH01 - Wh.Park'
+  };
+
+  var MAX_PIN_ATTEMPTS    = 3;
+  var LOCKOUT_DURATION_MS = 5 * 60 * 1000;
+  var SESSION_TTL_MS      = 20 * 60 * 1000; // 20 menit aktif untuk kerja forklift
+
+  var defaultCfg = {
+    workflow: '3scan',     // '3scan' (Barang -> Teman/Lvl -> Barang = Save) | 'lock' (Rak Tetap -> Barang terus)
+    autoSend: true,        // Langsung kirim ke rct-loc-queue.json setiap save
+    maxLevel: 6,           // Level tertinggi default sebelum putar balik ke L1
+    voiceOn: true,
+    voiceRate: 1.28,
+    beepOn: true,
+    noKbd: true,           // inputmode="none" agar keyboard HP tidak menutupi layar saat pakai Scanner Gun
+    camRepeat: 'release',  // 'release' (lepas sebentar lalu arahkan lagi) | 'timer' (tahan 1.5s = +1 level)
+    wakeLock: true         // Jaga layar HP tetap menyala saat dipakai di forklift
+  };
+
+  function loadCfg() {
+    try {
+      var p = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
+      return Object.assign({}, defaultCfg, p || {});
+    } catch (e) { return Object.assign({}, defaultCfg); }
+  }
+  function saveCfg() {
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(app.cfg)); } catch (e) {}
+  }
+
+  var app = {
+    cfg: loadCfg(),
+    unlockedUntil: 0,
+    forceResetPin: false,
+    rbacUsers: [],
+
+    // Data indeks WMS (rct-data.json)
+    wmsRows: [],
+    byLabel: {},        // LABEL_UPPER -> { label, addr, normAddr, itemCd, name, qty, unt, inDt, isFeeder }
+    rackCounts: {},     // 'B6-1' -> { cases: n, qty: q }
+    bayMaxLvl: {},      // 'B6' -> 6
+    wmsSyncLocal: '',
+    wmsState: 'idle',   // 'idle'|'loading'|'loaded'|'error'
+
+    // Mesin State Full-Scan
+    source: null,       // { labels: [{label, oldLoc, partNo, name, qty, unt}], isPackBox: bool }
+    target: null,       // { zone, bay, level, suffix, code, baseRack, friendLabel, friendName, lockedBy }
+    lastSaved: null,    // { labels, oldLoc, newLoc, at }
+    lastHintTarget: '', // e.g. 'B6-5' (tombol pintas opsional)
+
+    // UI & Cloud
+    tab: 'queue',
+    cloudItems: [],
+    cloudPollTimer: null,
+    isSending: false,
+    pendingResend: false,
+    sessionHist: [],
+
+    // Kamera & Audio
+    camOpen: false,
+    camFacing: 'environment',
+    camStream: null,
+    camTrack: null,
+    camTimer: null,
+    camBusy: false,
+    camTorch: false,
+    zoomLevels: [1, 1.5, 2, 3],
+    zoomIdx: 0,
+    hwZoomMax: 1,
+    hwZoomOk: false,
+    detector: null,
+    zxingReader: null,
+    libsLoading: false,
+    frameTick: 0,
+    camSeenKey: '',
+    camSeenAt: 0,
+    camLastMissAt: 0,
+    camLastFireAt: {},
+    pairStream: null,
+    pairTimer: null,
+    audioCtx: null,
+    voice: null,
+    wakeSentinel: null
+  };
+
+  try {
+    var hRaw = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+    if (Array.isArray(hRaw)) app.sessionHist = hRaw.slice(0, 60);
+  } catch (e) {}
+
+  /* ═══ HELPERS ═══ */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function nowTime() {
+    return new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' });
+  }
+  function nowWibFull() {
+    return new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+  }
+  function getDefaultDatePrefix() {
+    var saved = '';
+    try { saved = localStorage.getItem(DATE_PFX_KEY) || ''; } catch (e) {}
+    if (/^\d{6}$/.test(saved)) return saved;
+    var t = new Date();
+    return String(t.getDate()).padStart(2, '0') + String(t.getMonth() + 1).padStart(2, '0') + String(t.getFullYear()).slice(-2);
+  }
+
+  function flashScreen(tone) {
+    var el = $('flash-border');
+    if (!el) return;
+    el.className = '';
+    void el.offsetWidth;
+    el.className = tone || 'ok';
+    clearTimeout(flashScreen._t);
+    flashScreen._t = setTimeout(function () { el.className = ''; }, 550);
+
+    var cc = $('cam-card');
+    if (cc && app.camOpen) {
+      cc.classList.remove('tone-ok', 'tone-step', 'tone-warn', 'tone-err');
+      cc.classList.add('tone-' + (tone || 'ok'));
+      clearTimeout(flashScreen._ct);
+      flashScreen._ct = setTimeout(function () { cc.classList.remove('tone-ok', 'tone-step', 'tone-warn', 'tone-err'); }, 750);
+    }
+  }
+
+  function toast(msg, bg) {
+    var old = $('pp-toast');
+    if (old) old.remove();
+    var d = document.createElement('div');
+    d.id = 'pp-toast';
+    d.className = 'toast';
+    d.style.background = bg || '#059669';
+    d.textContent = msg;
+    document.body.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.remove(); }, 2200);
+  }
+
+  function setCamPill(cls, txt) {
+    var p = $('cam-pill');
+    if (!p) return;
+    p.className = 'cam-pill ' + (cls || '');
+    p.textContent = txt || '';
+    clearTimeout(setCamPill._t);
+    if (cls) {
+      setCamPill._t = setTimeout(function () {
+        if (app.camOpen) {
+          p.className = 'cam-pill';
+          p.textContent = getCamIdlePrompt();
+        }
+      }, 1700);
+    }
+  }
+
+  function getCamIdlePrompt() {
+    if (app.cfg.workflow === 'lock') {
+      if (!app.target) return '🎯 Scan Case / QR Rak Tujuan dulu...';
+      return '🎯 Tujuan ' + app.target.code + ' — Scan Case yg dipindah (atau scan teman = +Lvl)';
+    }
+    if (!app.source) return '🎯 Step 1: Scan BARANG yg mau dipindah...';
+    if (!app.target) return '🎯 Step 2: Scan CASE TEMAN di rak tujuan...';
+    return '🎯 Step 3: Scan ulang [' + shortCode(app.source.labels[0].label) + '] = SIMPAN → ' + app.target.code;
+  }
+
+  function shortCode(lbl) {
+    var m = String(lbl || '').match(/-(\d+)$/);
+    return m ? m[1] : String(lbl || '');
+  }
+
+  /* ═══ AUDIO & VOICE INDONESIA (ANTI-NUMPUK / INSTAN RESPONSIF) ═══ */
+  function unlockAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !app.audioCtx) app.audioCtx = new AC();
+      if (app.audioCtx && app.audioCtx.state === 'suspended') app.audioCtx.resume();
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis && app.cfg.voiceOn) {
+        var u = new SpeechSynthesisUtterance('');
+        u.volume = 0;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  }
+
+  function beep(pattern) {
+    if (!app.cfg.beepOn) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!app.audioCtx) app.audioCtx = new AC();
+      if (app.audioCtx.state === 'suspended') app.audioCtx.resume();
+      var seq = pattern || [[880, 0.11, 0]];
+      seq.forEach(function (item) {
+        setTimeout(function () {
+          try {
+            var osc = app.audioCtx.createOscillator();
+            var g = app.audioCtx.createGain();
+            osc.type = item[3] || 'sine';
+            osc.frequency.value = item[0];
+            g.gain.setValueAtTime(0.24, app.audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, app.audioCtx.currentTime + item[1]);
+            osc.connect(g); g.connect(app.audioCtx.destination);
+            osc.start(); osc.stop(app.audioCtx.currentTime + item[1]);
+          } catch (e) {}
+        }, item[2] || 0);
+      });
+    } catch (e) {}
+  }
+  function sndSource()  { beep([[720, 0.08, 0], [980, 0.1, 90]]); }
+  function sndRack()    { beep([[660, 0.08, 0], [880, 0.09, 90], [1100, 0.1, 185]]); }
+  function sndLevel(lv) { beep([[520 + (lv * 95), 0.11, 0]]); }
+  function sndSave()    { beep([[880, 0.09, 0], [1175, 0.09, 100], [1568, 0.16, 200]]); }
+  function sndWarn()    { beep([[460, 0.12, 0], [460, 0.12, 160]]); }
+  function sndErr()     { beep([[280, 0.14, 0, 'sawtooth'], [240, 0.18, 175, 'sawtooth']]); }
+
+  function pickVoice() {
+    if (!window.speechSynthesis) return;
+    var vs = window.speechSynthesis.getVoices() || [];
+    app.voice =
+      vs.find(function (v) { return /damayanti|gadis/i.test(v.name); }) ||
+      vs.find(function (v) { return /^id/i.test(v.lang); }) ||
+      vs.find(function (v) { return /^ms/i.test(v.lang); }) || null;
+  }
+  if (window.speechSynthesis) {
+    pickVoice();
+    window.speechSynthesis.addEventListener('voiceschanged', pickVoice);
+  }
+
+  function speak(txt) {
+    if (!app.cfg.voiceOn || !window.speechSynthesis || !txt) return;
+    try {
+      window.speechSynthesis.cancel();
+      if (!app.voice) pickVoice();
+      var u = new SpeechSynthesisUtterance(txt);
+      u.lang = 'id-ID';
+      u.rate = Number(app.cfg.voiceRate) || 1.28;
+      u.pitch = 1.04;
+      u.volume = 1.0;
+      if (app.voice) u.voice = app.voice;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function numIndo(n) {
+    n = Math.abs(Math.floor(Number(n) || 0));
+    var s = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan'];
+    var b = ['sepuluh', 'sebelas', 'dua belas', 'tiga belas', 'empat belas', 'lima belas', 'enam belas', 'tujuh belas', 'delapan belas', 'sembilan belas'];
+    if (n < 10) return s[n];
+    if (n < 20) return b[n - 10];
+    if (n < 100) return s[Math.floor(n / 10)] + ' puluh' + (n % 10 ? ' ' + s[n % 10] : '');
+    if (n < 200) return 'seratus' + (n - 100 ? ' ' + numIndo(n - 100) : '');
+    if (n < 1000) return s[Math.floor(n / 100)] + ' ratus' + (n % 100 ? ' ' + numIndo(n % 100) : '');
+    return String(n);
+  }
+  function digitsIndo(str) {
+    var mp = { '0':'nol','1':'satu','2':'dua','3':'tiga','4':'empat','5':'lima','6':'enam','7':'tujuh','8':'delapan','9':'sembilan' };
+    return String(str || '').split('').map(function (c) { return mp[c] || c; }).join(' ');
+  }
+  function rackIndo(rk) {
+    var p = parseRackParts(rk);
+    if (!p) return String(rk || '');
+    return p.zone.split('').join(' ') + ' ' + numIndo(p.bay) + ' level ' + numIndo(p.level) + (p.suffix ? ' ' + p.suffix : '');
+  }
+
+  /* ═══ WAKE LOCK (LAYAR HP/TABLET TIDAK MATI DI FORKLIFT) ═══ */
+  async function syncWakeLock() {
+    if (!('wakeLock' in navigator)) return;
+    try {
+      if (app.cfg.wakeLock && !document.hidden && !app.wakeSentinel) {
+        app.wakeSentinel = await navigator.wakeLock.request('screen');
+        app.wakeSentinel.addEventListener('release', function () { app.wakeSentinel = null; });
+      } else if (!app.cfg.wakeLock && app.wakeSentinel) {
+        await app.wakeSentinel.release();
+        app.wakeSentinel = null;
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) syncWakeLock();
+  });
+
+  /* ═══ PARSER & NORMALIZER RAK / LABEL ═══ */
+  function isFeederAddr(addr) {
+    var u = String(addr || '').toUpperCase().trim();
+    return !u || u === '-' || u === 'I200' || u.indexOf('FEEDER') !== -1 || u.indexOf('TROLLEY') !== -1 || u.indexOf('PROD') !== -1;
+  }
+
+  function parseRackParts(raw) {
+    var s = String(raw || '').trim().toUpperCase();
+    if (!s || isFeederAddr(s)) return null;
+    if (/^(?:ID|FG|FPK|DLV|SET)\d/i.test(s)) return null;
+    // 'E 6-2' -> 'E6-2', 'B6 1' -> 'B6-1', 'S 1-1' -> 'S1-1'
+    s = s.replace(/^([A-Z]{1,2})\s+(\d{1,3})\s*-\s*(\d{1,2}[A-Z]*)$/, '$1$2-$3');
+    s = s.replace(/^([A-Z]{1,2}\d{1,3})\s+(\d{1,2}[A-Z]*)$/, '$1-$2');
+    s = s.replace(/\s+/g, '');
+    var m = s.match(/^([A-Z]{1,2})(\d{1,3})-(\d{1,2})([A-Z]*)$/);
+    if (m) {
+      var lvl = Math.max(1, parseInt(m[3], 10) || 1);
+      var baseKey = m[1] + String(parseInt(m[2], 10));
+      return {
+        zone: m[1],
+        bay: String(parseInt(m[2], 10)),
+        level: lvl,
+        suffix: m[4] || '',
+        baseKey: baseKey,
+        code: baseKey + '-' + lvl + (m[4] || '')
+      };
+    }
+    var mNoLvl = s.match(/^([A-Z]{1,2})(\d{1,3})$/);
+    if (mNoLvl) {
+      var bk = mNoLvl[1] + String(parseInt(mNoLvl[2], 10));
+      return { zone: mNoLvl[1], bay: String(parseInt(mNoLvl[2], 10)), level: 1, suffix: '', baseKey: bk, code: bk + '-1' };
+    }
+    return null;
+  }
+
+  function getMaxLevelForBay(baseKey) {
+    var observed = app.bayMaxLvl[baseKey] || 0;
+    return Math.max(Number(app.cfg.maxLevel) || 6, observed);
+  }
+
+  function parseScanRaw(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return null;
+    var dec = s;
+    try { dec = decodeURIComponent(s); } catch (e) {}
+    try { dec = decodeURIComponent(dec); } catch (e) {}
+
+    // 1. Tolak QR Finish Good (FG/SET/FPK/DLV/#fg=)
+    if (/[#?&]fg=(?:FG|SET)\d{6}/i.test(dec) || /^(?:FG|FPK|DLV|SET)\d{6}-\d+/i.test(dec.trim())) {
+      return { kind: 'fg_qr' };
+    }
+
+    // 2. QR Pair token (jika tidak sengaja di-scan)
+    if (/#rct-pair=/i.test(dec)) return { kind: 'pair_qr', raw: s };
+
+    // 3. QR Lokasi Rak resmi (#rct-rack=B6-1)
+    var mRkQr = dec.match(/#rct-rack=([A-Z]{1,2}\s*\d{1,3}(?:-\d{1,2}[A-Z]*)?)/i);
+    if (mRkQr) {
+      var rp = parseRackParts(mRkQr[1]);
+      if (rp) return { kind: 'rack', rack: rp };
+    }
+
+    // 4. Kode Rak polos (mis. B6-1, E 6-2, B6 5)
+    var upper = dec.toUpperCase().trim();
+    if (!/[?&#=]/.test(upper)) {
+      var rp2 = parseRackParts(upper);
+      if (rp2 && !/^\d/.test(upper)) {
+        return { kind: 'rack', rack: rp2 };
+      }
+    }
+
+    // 5. QR / Barcode Label Komponen (Single / Packing Box multi-label)
+    var isPb = /mode=packbox/i.test(dec);
+    var labels = [];
+    var seen = {};
+    var addCode = function (v) {
+      var mc = String(v || '').trim().match(/^C?(\d{6}-\d{1,4})$/i);
+      if (mc && !seen[mc[1].toUpperCase()]) {
+        seen[mc[1].toUpperCase()] = 1;
+        labels.push(mc[1].toUpperCase());
+      }
+    };
+    var mLbl = dec.match(/[#?&]label=C?(\d{6}-\d{1,4})/i);
+    if (mLbl) addCode(mLbl[1]);
+    var mV = dec.match(/[?&]v=C?(\d{6}-\d{1,4})/i);
+    if (mV) addCode(mV[1]);
+    var mList = dec.match(/[?&]labels=([^&#\s]+)/i);
+    if (mList && mList[1]) {
+      var ls = mList[1];
+      try { ls = decodeURIComponent(ls); } catch (e) {}
+      ls.split(/[,|;]+/).forEach(addCode);
+    }
+    if (!labels.length) {
+      var cleanNoP = dec.replace(/[?&]p=[^&#]*/gi, '');
+      (cleanNoP.match(/C?\d{6}-\d{1,4}/gi) || []).forEach(addCode);
+    }
+    if (!labels.length) {
+      var c = upper.replace(/^C(?=\d{6}-\d+)/, '');
+      if (/^\d{1,3}$/.test(c)) addCode(getDefaultDatePrefix() + '-' + ('000' + c).slice(-3));
+      else if (/^\d{9,10}$/.test(c)) addCode(c.slice(0, 6) + '-' + c.slice(6));
+    }
+    if (labels.length > 0) {
+      return { kind: 'labels', isPackBox: isPb || labels.length > 1, labels: labels };
+    }
+    return null;
+  }
+
+  /* ═══ SECURITY ENGINE (100% SAMA DENGAN index.html) ═══ */
+  function hashSecretPin(pin, owner) {
+    var str = 'VPHA_WMS_GUARD_2026::' + String(owner || '') + '::' + String(pin || '');
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (var i = 0, ch; i < str.length; i++) {
+      ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+  function getToken() { try { return String(localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) { return ''; } }
+  function isPaired() { return getToken().length >= 15; }
+  function isPinSet() { return !!(localStorage.getItem(PIN_HASH_KEY) && localStorage.getItem(PIN_OWNER_KEY)); }
+  function getOwner() { return localStorage.getItem(PIN_OWNER_KEY) || 'VPH-STAFF'; }
+  function getLockLeft() {
+    var u = Number(localStorage.getItem(LOCK_UNTIL_KEY) || 0);
+    return u > Date.now() ? Math.ceil((u - Date.now()) / 1000) : 0;
+  }
+  function isUnlocked() {
+    return isPaired() && isPinSet() && getLockLeft() === 0 && Date.now() < app.unlockedUntil;
+  }
+  function touchAuth() { if (isUnlocked()) app.unlockedUntil = Date.now() + SESSION_TTL_MS; }
+
+  function applyPairToken(raw) {
+    var s = String(raw || '').trim();
+    var tok = '';
+    var m = s.match(/#rct-pair=([^&#\s]+)/i);
+    if (m && m[1]) {
+      try { tok = atob(decodeURIComponent(m[1])).trim(); } catch (e) {}
+    } else if (/^(gh[pousr]_[A-Za-z0-9_]{15,}|github_pat_[A-Za-z0-9_]{15,})$/.test(s)) {
+      tok = s;
+    }
+    if (!tok || tok.length < 15) return false;
+    localStorage.setItem(TOKEN_KEY, tok);
+    localStorage.removeItem(PIN_HASH_KEY);
+    localStorage.removeItem(FAIL_CNT_KEY);
+    localStorage.removeItem(LOCK_UNTIL_KEY);
+    app.forceResetPin = false;
+    app.unlockedUntil = 0;
+    stopPairCam();
+    return true;
+  }
+
+  function stopPairCam() {
+    if (app.pairTimer) { clearInterval(app.pairTimer); app.pairTimer = null; }
+    if (app.pairStream) { app.pairStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); app.pairStream = null; }
+    var w = $('pair-vid-wrap'); if (w) w.style.display = 'none';
+  }
+
+  async function startPairCam() {
+    stopPairCam();
+    ensureDecoders();
+    var w = $('pair-vid-wrap'), v = $('pair-vid');
+    if (!w || !v) return;
+    try {
+      w.style.display = 'block';
+      app.pairStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } });
+      v.srcObject = app.pairStream;
+      await v.play();
+      var det = null;
+      if ('BarcodeDetector' in window) {
+        try { det = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {}
+      }
+      var cvs = document.createElement('canvas'), cx = cvs.getContext('2d', { willReadFrequently: true });
+      app.pairTimer = setInterval(async function () {
+        if (!v || v.readyState < 2 || !v.videoWidth) return;
+        var hit = '';
+        try {
+          if (det) {
+            var r = await det.detect(v);
+            if (r && r[0] && r[0].rawValue) hit = r[0].rawValue;
+          }
+          if (!hit && window.jsQR) {
+            cvs.width = 480; cvs.height = Math.floor(v.videoHeight * (480 / v.videoWidth));
+            cx.drawImage(v, 0, 0, cvs.width, cvs.height);
+            var im = cx.getImageData(0, 0, cvs.width, cvs.height);
+            var q = window.jsQR(im.data, cvs.width, cvs.height);
+            if (q && q.data) hit = q.data;
+          }
+        } catch (e) {}
+        if (hit && applyPairToken(hit)) {
+          toast('✅ Perangkat terhubung!', '#059669');
+          renderAuthGate();
+        }
+      }, 180);
+    } catch (e) {
+      stopPairCam();
+      alert('Gagal membuka kamera. Pastikan izin kamera aktif.');
+    }
+  }
+
+  function renderAuthGate() {
+    var m = $('auth-modal'), body = $('auth-body'), t = $('auth-title'), s = $('auth-sub');
+    if (!m || !body) return;
+    if (isUnlocked()) {
+      m.classList.remove('open');
+      $('hdr-user').textContent = getOwner() + ' · Terverifikasi';
+      focusScannerSoon();
+      return;
+    }
+    stopCamera();
+    m.classList.add('open');
+
+    if (!isPaired() || app.forceResetPin) {
+      t.textContent = app.forceResetPin ? '🔑 RESET PIN PENGAMAN' : '🔒 PAIR PERANGKAT DULU';
+      s.textContent = 'Scan QR "Pair HP" dari PC MangoTree (Batch Lokasi)';
+      body.innerHTML =
+        '<div style="font-size:12px;color:#cbd5e1;line-height:1.5;margin-bottom:10px">' +
+          'Buka <b>BATCH LOKASI → 📱 Pair HP</b> di PC MangoTree kantor lalu scan QR-nya:' +
+        '</div>' +
+        '<div id="pair-vid-wrap"><video id="pair-vid" playsinline webkit-playsinline muted autoplay></video></div>' +
+        '<button type="button" class="act-btn orange" id="btn-pair-cam" style="width:100%;padding:13px">📷 Scan QR Pair HP</button>' +
+        '<details style="margin-top:12px">' +
+          '<summary style="font-size:11px;color:#94a3b8;font-weight:800;cursor:pointer">Atau tempel Token GitHub PC manual</summary>' +
+          '<input type="password" class="inp-dark" id="pair-tok-inp" placeholder="ghp_xxxx / github_pat_xxxx" style="margin-top:8px">' +
+          '<button type="button" class="act-btn blue" id="btn-pair-save" style="width:100%">Simpan Token</button>' +
+        '</details>' +
+        (app.forceResetPin ? '<button type="button" class="act-btn" id="btn-pair-cancel" style="width:100%;margin-top:8px">Batal</button>' : '');
+      $('btn-pair-cam').onclick = startPairCam;
+      $('btn-pair-save').onclick = function () {
+        if (applyPairToken($('pair-tok-inp').value)) renderAuthGate();
+        else alert('❌ Token tidak valid!');
+      };
+      if ($('btn-pair-cancel')) $('btn-pair-cancel').onclick = function () { stopPairCam(); app.forceResetPin = false; renderAuthGate(); };
+      return;
+    }
+
+    if (!isPinSet()) {
+      t.textContent = '🛡️ BUAT PIN STAFF';
+      s.textContent = 'Sama dengan PIN Edit Lokasi di RCT Viewer (1x saja)';
+      body.innerHTML =
+        '<label class="lbl-dark">Kode Nomor ID Staff VPH</label>' +
+        '<input type="password" maxlength="16" class="inp-dark" id="su-id" placeholder="Nomor ID">' +
+        '<label class="lbl-dark">PIN Rahasia (4 - 6 angka)</label>' +
+        '<input type="password" inputmode="numeric" maxlength="6" class="inp-dark inp-pin" id="su-p1" placeholder="••••">' +
+        '<label class="lbl-dark">Ulangi PIN</label>' +
+        '<input type="password" inputmode="numeric" maxlength="6" class="inp-dark inp-pin" id="su-p2" placeholder="••••">' +
+        '<button type="button" class="act-btn save" id="btn-su-save" style="width:100%;padding:13px">🔒 Aktifkan PIN</button>';
+      $('btn-su-save').onclick = function () {
+        var rid = String($('su-id').value || '').trim().toUpperCase().replace(/^VPH/i, '').replace(/[^A-Z0-9]/g, '');
+        var p1 = String($('su-p1').value || '').replace(/[^0-9]/g, '');
+        var p2 = String($('su-p2').value || '').replace(/[^0-9]/g, '');
+        var hit = app.rbacUsers.find(function (u) {
+          return u && u.active !== false && u.role !== 'VIEWER' && String(u.id || '').trim().toUpperCase() === rid;
+        });
+        var owner = (hit && hit.name) || STAFF_MAP[rid] || '';
+        if (!owner) return alert('❌ ID Staff tidak terdaftar / bukan Editor!');
+        if (p1.length < 4) return alert('❌ PIN minimal 4 angka!');
+        if (p1 !== p2) return alert('❌ Konfirmasi PIN tidak cocok!');
+        localStorage.setItem(PIN_OWNER_KEY, owner);
+        localStorage.setItem(PIN_HASH_KEY, hashSecretPin(p1, owner));
+        app.unlockedUntil = Date.now() + SESSION_TTL_MS;
+        unlockAudio();
+        renderAuthGate();
+        loadWmsAndQueue();
+      };
+      return;
+    }
+
+    var lockLeft = getLockLeft();
+    var owner = getOwner();
+    t.textContent = lockLeft > 0 ? '⛔ AKSES DIBEKUKAN' : '🔒 MASUKKAN PIN PUTAWAY';
+    s.textContent = 'PIC: ' + owner;
+    body.innerHTML = (lockLeft > 0
+      ? '<div style="background:rgba(239,68,68,0.18);border:1.5px solid #ef4444;border-radius:10px;padding:14px;text-align:center;color:#fca5a5;font-weight:800">Terlalu banyak salah PIN.<br>Tunggu ' + Math.floor(lockLeft / 60) + 'm ' + (lockLeft % 60) + 'd</div>'
+      : '<input type="password" inputmode="numeric" maxlength="6" class="inp-dark inp-pin" id="ul-pin" placeholder="••••">' +
+        '<button type="button" class="act-btn save" id="btn-ul-ok" style="width:100%;padding:14px;font-size:14px">🔓 BUKA PUTAWAY PRO</button>') +
+      '<button type="button" id="btn-ul-rst" style="display:block;width:100%;margin-top:12px;background:none;border:none;color:#94a3b8;font-size:11px;text-decoration:underline;cursor:pointer">Lupa PIN / Ganti Staff? Pair ulang dari PC</button>';
+
+    $('btn-ul-rst').onclick = function () { app.forceResetPin = true; renderAuthGate(); };
+    if (lockLeft > 0) return;
+
+    var tryPin = function () {
+      var v = String($('ul-pin').value || '').replace(/[^0-9]/g, '');
+      if (!v) return;
+      if (hashSecretPin(v, owner) === localStorage.getItem(PIN_HASH_KEY)) {
+        localStorage.removeItem(FAIL_CNT_KEY);
+        localStorage.removeItem(LOCK_UNTIL_KEY);
+        app.unlockedUntil = Date.now() + SESSION_TTL_MS;
+        unlockAudio();
+        syncWakeLock();
+        renderAuthGate();
+        loadWmsAndQueue();
+        speak('Putaway Pro siap. Scan barang yang mau dipindah.');
+      } else {
+        var f = Number(localStorage.getItem(FAIL_CNT_KEY) || 0) + 1;
+        if (f >= MAX_PIN_ATTEMPTS) {
+          localStorage.setItem(LOCK_UNTIL_KEY, String(Date.now() + LOCKOUT_DURATION_MS));
+          localStorage.setItem(FAIL_CNT_KEY, '0');
+        } else {
+          localStorage.setItem(FAIL_CNT_KEY, String(f));
+          alert('❌ PIN salah! Sisa percobaan: ' + (MAX_PIN_ATTEMPTS - f) + 'x');
+        }
+        renderAuthGate();
+      }
+    };
+    $('btn-ul-ok').onclick = tryPin;
+    $('ul-pin').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); tryPin(); } };
+    setTimeout(function () { if ($('ul-pin')) $('ul-pin').focus(); }, 90);
+  }
+
+  /* ═══ DRAFT QUEUE (SHARED RVE_LOC_DRAFT_V1 DENGAN index.html) ═══ */
+  function loadDrafts() {
+    try {
+      var a = JSON.parse(localStorage.getItem(DRAFT_KEY) || '[]');
+      return Array.isArray(a) ? a : [];
+    } catch (e) { return []; }
+  }
+  function saveDrafts(list) {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(list || [])); } catch (e) {}
+  }
+  function upsertDrafts(entries) {
+    var list = loadDrafts();
+    var added = 0;
+    entries.forEach(function (it) {
+      var lbl = String(it.label || '').trim().toUpperCase();
+      var rk = parseRackParts(it.newLoc);
+      if (!lbl || !rk) return;
+      var obj = {
+        label: lbl,
+        oldLoc: String(it.oldLoc || '-').trim().toUpperCase(),
+        newLoc: rk.code,
+        partNo: String(it.partNo || '-').trim().toUpperCase()
+      };
+      var idx = -1;
+      for (var i = 0; i < list.length; i++) {
+        if (String(list[i].label || '').toUpperCase() === lbl) { idx = i; break; }
+      }
+      if (idx >= 0) list[idx] = obj;
+      else list.push(obj);
+      added++;
+    });
+    saveDrafts(list);
+    return added;
+  }
+
+  function pushSessionHist(rec) {
+    app.sessionHist.unshift(rec);
+    if (app.sessionHist.length > 60) app.sessionHist = app.sessionHist.slice(0, 60);
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(app.sessionHist)); } catch (e) {}
+  }
+
+  /* ═══ CLOUD SYNC: rct-data.json, rct-loc-queue.json & rct-fg-stock.json (RBAC) ═══ */
+  function buildWmsIndex(rows) {
+    var byLbl = {};
+    var rkCnt = {};
+    var bayMax = {};
+    var validCnt = 0;
+
+    (rows || []).forEach(function (r) {
+      if (!r || !r.isActive) return;
+      var qty = Number(r.actualRemain) || 0;
+      if (qty <= 0) return;
+      var rawLbl = String(r.arrivalNo || '').trim().toUpperCase().replace(/^C(?=\d{6}-\d+)/, '');
+      if (!rawLbl || rawLbl === '-') return;
+      var rawAddr = String(r.address || '').trim().toUpperCase();
+      var rp = parseRackParts(rawAddr);
+      var normAddr = rp ? rp.code : (rawAddr || '-');
+      var isFeeder = !rp;
+
+      if (!byLbl[rawLbl]) {
+        byLbl[rawLbl] = {
+          label: rawLbl,
+          addr: normAddr,
+          rackParts: rp,
+          isFeeder: isFeeder,
+          itemCd: String(r.itemCd || '-').trim().toUpperCase(),
+          name: String(r.engItemNm || '-').trim(),
+          qty: qty,
+          unt: String(r.unt || 'PCS').trim(),
+          inDt: String(r.inDt || '-').trim(),
+          parts: [String(r.itemCd || '-').trim().toUpperCase()]
+        };
+      } else {
+        byLbl[rawLbl].qty += qty;
+        var ic = String(r.itemCd || '-').trim().toUpperCase();
+        if (ic && byLbl[rawLbl].parts.indexOf(ic) === -1) byLbl[rawLbl].parts.push(ic);
+        if (byLbl[rawLbl].isFeeder && !isFeeder) {
+          byLbl[rawLbl].addr = normAddr;
+          byLbl[rawLbl].rackParts = rp;
+          byLbl[rawLbl].isFeeder = false;
+        }
+      }
+
+      if (rp) {
+        if (!rkCnt[rp.code]) rkCnt[rp.code] = { cases: {}, cnt: 0, qty: 0 };
+        if (!rkCnt[rp.code].cases[rawLbl]) {
+          rkCnt[rp.code].cases[rawLbl] = 1;
+          rkCnt[rp.code].cnt++;
+        }
+        rkCnt[rp.code].qty += qty;
+        if (!bayMax[rp.baseKey] || rp.level > bayMax[rp.baseKey]) {
+          bayMax[rp.baseKey] = rp.level;
+        }
+      }
+      validCnt++;
+    });
+
+    app.byLabel = byLbl;
+    app.rackCounts = rkCnt;
+    app.bayMaxLvl = bayMax;
+    return validCnt;
+  }
+
+  function saveCompactCache(syncLocal) {
+    try {
+      var packed = Object.keys(app.byLabel).map(function (k) {
+        var b = app.byLabel[k];
+        return [b.label, b.addr, b.itemCd, b.name.slice(0, 38), b.qty, b.unt, b.inDt];
+      });
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ sync: syncLocal, rows: packed }));
+    } catch (e) {}
+  }
+
+  function loadCompactCache() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+      if (!raw || !Array.isArray(raw.rows) || !raw.rows.length) return false;
+      var rebuilt = raw.rows.map(function (r) {
+        return {
+          arrivalNo: r[0], address: r[1], itemCd: r[2], engItemNm: r[3],
+          actualRemain: r[4], unt: r[5], inDt: r[6], isActive: true
+        };
+      });
+      buildWmsIndex(rebuilt);
+      app.wmsSyncLocal = (raw.sync || '-') + ' (cache)';
+      app.wmsState = 'loaded';
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async function readGistFile(meta, fileName) {
+    var f = meta && meta.files && meta.files[fileName];
+    if (!f) return null;
+    if (!f.truncated && typeof f.content === 'string') return JSON.parse(f.content);
+    if (f.raw_url) {
+      var r = await fetch(f.raw_url, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' (' + fileName + ')');
+      return JSON.parse(await r.text());
+    }
+    return null;
+  }
+
+  async function fetchCloudMeta(tag) {
+    var tok = getToken();
+    var headers = tok.length >= 15 ? { 'Authorization': 'token ' + tok } : {};
+    var res = await fetch('https://api.github.com/gists/' + GIST_ID + '?_pa=' + tag + '_' + Date.now(), {
+      cache: 'no-store',
+      headers: headers
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  }
+
+  async function loadWmsAndQueue() {
+    if (app.wmsState === 'loading') return;
+    app.wmsState = 'loading';
+    renderHeaderMeta();
+    try {
+      var meta = await fetchCloudMeta('boot');
+      var wmsJson = await readGistFile(meta, DATA_FILE);
+      if (wmsJson && Array.isArray(wmsJson.data)) {
+        buildWmsIndex(wmsJson.data);
+        app.wmsSyncLocal = wmsJson.syncedAtLocal || nowTime();
+        app.wmsState = 'loaded';
+        saveCompactCache(app.wmsSyncLocal);
+      } else {
+        throw new Error('rct-data.json kosong');
+      }
+      var qJson = await readGistFile(meta, QUEUE_FILE);
+      if (qJson && Array.isArray(qJson.items)) {
+        app.cloudItems = qJson.items.slice(0, 25);
+        checkStartCloudPoll();
+      }
+      try {
+        var fgJson = await readGistFile(meta, FG_FILE);
+        if (fgJson && Array.isArray(fgJson.users)) app.rbacUsers = fgJson.users;
+      } catch (eFg) {}
+    } catch (e) {
+      // Fallback Raw URL jika API Gist gagal
+      try {
+        var rr = await fetch(DATA_RAW_URL + '?t=' + Date.now(), { cache: 'no-store' });
+        if (rr.ok) {
+          var j = JSON.parse(await rr.text());
+          if (j && Array.isArray(j.data)) {
+            buildWmsIndex(j.data);
+            app.wmsSyncLocal = (j.syncedAtLocal || nowTime()) + ' (raw)';
+            app.wmsState = 'loaded';
+            saveCompactCache(app.wmsSyncLocal);
+          }
+        }
+      } catch (e2) {
+        if (!Object.keys(app.byLabel).length) app.wmsState = 'error';
+        else app.wmsState = 'loaded';
+      }
+    }
+    renderAll();
+  }
+
+  async function refreshCloudQueueOnly() {
+    try {
+      var meta = await fetchCloudMeta('qp');
+      var qJson = await readGistFile(meta, QUEUE_FILE);
+      app.cloudItems = (qJson && Array.isArray(qJson.items)) ? qJson.items.slice(0, 25) : [];
+      renderTabPanel();
+      renderTabs();
+      return qJson && Array.isArray(qJson.items) ? qJson : { items: [] };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function checkStartCloudPoll() {
+    var hasPend = app.cloudItems.some(function (x) { return x && x.status === 'pending'; });
+    if (!hasPend) {
+      if (app.cloudPollTimer) { clearInterval(app.cloudPollTimer); app.cloudPollTimer = null; }
+      return;
+    }
+    if (app.cloudPollTimer) return;
+    var ticks = 0;
+    app.cloudPollTimer = setInterval(async function () {
+      if (document.hidden) return;
+      if (ticks++ > 36) { clearInterval(app.cloudPollTimer); app.cloudPollTimer = null; return; }
+      var q = await refreshCloudQueueOnly();
+      if (q) {
+        var still = (q.items || []).some(function (x) { return x && x.status === 'pending'; });
+        if (!still) {
+          clearInterval(app.cloudPollTimer);
+          app.cloudPollTimer = null;
+          toast('✅ PC selesai mengeksekusi antrean!', '#059669');
+          loadWmsAndQueue();
+        }
+      }
+    }, 5000);
+  }
+
+  /* Push serialized — ANTI-TIMPA (wajib GET terbaru sukses sebelum PATCH) */
+  async function pushDraftsToCloud(silent) {
+    if (!isUnlocked()) { renderAuthGate(); return false; }
+    touchAuth();
+
+    var drafts = loadDrafts();
+    if (!drafts.length) {
+      if (!silent) toast('Antrean kosong.', '#64748b');
+      return false;
+    }
+    if (app.isSending) {
+      app.pendingResend = true;
+      return false;
+    }
+
+    app.isSending = true;
+    renderTabs();
+    renderTabPanel();
+
+    var okAll = false;
+    try {
+      var tok = getToken();
+      var meta = await fetchCloudMeta('pw');
+      var current = await readGistFile(meta, QUEUE_FILE);
+      if (!current) current = { items: [] };
+      if (!Array.isArray(current.items)) throw new Error('Format rct-loc-queue.json tidak valid');
+
+      var cutoff = Date.now() - 24 * 3600 * 1000;
+      var items = current.items.filter(function (it) {
+        return it && (it.status === 'pending' || (Number(it.ts) || 0) > cutoff);
+      });
+
+      var user = getOwner();
+      var nowStr = nowWibFull();
+      var nowMs = Date.now();
+      drafts.forEach(function (d) {
+        var idx = -1;
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].status === 'pending' && String(items[i].label || '').toUpperCase() === d.label) { idx = i; break; }
+        }
+        var payload = {
+          id: 'loc_' + nowMs + '_' + d.label,
+          ts: nowMs,
+          label: d.label,
+          oldLoc: d.oldLoc,
+          newLoc: d.newLoc,
+          partNo: d.partNo,
+          by: user,
+          createdAt: nowStr,
+          status: 'pending',
+          resultMsg: ''
+        };
+        if (idx >= 0) items[idx] = payload;
+        else items.unshift(payload);
+      });
+
+      var patchBody = { files: {} };
+      patchBody.files[QUEUE_FILE] = { content: JSON.stringify({ updatedAt: Date.now(), items: items }, null, 2) };
+
+      var patchRes = await fetch('https://api.github.com/gists/' + GIST_ID, {
+        method: 'PATCH',
+        headers: { 'Authorization': 'token ' + tok, 'Content-Type': 'application/json' },
+        body: JSON.stringify(patchBody)
+      });
+      if (!patchRes.ok) {
+        if (patchRes.status === 401 || patchRes.status === 403) {
+          localStorage.removeItem(TOKEN_KEY);
+          app.unlockedUntil = 0;
+          throw new Error('Token GitHub dicabut / expired. Silakan Pair ulang.');
+        }
+        throw new Error('Gagal kirim ke Cloud (HTTP ' + patchRes.status + ')');
+      }
+
+      app.cloudItems = items.slice(0, 25);
+      saveDrafts([]);
+      okAll = true;
+      checkStartCloudPoll();
+      if (!silent) toast('🚀 ' + drafts.length + ' label terkirim ke PC!', '#059669');
+    } catch (err) {
+      sndErr();
+      toast('⚠️ Antre lokal aman: ' + err.message, '#dc2626');
+      speak('Gagal kirim ke cloud. Data aman di antrean lokal.');
+    } finally {
+      app.isSending = false;
+      var rerun = app.pendingResend && loadDrafts().length > 0 && isUnlocked();
+      app.pendingResend = false;
+      renderTabs();
+      renderTabPanel();
+      if (!isUnlocked()) renderAuthGate();
+      if (rerun) setTimeout(function () { pushDraftsToCloud(true); }, 300);
+    }
+    return okAll;
+  }
+
+  /* ═══ MESIN UTAMA FULL-SCAN: BARANG → TEMAN/NAIK LEVEL → BARANG (SAVE) ═══ */
+  function resolveLabelInfo(lbl) {
+    var u = String(lbl || '').toUpperCase();
+    var rec = app.byLabel[u];
+    if (rec) {
+      return {
+        label: u,
+        oldLoc: rec.addr || '-',
+        rackParts: rec.rackParts,
+        isFeeder: rec.isFeeder,
+        partNo: rec.itemCd || '-',
+        name: rec.name || '-',
+        qty: rec.qty || 0,
+        unt: rec.unt || 'PCS',
+        known: true
+      };
+    }
+    return {
+      label: u,
+      oldLoc: '-',
+      rackParts: null,
+      isFeeder: true,
+      partNo: '-',
+      name: 'Belum ada di sync WMS',
+      qty: 0,
+      unt: 'PCS',
+      known: false
+    };
+  }
+
+  function setTargetFromRackParts(rp, friendLabel, friendName, lockedBy) {
+    app.target = {
+      zone: rp.zone,
+      bay: rp.bay,
+      level: rp.level,
+      suffix: rp.suffix || '',
+      baseKey: rp.baseKey,
+      code: rp.baseKey + '-' + rp.level + (rp.suffix || ''),
+      baseRackCode: rp.code,
+      friendLabel: friendLabel || '',
+      friendName: friendName || '',
+      lockedBy: lockedBy || 'friend'
+    };
+  }
+
+  function stepLevel(delta) {
+    if (!app.target) return;
+    var maxL = getMaxLevelForBay(app.target.baseKey);
+    var nextL = app.target.level + delta;
+    if (nextL > maxL) nextL = 1;
+    if (nextL < 1) nextL = maxL;
+    app.target.level = nextL;
+    app.target.code = app.target.baseKey + '-' + nextL + (app.target.suffix || '');
+
+    var occ = app.rackCounts[app.target.code];
+    var occTxt = (!occ || occ.cnt === 0) ? 'kosong' : (numIndo(occ.cnt) + ' case');
+    sndLevel(nextL);
+    flashScreen('step');
+    setCamPill('step', '⬆️ ' + app.target.code + (occ && occ.cnt ? (' (' + occ.cnt + ' case)') : ' (KOSONG)'));
+    speak('Level ' + numIndo(nextL) + (nextL === 1 ? ', ' + rackIndo(app.target.code) : '') + ', ' + occTxt);
+    renderAll();
+  }
+
+  function setExactLevel(lv) {
+    if (!app.target) return;
+    app.target.level = lv;
+    app.target.code = app.target.baseKey + '-' + lv + (app.target.suffix || '');
+    var occ = app.rackCounts[app.target.code];
+    sndLevel(lv);
+    flashScreen('step');
+    setCamPill('step', '📍 ' + app.target.code + (occ && occ.cnt ? (' (' + occ.cnt + ' case)') : ' (KOSONG)'));
+    speak('Level ' + numIndo(lv) + (occ && occ.cnt ? (', ' + numIndo(occ.cnt) + ' case') : ', kosong'));
+    renderAll();
+  }
+
+  function commitMoveSourceToTarget() {
+    if (!app.source || !app.target) return false;
+    var tgtCode = app.target.code;
+    var srcLabels = app.source.labels;
+
+    var toQueue = srcLabels.filter(function (s) { return s.oldLoc !== tgtCode; });
+    if (!toQueue.length) {
+      sndWarn();
+      flashScreen('warn');
+      setCamPill('warn', '⚠️ Sudah ada di ' + tgtCode + ' — naikkan level dulu!');
+      toast('⚠️ Lokasi sama (' + tgtCode + ')!', '#d97706');
+      speak('Lokasi sama. Scan teman untuk naik level.');
+      return false;
+    }
+
+    var entries = toQueue.map(function (s) {
+      return { label: s.label, oldLoc: s.oldLoc, newLoc: tgtCode, partNo: s.partNo };
+    });
+    upsertDrafts(entries);
+
+    var lblSummary = entries.length === 1 ? entries[0].label : (entries.length + ' label');
+    var shortLbl = entries.length === 1 ? digitsIndo(shortCode(entries[0].label)) : (numIndo(entries.length) + ' label');
+
+    // Simpan ke riwayat sesi
+    entries.forEach(function (e) {
+      pushSessionHist({
+        ts: Date.now(),
+        time: nowTime(),
+        label: e.label,
+        oldLoc: e.oldLoc,
+        newLoc: e.newLoc,
+        partNo: e.partNo
+      });
+    });
+
+    app.lastSaved = {
+      count: entries.length,
+      labelText: lblSummary,
+      oldLoc: entries[0].oldLoc,
+      newLoc: tgtCode,
+      time: nowTime()
+    };
+    app.lastHintTarget = tgtCode;
+
+    sndSave();
+    flashScreen('ok');
+    toast('✅ ' + lblSummary + ' → ' + tgtCode, '#059669');
+    setCamPill('ok', '✅ TERSIMPAN: ' + lblSummary + ' → ' + tgtCode);
+    speak('Tersimpan! ' + shortLbl + ' ke ' + rackIndo(tgtCode));
+
+    if (app.cfg.workflow === 'lock') {
+      // Tetap kunci target rak, siap scan barang berikutnya!
+      app.source = null;
+    } else {
+      // Mode 3-scan: kembali ke Step 1 bersih
+      app.source = null;
+      app.target = null;
+    }
+
+    if (app.cfg.autoSend) {
+      pushDraftsToCloud(true);
+    }
+    renderAll();
+    return true;
+  }
+
+  function handleSourceSelection(labels) {
+    var infos = labels.map(resolveLabelInfo);
+    app.source = { labels: infos, isPackBox: labels.length > 1 };
+    app.lastSaved = null;
+
+    var first = infos[0];
+    sndSource();
+    flashScreen('step');
+
+    if (infos.length > 1) {
+      setCamPill('step', '📦 ' + infos.length + ' label siap pindah → Scan rak tujuan');
+      speak(numIndo(infos.length) + ' label siap pindah. Scan case tujuan.');
+    } else {
+      var tail = digitsIndo(shortCode(first.label));
+      var originMsg = first.known ? (' dari ' + first.oldLoc) : ' belum sync';
+      setCamPill('step', '📦 ' + first.label + originMsg + ' → Scan teman di rak');
+      if (first.known) {
+        speak('Barang ' + tail + '. Scan rak tujuan.');
+      } else {
+        speak('Barang ' + tail + ' belum ada di sync, tetap siap. Scan rak tujuan.');
+      }
+    }
+    renderAll();
+  }
+
+  function handleScan(raw, fromCam) {
+    if (!isUnlocked()) { renderAuthGate(); return; }
+    touchAuth();
+    unlockAudio();
+
+    var parsed = parseScanRaw(raw);
+    if (!parsed) {
+      sndErr(); flashScreen('err');
+      setCamPill('err', '❌ Barcode tidak dikenali');
+      toast('❌ Barcode tidak dikenali: ' + String(raw || '').slice(0, 26), '#dc2626');
+      speak('Barcode tidak dikenali');
+      return;
+    }
+
+    if (parsed.kind === 'pair_qr') {
+      sndWarn(); toast('Gunakan menu Pengaturan untuk ganti Pair HP.', '#d97706');
+      return;
+    }
+
+    if (parsed.kind === 'fg_qr') {
+      sndErr(); flashScreen('err');
+      setCamPill('err', '⛔ Itu QR Finish Good, bukan Komponen!');
+      toast('⛔ QR Finish Good ditolak (khusus Komponen)!', '#dc2626');
+      speak('Itu QR Finish Good, bukan komponen');
+      return;
+    }
+
+    /* ═══ MODE 2: RAK TETAP (TARGET LOCK -> SCAN BARANG TERUS) ═══ */
+    if (app.cfg.workflow === 'lock') {
+      if (parsed.kind === 'rack') {
+        if (app.target && app.target.baseRackCode === parsed.rack.code) {
+          stepLevel(1);
+        } else {
+          setTargetFromRackParts(parsed.rack, '', 'QR Rak', 'rack_qr');
+          sndRack(); flashScreen('step');
+          setCamPill('step', '📍 Tujuan ' + app.target.code + ' — Scan barang!');
+          speak('Tujuan ' + rackIndo(app.target.code));
+          renderAll();
+        }
+        return;
+      }
+
+      // Labels in Lock Mode
+      var firstInfo = resolveLabelInfo(parsed.labels[0]);
+      if (!app.target) {
+        if (!firstInfo.rackParts) {
+          sndErr(); flashScreen('err');
+          setCamPill('err', '⚠️ Belum ada tujuan! Scan case yg sudah di rak');
+          toast('⚠️ Case ini belum ada di rak. Scan case teman di rak / QR rak.', '#dc2626');
+          speak('Belum ada tujuan. Scan case di rak tujuan.');
+          return;
+        }
+        setTargetFromRackParts(firstInfo.rackParts, firstInfo.label, firstInfo.name, 'friend');
+        sndRack(); flashScreen('step');
+        setCamPill('step', '📍 Tujuan ' + app.target.code + ' — Scan barang!');
+        speak('Tujuan ' + rackIndo(app.target.code) + '. Scan barang yang mau dipindah.');
+        renderAll();
+        return;
+      }
+
+      // Jika scan ulang teman / case di rak dasar yg sama -> NAIK LEVEL!
+      if (app.target.friendLabel && parsed.labels.length === 1 && (parsed.labels[0] === app.target.friendLabel || (!firstInfo.isFeeder && firstInfo.rackParts && firstInfo.rackParts.code === app.target.baseRackCode))) {
+        stepLevel(1);
+        return;
+      }
+
+      // Selain itu -> LANGSUNG SIMPAN barang ke target rak terkunci!
+      app.source = { labels: parsed.labels.map(resolveLabelInfo), isPackBox: parsed.labels.length > 1 };
+      commitMoveSourceToTarget();
+      return;
+    }
+
+    /* ═══ MODE 1 (DEFAULT): 3-SCAN MURNI (BARANG -> TEMAN/NAIK LVL -> BARANG) ═══ */
+    // STEP 1: Belum ada barang yang dipilih
+    if (!app.source) {
+      if (parsed.kind === 'rack') {
+        sndWarn(); flashScreen('warn');
+        setCamPill('warn', '⚠️ Scan BARANG dulu (bukan QR rak)!');
+        toast('⚠️ Step 1: Scan BARANG yg mau dipindah dulu.', '#d97706');
+        speak('Scan barang yang mau dipindah dulu');
+        return;
+      }
+      handleSourceSelection(parsed.labels);
+      return;
+    }
+
+    // STEP 2 & 3: Barang sumber sudah terkunci -> cek apakah scan ulang BARANG, scan TEMAN (naik lvl), atau scan QR RAK
+    var srcSet = {};
+    app.source.labels.forEach(function (x) { srcSet[x.label] = 1; });
+
+    // A. Jika scan ulang barang sumber!
+    var isRescanSource = parsed.kind === 'labels' && parsed.labels.some(function (l) { return !!srcSet[l]; });
+    if (isRescanSource) {
+      if (!app.target) {
+        sndWarn(); flashScreen('warn');
+        setCamPill('warn', '⚠️ Itu barang yg sama! Scan CASE TEMAN di rak tujuan');
+        toast('⚠️ Scan case teman di rak tujuan dulu!', '#d97706');
+        speak('Itu barang yang sama. Scan case di rak tujuan.');
+        return;
+      }
+      commitMoveSourceToTarget();
+      return;
+    }
+
+    // B. Jika scan QR Lokasi Rak langsung (#rct-rack=B6-1 atau teks B6-1)
+    if (parsed.kind === 'rack') {
+      if (app.target && app.target.baseKey === parsed.rack.baseKey && app.target.baseRackCode === parsed.rack.code) {
+        stepLevel(1);
+      } else {
+        setTargetFromRackParts(parsed.rack, '', 'QR Rak', 'rack_qr');
+        sndRack(); flashScreen('step');
+        setCamPill('step', '📍 Tujuan ' + app.target.code + ' — Scan ulang barang!');
+        var occRk = app.rackCounts[app.target.code];
+        speak(rackIndo(app.target.code) + (occRk && occRk.cnt ? (', ' + numIndo(occRk.cnt) + ' case') : ', kosong'));
+        renderAll();
+      }
+      return;
+    }
+
+    // C. Scan case teman di rak tujuan!
+    var friendInfo = resolveLabelInfo(parsed.labels[0]);
+    if (!friendInfo.known || !friendInfo.rackParts) {
+      sndErr(); flashScreen('err');
+      setCamPill('err', '⚠️ Case [' + shortCode(friendInfo.label) + '] tidak ada di rak WMS!');
+      toast('⚠️ Case ini belum punya lokasi rak valid (atau di Feeder I200).', '#dc2626');
+      speak('Case ini belum ada di rak. Scan case lain di rak tujuan.');
+      return;
+    }
+
+    // Jika teman yg sama (atau case lain di baseRackCode yg sama persis) -> NAIK LEVEL +1!
+    if (app.target && app.target.lockedBy === 'friend' &&
+        (friendInfo.label === app.target.friendLabel || friendInfo.rackParts.code === app.target.baseRackCode)) {
+      stepLevel(1);
+      return;
+    }
+
+    // Kunci rack teman baru!
+    setTargetFromRackParts(friendInfo.rackParts, friendInfo.label, friendInfo.name, 'friend');
+    var occ = app.rackCounts[app.target.code];
+    sndRack(); flashScreen('step');
+    setCamPill('step', '📍 ' + app.target.code + ' — Scan ulang = +Lvl · Scan [' + shortCode(app.source.labels[0].label) + '] = SIMPAN');
+    speak(rackIndo(app.target.code) + (occ && occ.cnt ? (', ' + numIndo(occ.cnt) + ' case') : ', kosong') + '.');
+    renderAll();
+  }
+
+  /* ═══ LIVE CAMERA ENGINE (SMART RELEASE-TO-RESCAN UNTUK NAIK LEVEL!) ═══ */
+  var cvs = document.createElement('canvas');
+  var cx = cvs.getContext('2d', { willReadFrequently: true });
+
+  function ensureDecoders() {
+    if (!app.detector && 'BarcodeDetector' in window) {
+      try {
+        app.detector = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'itf'] });
+      } catch (e) { app.detector = null; }
+    }
+    if (app.libsLoading) return;
+    app.libsLoading = true;
+    var loadS = function (u, cb) {
+      var s = document.createElement('script');
+      s.src = u; s.onload = cb; s.onerror = cb;
+      document.head.appendChild(s);
+    };
+    if (!window.jsQR) loadS('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js', function () {});
+    if (!app.detector && !window.ZXing) {
+      loadS('https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js', function () {
+        try {
+          if (window.ZXing && window.ZXing.MultiFormatOneDReader) {
+            app.zxingReader = new window.ZXing.MultiFormatOneDReader();
+          }
+        } catch (e) {}
+      });
+    }
+  }
+
+  function applyZoom() {
+    var z = app.zoomLevels[app.zoomIdx] || 1;
+    var vid = $('cam-video'), zb = $('cam-zoom');
+    if (zb) { zb.textContent = z + 'x'; zb.classList.toggle('on', z > 1); }
+    if (app.hwZoomOk && app.camTrack && z <= app.hwZoomMax) {
+      if (vid) vid.style.transform = 'scale(1)';
+      try { app.camTrack.applyConstraints({ advanced: [{ zoom: z }] }); } catch (e) {}
+    } else {
+      if (app.hwZoomOk && app.camTrack) { try { app.camTrack.applyConstraints({ advanced: [{ zoom: 1 }] }); } catch (e) {} }
+      if (vid) vid.style.transform = z > 1 ? ('scale(' + z + ')') : 'scale(1)';
+    }
+  }
+
+  function stopCamera() {
+    app.camOpen = false;
+    if (app.camTimer) { clearInterval(app.camTimer); app.camTimer = null; }
+    if (app.camStream) {
+      app.camStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      app.camStream = null; app.camTrack = null;
+    }
+    app.camTorch = false; app.camBusy = false; app.camSeenKey = '';
+    if ($('cam-card')) $('cam-card').classList.remove('open');
+    if ($('cam-stop')) $('cam-stop').style.display = 'none';
+    if ($('cam-mode-txt')) $('cam-mode-txt').textContent = 'KAMERA STANDBY';
+    if ($('btn-cam-toggle')) {
+      $('btn-cam-toggle').classList.remove('active');
+      $('btn-cam-toggle').textContent = '📷 Kamera';
+    }
+  }
+
+  function jsQrRegion(vid, sx, sy, sw, sh, outW) {
+    if (!window.jsQR || sw < 40 || sh < 40) return '';
+    var w = Math.min(outW, sw), h = Math.floor(sh * (w / sw));
+    cvs.width = w; cvs.height = h;
+    cx.drawImage(vid, sx, sy, sw, sh, 0, 0, w, h);
+    var im = cx.getImageData(0, 0, w, h);
+    var qr = window.jsQR(im.data, w, h, { inversionAttempts: 'attemptBoth' });
+    return (qr && qr.data) ? qr.data : '';
+  }
+
+  async function startCamera() {
+    if (!isUnlocked()) { renderAuthGate(); return; }
+    unlockAudio();
+    ensureDecoders();
+    stopCamera();
+    app.camOpen = true;
+    app.camSeenKey = '';
+    app.camLastMissAt = 0;
+
+    $('cam-card').classList.add('open');
+    $('cam-stop').style.display = 'inline-block';
+    $('cam-mode-txt').textContent = 'LIVE SCANNING';
+    $('btn-cam-toggle').classList.add('active');
+    $('btn-cam-toggle').textContent = '⏹️ Tutup';
+    setCamPill('', '⏳ Membuka kamera...');
+
+    var vid = $('cam-video');
+    try {
+      var stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: app.camFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+      } catch (e1) {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+      }
+      if (!app.camOpen) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      app.camStream = stream;
+      app.camTrack = stream.getVideoTracks()[0] || null;
+      vid.srcObject = stream;
+      await vid.play();
+
+      app.hwZoomOk = false; app.hwZoomMax = 1;
+      var hasTorch = false;
+      if (app.camTrack && typeof app.camTrack.getCapabilities === 'function') {
+        var caps = app.camTrack.getCapabilities() || {};
+        hasTorch = !!caps.torch;
+        if (caps.zoom && caps.zoom.max > 1.1) { app.hwZoomOk = true; app.hwZoomMax = caps.zoom.max; }
+      }
+      $('cam-torch').style.display = hasTorch ? 'inline-block' : 'none';
+      $('cam-torch').classList.remove('on');
+      app.zoomIdx = 0;
+      applyZoom();
+      setCamPill('', getCamIdlePrompt());
+
+      app.camTimer = setInterval(async function () {
+        if (!app.camOpen || app.camBusy || !vid || vid.readyState < 2 || !vid.videoWidth) return;
+        app.camBusy = true; app.frameTick++;
+        var vw = vid.videoWidth, vh = vid.videoHeight;
+        var curZ = app.zoomLevels[app.zoomIdx] || 1;
+        var swCrop = curZ > 1 && !(app.hwZoomOk && curZ <= app.hwZoomMax);
+        var hit = '';
+
+        try {
+          if (app.detector && !swCrop) {
+            var res = await app.detector.detect(vid);
+            if (res && res.length && res[0].rawValue) hit = res[0].rawValue;
+          }
+          if (!hit && window.jsQR) {
+            var cw = swCrop ? Math.floor(vw / curZ) : vw;
+            var ch = swCrop ? Math.floor(vh / curZ) : vh;
+            var sx = Math.floor((vw - cw) / 2), sy = Math.floor((vh - ch) / 2);
+            hit = jsQrRegion(vid, sx, sy, cw, ch, 760);
+            if (!hit && !swCrop && app.frameTick % 2 === 0) {
+              var rw = Math.floor(vw * 0.56), rh = Math.floor(vh * 0.56);
+              hit = jsQrRegion(vid, Math.floor((vw - rw) / 2), Math.floor((vh - rh) / 2), rw, rh, 680);
+            }
+          }
+          if (!hit && app.zxingReader && window.ZXing && app.frameTick % 3 === 0) {
+            var bSc = vw > 640 ? (640 / vw) : 1;
+            var bw = Math.floor(vw * bSc), bh = Math.floor(vh * bSc);
+            cvs.width = bw; cvs.height = bh;
+            cx.drawImage(vid, 0, 0, bw, bh);
+            var by = Math.floor(bh * 0.28), bhCrop = Math.max(40, Math.floor(bh * 0.44));
+            var d = cx.getImageData(0, by, bw, bhCrop).data;
+            var gray = new Uint8ClampedArray(bw * bhCrop);
+            for (var i = 0, j = 0; i < gray.length; i++, j += 4) {
+              gray[i] = (d[j] + d[j + 1] + d[j + 1] + d[j + 2]) >> 2;
+            }
+            var lum = new window.ZXing.RGBLuminanceSource(gray, bw, bhCrop);
+            var bmp = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(lum));
+            var r1d = app.zxingReader.decode(bmp);
+            if (r1d && r1d.getText()) hit = r1d.getText();
+          }
+        } catch (err) {}
+
+        var now = Date.now();
+        var ret = $('cam-reticle');
+        if (hit) {
+          var clean = String(hit).trim();
+          app.camLastMissAt = 0;
+          if (app.cfg.camRepeat === 'release') {
+            if (clean === app.camSeenKey) {
+              if (ret) ret.classList.add('wait-rel');
+            } else {
+              app.camSeenKey = clean;
+              app.camLastFireAt[clean] = now;
+              if (ret) { ret.classList.remove('wait-rel'); ret.classList.add('ready'); setTimeout(function () { if (ret) ret.classList.remove('ready'); }, 350); }
+              handleScan(clean, true);
+            }
+          } else {
+            var lastF = app.camLastFireAt[clean] || 0;
+            if (now - lastF >= 1400) {
+              app.camLastFireAt[clean] = now;
+              app.camSeenKey = clean;
+              handleScan(clean, true);
+            }
+          }
+        } else {
+          if (app.camSeenKey) {
+            if (!app.camLastMissAt) app.camLastMissAt = now;
+            if (now - app.camLastMissAt >= 420) {
+              app.camSeenKey = '';
+              app.camLastMissAt = 0;
+              if (ret) ret.classList.remove('wait-rel');
+            }
+          }
+        }
+        app.camBusy = false;
+      }, 130);
+    } catch (e) {
+      stopCamera();
+      alert('Gagal membuka kamera. Pastikan izin kamera browser aktif.');
+    }
+  }
+
+  /* ═══ RENDER UI ═══ */
+  function renderHeaderMeta() {
+    var dot = $('wms-dot'), st = $('wms-status'), pill = $('mode-pill');
+    var nLbl = Object.keys(app.byLabel).length;
+    if (app.wmsState === 'loading') {
+      dot.className = 'status-dot';
+      st.textContent = nLbl ? ('Sync ulang... (' + nLbl.toLocaleString() + ' case)') : 'Menghubungi Cloud WMS...';
+    } else if (app.wmsState === 'loaded') {
+      dot.className = 'status-dot ok';
+      st.textContent = nLbl.toLocaleString() + ' case · ' + (app.wmsSyncLocal || 'OK');
+    } else {
+      dot.className = 'status-dot err';
+      st.textContent = 'Offline — ketuk 🔄 untuk muat ulang';
+    }
+    pill.textContent = (app.cfg.workflow === 'lock' ? '⚡ Rak Tetap' : '🔄 3-Scan') + ' · ' + (app.cfg.autoSend ? '☁️ Auto-Kirim' : '📥 Batch');
+    pill.className = 'pill-mini' + (app.cfg.workflow === 'lock' ? ' locked-mode' : '');
+    $('btn-voice').className = 'hbtn' + (app.cfg.voiceOn ? ' on' : '');
+    $('btn-voice').textContent = app.cfg.voiceOn ? '🔊' : '🔇';
+    $('scan-input').setAttribute('inputmode', app.cfg.noKbd ? 'none' : 'text');
+    $('btn-kbd-toggle').classList.toggle('on', !app.cfg.noKbd);
+  }
+
+  function renderStepper() {
+    var s1 = $('st-1'), s2 = $('st-2'), s3 = $('st-3');
+    var v1 = $('st-1-val'), v2 = $('st-2-val'), v3 = $('st-3-val');
+    s1.className = 'step-box'; s2.className = 'step-box'; s3.className = 'step-box';
+
+    if (app.cfg.workflow === 'lock') {
+      $('st-1').querySelector('.sn').textContent = '1. RAK TETAP';
+      $('st-2').querySelector('.sn').textContent = '2. LEVEL';
+      $('st-3').querySelector('.sn').textContent = '3. SCAN CASE';
+      if (!app.target) {
+        s1.classList.add('active'); v1.textContent = 'Scan...'; v2.textContent = '—'; v3.textContent = '—';
+      } else {
+        s1.classList.add('done'); v1.textContent = app.target.baseKey;
+        s2.classList.add('done'); v2.textContent = 'LVL ' + app.target.level;
+        s3.classList.add('ready'); v3.textContent = '→ ' + app.target.code;
+      }
+      return;
+    }
+
+    $('st-1').querySelector('.sn').textContent = '1. BARANG';
+    $('st-2').querySelector('.sn').textContent = '2. RAK / LVL';
+    $('st-3').querySelector('.sn').textContent = '3. SIMPAN';
+
+    if (!app.source) {
+      s1.classList.add('active'); v1.textContent = 'Scan...'; v2.textContent = '—'; v3.textContent = '—';
+    } else if (!app.target) {
+      s1.classList.add('done'); v1.textContent = app.source.labels.length > 1 ? (app.source.labels.length + ' LBL') : shortCode(app.source.labels[0].label);
+      s2.classList.add('active'); v2.textContent = 'Scan Teman'; v3.textContent = '—';
+    } else {
+      s1.classList.add('done'); v1.textContent = app.source.labels.length > 1 ? (app.source.labels.length + ' LBL') : shortCode(app.source.labels[0].label);
+      s2.classList.add('done'); v2.textContent = app.target.code;
+      s3.classList.add('ready'); v3.textContent = 'Scan Ulang!';
+    }
+  }
+
+  function renderLevelBarHtml() {
+    if (!app.target) return '';
+    var maxL = getMaxLevelForBay(app.target.baseKey);
+    var srcSame = app.source && app.source.labels.every(function (s) { return s.oldLoc === app.target.code; });
+    var cells = [];
+    for (var lv = 1; lv <= maxL; lv++) {
+      var code = app.target.baseKey + '-' + lv + (app.target.suffix || '');
+      var occ = app.rackCounts[code];
+      var isSel = lv === app.target.level;
+      var cls = 'lvl-cell ' + (occ && occ.cnt > 0 ? 'occ' : 'empty') + (isSel ? (' sel' + (srcSame ? ' is-same' : '')) : '');
+      cells.push('<div class="' + cls + '" data-lv="' + lv + '"><b>L' + lv + '</b><span>' + (occ && occ.cnt > 0 ? (occ.cnt + 'c') : 'Kosong') + '</span></div>');
+    }
+    return '<div class="lvl-bar" style="grid-template-columns:repeat(' + Math.min(maxL, 6) + ',1fr)">' + cells.join('') + '</div>';
+  }
+
+  function renderHud() {
+    var hud = $('hud');
+    if (!hud) return;
+    var lastHtml = app.lastSaved
+      ? ('<div class="last-banner"><span>✅ Terakhir: <b>' + esc(app.lastSaved.labelText) + '</b> (' + esc(app.lastSaved.oldLoc) + ' → <b>' + esc(app.lastSaved.newLoc) + '</b>) · ' + esc(app.lastSaved.time) + '</span>' +
+         (app.cfg.workflow !== 'lock' && !app.target && app.lastHintTarget
+           ? '<button type="button" class="act-btn blue" id="btn-reuse-last" style="padding:4px 8px;font-size:10px">🔁 Pakai ' + esc(app.lastHintTarget) + '</button>'
+           : '') +
+         '</div>')
+      : '';
+
+    var html = '';
+    /* MODE RAK TETAP */
+    if (app.cfg.workflow === 'lock') {
+      if (!app.target) {
+        hud.className = 'hud state-s1';
+        html =
+          '<div class="hud-kicker"><span>⚡ MODE RAK TETAP — PILIH TUJUAN</span><span>Langkah 1/2</span></div>' +
+          '<div class="hud-headline">Scan Case / QR Rak Tujuan</div>' +
+          '<div class="hud-sub">Sekali rak terkunci, setiap scan barang berikutnya langsung tersimpan ke rak itu tanpa bolak-balik.</div>' +
+          lastHtml;
+      } else {
+        hud.className = 'hud state-s3';
+        html =
+          '<div class="hud-kicker"><span style="color:#6ee7b7">⚡ RAK TERKUNCI — LANGSUNG SIMPAN</span><button type="button" class="cbtn" id="btn-reset-cycle">Ganti Rak</button></div>' +
+          '<div class="tgt-box ready">' +
+            '<div class="tgt-code-giant">' + esc(app.target.code) + '</div>' +
+            '<div class="tgt-hint-friend">' + (app.target.friendLabel ? ('Teman: <b>' + esc(app.target.friendLabel) + '</b> · Scan ulang teman = naik level') : 'Sumber: <b>QR Rak</b>') + '</div>' +
+            renderLevelBarHtml() +
+          '</div>' +
+          '<div class="hud-sub" style="text-align:center;margin-top:8px">Sekarang tembak <b>barang apa saja</b> → otomatis masuk antrean ke <b>' + esc(app.target.code) + '</b>!</div>' +
+          '<div class="hud-btn-row">' +
+            '<button type="button" class="act-btn blue" id="btn-lvl-up">⬆️ Level +1</button>' +
+            '<button type="button" class="act-btn red" id="btn-reset-cycle-2">✕ Lepas Rak</button>' +
+          '</div>' + lastHtml;
+      }
+      hud.innerHTML = html;
+      bindHudEvents();
+      return;
+    }
+
+    /* MODE 3-SCAN MURNI */
+    if (!app.source) {
+      hud.className = 'hud ' + (app.lastSaved ? 'state-saved' : 'state-s1');
+      html =
+        '<div class="hud-kicker"><span>' + (app.lastSaved ? '✅ TERSIMPAN — LANJUT BERIKUTNYA' : 'STEP 1 DARI 3') + '</span><span>Mode Full-Scan</span></div>' +
+        '<div class="hud-headline">Scan Barang yg Mau Dipindah</div>' +
+        '<div class="hud-sub">Arahkan kamera atau tembak scanner gun ke QR / barcode case komponen.</div>' +
+        lastHtml;
+    } else {
+      var first = app.source.labels[0];
+      var srcHtml =
+        '<div class="src-card">' +
+          '<div style="min-width:0">' +
+            '<div class="src-lbl">' + (app.source.labels.length > 1 ? ('📦 ' + app.source.labels.length + ' LABEL PACKBOX') : esc(first.label)) + '</div>' +
+            '<div class="src-meta">' + (app.source.labels.length > 1
+              ? esc(app.source.labels.map(function (x) { return shortCode(x.label); }).join(', '))
+              : ('<b>' + esc(first.partNo) + '</b> · ' + esc(first.name) + (first.qty ? (' · ' + first.qty.toLocaleString() + ' ' + esc(first.unt)) : ''))) + '</div>' +
+          '</div>' +
+          '<div class="src-old">' + esc(first.oldLoc) + '</div>' +
+        '</div>';
+
+      if (!app.target) {
+        hud.className = 'hud state-s2';
+        html =
+          '<div class="hud-kicker"><span style="color:#7dd3fc">STEP 2 DARI 3 — CARI RAK TUJUAN</span><button type="button" class="cbtn" id="btn-reset-cycle">Batal</button></div>' +
+          '<div class="hud-headline">Scan Teman di Rak Tujuan</div>' +
+          '<div class="hud-sub">Scan sembarang case yg sudah duduk di kolom rak tujuan (mis. <b>B6-1</b>), atau QR rak.</div>' +
+          srcHtml +
+          '<div class="hud-btn-row">' +
+            (app.lastHintTarget ? '<button type="button" class="act-btn blue" id="btn-use-last-t">🔁 Pakai ' + esc(app.lastHintTarget) + '</button>' : '<span></span>') +
+            '<button type="button" class="act-btn red" id="btn-reset-cycle-2">✕ Batal</button>' +
+          '</div>';
+      } else {
+        var allSame = app.source.labels.every(function (s) { return s.oldLoc === app.target.code; });
+        hud.className = 'hud state-s3';
+        html =
+          '<div class="hud-kicker"><span style="color:#6ee7b7">STEP 3 DARI 3 — ' + (allSame ? 'NAIKKAN LEVEL DULU' : 'SCAN ULANG BARANG = SIMPAN!') + '</span><button type="button" class="cbtn" id="btn-reset-cycle">Batal</button></div>' +
+          '<div class="tgt-box ' + (allSame ? 'same-warn' : 'ready') + '">' +
+            '<div class="tgt-code-giant">' + esc(app.target.code) + '</div>' +
+            '<div class="tgt-hint-friend">' + (app.target.friendLabel
+              ? ('Teman: <b>' + esc(app.target.friendLabel) + '</b> · Scan teman lagi = <b>naik +1 level</b>')
+              : 'Tujuan dari <b>QR Rak</b> · Scan ulang QR = <b>naik +1 level</b>') + '</div>' +
+            renderLevelBarHtml() +
+          '</div>' +
+          srcHtml +
+          '<div class="hud-btn-row tri">' +
+            '<button type="button" class="act-btn blue" id="btn-lvl-up">⬆️ Lvl +1</button>' +
+            '<button type="button" class="act-btn save" id="btn-force-save"' + (allSame ? ' disabled' : '') + '>💾 Simpan</button>' +
+            '<button type="button" class="act-btn red" id="btn-reset-cycle-2">✕ Batal</button>' +
+          '</div>' +
+          '<div class="hud-sub" style="text-align:center;margin-top:7px">' +
+            (allSame
+              ? '⚠️ Rak sama dengan asal. Scan ulang teman untuk naik ke level berikutnya.'
+              : ('Scan ulang <b>' + esc(app.source.labels.length > 1 ? 'PackBox' : first.label) + '</b> untuk langsung auto-save → <b>' + esc(app.target.code) + '</b>')) +
+          '</div>';
+      }
+    }
+    hud.innerHTML = html;
+    bindHudEvents();
+  }
+
+  function bindHudEvents() {
+    var rst = function () { app.source = null; app.target = null; renderAll(); focusScannerSoon(); };
+    if ($('btn-reset-cycle')) $('btn-reset-cycle').onclick = rst;
+    if ($('btn-reset-cycle-2')) $('btn-reset-cycle-2').onclick = rst;
+    if ($('btn-lvl-up')) $('btn-lvl-up').onclick = function () { stepLevel(1); focusScannerSoon(); };
+    if ($('btn-force-save')) $('btn-force-save').onclick = function () { commitMoveSourceToTarget(); focusScannerSoon(); };
+    if ($('btn-use-last-t')) $('btn-use-last-t').onclick = function () {
+      var rp = parseRackParts(app.lastHintTarget);
+      if (rp) { setTargetFromRackParts(rp, '', 'Rak Terakhir', 'reuse'); sndRack(); speak(rackIndo(rp.code)); renderAll(); focusScannerSoon(); }
+    };
+    if ($('btn-reuse-last')) $('btn-reuse-last').onclick = function () {
+      var rp = parseRackParts(app.lastHintTarget);
+      if (rp) { app.cfg.workflow = 'lock'; saveCfg(); setTargetFromRackParts(rp, '', 'Rak Terakhir', 'reuse'); sndRack(); speak('Mode rak tetap ' + rackIndo(rp.code)); renderAll(); focusScannerSoon(); }
+    };
+    document.querySelectorAll('.lvl-cell').forEach(function (el) {
+      el.onclick = function () {
+        setExactLevel(parseInt(el.getAttribute('data-lv'), 10) || 1);
+        focusScannerSoon();
+      };
+    });
+  }
+
+  function renderTabs() {
+    var dLen = loadDrafts().length;
+    var pLen = app.cloudItems.filter(function (x) { return x && x.status === 'pending'; }).length;
+    $('tab-queue').textContent = '📝 Antrean (' + dLen + ')';
+    $('tab-cloud').textContent = '📡 Status PC (' + (pLen || app.cloudItems.length) + ')';
+    $('tab-hist').textContent  = '🕒 Riwayat (' + app.sessionHist.length + ')';
+    document.querySelectorAll('.tab').forEach(function (t) {
+      t.classList.toggle('active', t.getAttribute('data-tab') === app.tab);
+    });
+  }
+
+  function renderTabPanel() {
+    var p = $('tab-panel');
+    if (!p) return;
+
+    if (app.tab === 'queue') {
+      var drafts = loadDrafts();
+      if (!drafts.length) {
+        p.innerHTML = '<div class="empty">Antrean lokal kosong.' + (app.cfg.autoSend ? '<br><span style="font-size:10.5px;color:#475569">Auto-Kirim aktif: setiap scan langsung dikirim ke PC.</span>' : '') + '</div>';
+        return;
+      }
+      p.innerHTML =
+        '<div style="display:flex;gap:7px;margin-bottom:9px">' +
+          '<button type="button" class="act-btn save" id="btn-push-now" style="flex:1"' + (app.isSending ? ' disabled' : '') + '>' +
+            (app.isSending ? '⏳ Mengirim ke PC...' : ('☁️ Kirim ' + drafts.length + ' Label ke PC')) +
+          '</button>' +
+          '<button type="button" class="act-btn" id="btn-clr-q" style="padding:10px 12px">🗑️</button>' +
+        '</div>' +
+        drafts.map(function (d, i) {
+          return '<div class="qrow">' +
+            '<div style="min-width:0"><div class="q-lbl">' + esc(d.label) + '</div><div class="q-sub">' + esc(d.partNo) + ' · Lama: ' + esc(d.oldLoc) + '</div></div>' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><span class="q-move">→ ' + esc(d.newLoc) + '</span><button type="button" class="cbtn stop" data-qdel="' + i + '">✕</button></div>' +
+          '</div>';
+        }).join('');
+      $('btn-push-now').onclick = function () { pushDraftsToCloud(false); };
+      $('btn-clr-q').onclick = function () { if (confirm('Kosongkan semua antrean lokal?')) { saveDrafts([]); renderTabs(); renderTabPanel(); } };
+      p.querySelectorAll('[data-qdel]').forEach(function (b) {
+        b.onclick = function () {
+          var l = loadDrafts(); l.splice(Number(b.getAttribute('data-qdel')), 1); saveDrafts(l); renderTabs(); renderTabPanel();
+        };
+      });
+      return;
+    }
+
+    if (app.tab === 'cloud') {
+      var list = app.cloudItems || [];
+      p.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+          '<span style="font-size:11px;font-weight:900;color:#cbd5e1">EKSEKUSI PC MANGOTREE (rct-loc-queue.json)</span>' +
+          '<button type="button" class="cbtn" id="btn-chk-q">🔄 Cek</button>' +
+        '</div>' +
+        (!list.length
+          ? '<div class="empty">Belum ada data antrean Cloud terbaru.</div>'
+          : list.slice(0, 15).map(function (it) {
+              var cls = it.status === 'done' ? 'done' : (it.status === 'error' ? 'err' : 'pend');
+              var bdg = it.status === 'done' ? ('✅ ' + esc(it.resultMsg || ('→ ' + it.newLoc)))
+                      : (it.status === 'error' ? ('❌ ' + esc(it.resultMsg || 'Gagal')) : ('⏳ Antre → ' + esc(it.newLoc)));
+              return '<div class="qrow ' + cls + '">' +
+                '<div><div class="q-lbl">' + esc(it.label) + '</div><div class="q-sub">' + esc(it.oldLoc || '-') + ' → ' + esc(it.newLoc || '-') + ' · ' + esc(it.createdAt || '') + '</div></div>' +
+                '<div style="font-size:10.5px;font-weight:900;text-align:right;color:' + (cls === 'done' ? '#6ee7b7' : (cls === 'err' ? '#fca5a5' : '#fde68a')) + '">' + bdg + '</div>' +
+              '</div>';
+            }).join(''));
+      $('btn-chk-q').onclick = function () { refreshCloudQueueOnly(); };
+      return;
+    }
+
+    /* HISTORI SESI + UNDO */
+    if (!app.sessionHist.length) {
+      p.innerHTML = '<div class="empty">Belum ada riwayat pindah rak di sesi ini.</div>';
+      return;
+    }
+    p.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+        '<span style="font-size:11px;font-weight:900;color:#cbd5e1">RIWAYAT SCAN LOKAL</span>' +
+        '<button type="button" class="cbtn" id="btn-clr-hist">Bersihkan</button>' +
+      '</div>' +
+      app.sessionHist.slice(0, 25).map(function (h, i) {
+        var canUndo = h.oldLoc && !isFeederAddr(h.oldLoc) && h.oldLoc !== h.newLoc;
+        return '<div class="qrow done">' +
+          '<div><div class="q-lbl">' + esc(h.label) + '</div><div class="q-sub">' + esc(h.time) + ' · ' + esc(h.oldLoc) + ' → <b>' + esc(h.newLoc) + '</b></div></div>' +
+          (canUndo ? '<button type="button" class="cbtn" data-undo="' + i + '">↩️ Undo</button>' : '') +
+        '</div>';
+      }).join('');
+    $('btn-clr-hist').onclick = function () {
+      if (confirm('Hapus riwayat lokal?')) {
+        app.sessionHist = []; localStorage.removeItem(HIST_KEY); renderTabs(); renderTabPanel();
+      }
+    };
+    p.querySelectorAll('[data-undo]').forEach(function (b) {
+      b.onclick = function () {
+        var h = app.sessionHist[Number(b.getAttribute('data-undo'))];
+        if (!h || !confirm('Balikkan ' + h.label + ' dari ' + h.newLoc + ' → ' + h.oldLoc + '?')) return;
+        upsertDrafts([{ label: h.label, oldLoc: h.newLoc, newLoc: h.oldLoc, partNo: h.partNo }]);
+        if (app.cfg.autoSend) pushDraftsToCloud(false);
+        toast('↩️ Undo diantrekan → ' + h.oldLoc, '#0284c7');
+        renderTabs(); renderTabPanel();
+      };
+    });
+  }
+
+  function renderAll() {
+    renderHeaderMeta();
+    renderStepper();
+    renderHud();
+    renderTabs();
+    renderTabPanel();
+  }
+
+  function openSettings() {
+    var b = $('set-body');
+    b.innerHTML =
+      '<div class="set-row"><div><div class="set-title">Mode Alur Scan</div><div class="set-desc">3-Scan: Barang → Teman/Lvl → Barang.<br>Rak Tetap: Kunci tujuan, scan barang terus.</div></div>' +
+        '<select class="sel-dark" id="sc-wf"><option value="3scan"' + (app.cfg.workflow === '3scan' ? ' selected' : '') + '>🔄 3-Scan</option><option value="lock"' + (app.cfg.workflow === 'lock' ? ' selected' : '') + '>⚡ Rak Tetap</option></select></div>' +
+      '<div class="set-row"><div><div class="set-title">Auto-Kirim ke PC MangoTree</div><div class="set-desc">Langsung kirim ke rct-loc-queue.json begitu tersimpan.</div></div>' +
+        '<select class="sel-dark" id="sc-as"><option value="1"' + (app.cfg.autoSend ? ' selected' : '') + '>ON (Langsung)</option><option value="0"' + (!app.cfg.autoSend ? ' selected' : '') + '>OFF (Batch)</option></select></div>' +
+      '<div class="set-row"><div><div class="set-title">Batas Level Maksimum Default</div><div class="set-desc">Saat naik level melewati batas ini, kembali ke L1.</div></div>' +
+        '<select class="sel-dark" id="sc-ml">' + [4,5,6,7,8,9,10].map(function (n) { return '<option value="' + n + '"' + (Number(app.cfg.maxLevel) === n ? ' selected' : '') + '>Level ' + n + '</option>'; }).join('') + '</select></div>' +
+      '<div class="set-row"><div><div class="set-title">Ulang Scan di Kamera HP</div><div class="set-desc">Lepas-Arahkan mencegah naik level tak sengaja saat kamera diam.</div></div>' +
+        '<select class="sel-dark" id="sc-cr"><option value="release"' + (app.cfg.camRepeat === 'release' ? ' selected' : '') + '>Lepas-Arahkan</option><option value="timer"' + (app.cfg.camRepeat === 'timer' ? ' selected' : '') + '>Tahan 1.4s = +1</option></select></div>' +
+      '<div class="set-row"><div><div class="set-title">Keyboard Virtual (Scanner Gun)</div><div class="set-desc">OFF = mode Bluetooth Scanner (keyboard tidak menutupi layar).</div></div>' +
+        '<select class="sel-dark" id="sc-nk"><option value="1"' + (app.cfg.noKbd ? ' selected' : '') + '>OFF (Gun)</option><option value="0"' + (!app.cfg.noKbd ? ' selected' : '') + '>ON (Ketik)</option></select></div>' +
+      '<div class="set-row"><div><div class="set-title">Kecepatan Suara Indonesia</div><div class="set-desc">Seberapa cepat suara membaca rak & level.</div></div>' +
+        '<select class="sel-dark" id="sc-vr"><option value="1.05"' + (app.cfg.voiceRate == 1.05 ? ' selected' : '') + '>Santai</option><option value="1.28"' + (app.cfg.voiceRate == 1.28 ? ' selected' : '') + '>Normal</option><option value="1.52"' + (app.cfg.voiceRate == 1.52 ? ' selected' : '') + '>Cepat</option></select></div>' +
+      '<div class="set-row"><div><div class="set-title">Suara Beep & Layar Nyala</div><div class="set-desc">Jaga layar tidak redup saat dipasang di forklift.</div></div>' +
+        '<div style="display:flex;gap:5px"><button type="button" class="cbtn ' + (app.cfg.beepOn ? 'on' : '') + '" id="sc-beep">Beep</button><button type="button" class="cbtn ' + (app.cfg.wakeLock ? 'on' : '') + '" id="sc-wk">Awake</button></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">' +
+        '<button type="button" class="act-btn orange" id="sc-lock">🔒 Kunci PIN</button>' +
+        '<button type="button" class="act-btn red" id="sc-repair">🔑 Pair Ulang PC</button>' +
+      '</div>';
+
+    $('set-modal').classList.add('open');
+    $('sc-wf').onchange = function (e) { app.cfg.workflow = e.target.value; app.source = null; app.target = null; saveCfg(); renderAll(); };
+    $('sc-as').onchange = function (e) { app.cfg.autoSend = e.target.value === '1'; saveCfg(); renderAll(); };
+    $('sc-ml').onchange = function (e) { app.cfg.maxLevel = Number(e.target.value) || 6; saveCfg(); renderAll(); };
+    $('sc-cr').onchange = function (e) { app.cfg.camRepeat = e.target.value; saveCfg(); };
+    $('sc-nk').onchange = function (e) { app.cfg.noKbd = e.target.value === '1'; saveCfg(); renderHeaderMeta(); };
+    $('sc-vr').onchange = function (e) { app.cfg.voiceRate = Number(e.target.value) || 1.28; saveCfg(); speak('Tes kecepatan suara'); };
+    $('sc-beep').onclick = function (e) { app.cfg.beepOn = !app.cfg.beepOn; saveCfg(); e.currentTarget.classList.toggle('on', app.cfg.beepOn); if (app.cfg.beepOn) sndLevel(3); };
+    $('sc-wk').onclick = function (e) { app.cfg.wakeLock = !app.cfg.wakeLock; saveCfg(); e.currentTarget.classList.toggle('on', app.cfg.wakeLock); syncWakeLock(); };
+    $('sc-lock').onclick = function () { $('set-modal').classList.remove('open'); app.unlockedUntil = 0; renderAuthGate(); };
+    $('sc-repair').onclick = function () { $('set-modal').classList.remove('open'); app.forceResetPin = true; app.unlockedUntil = 0; renderAuthGate(); };
+  }
+
+  function focusScannerSoon() {
+    if (app.camOpen || $('auth-modal').classList.contains('open') || $('set-modal').classList.contains('open')) return;
+    setTimeout(function () {
+      var el = $('scan-input');
+      if (el && document.activeElement !== el) { try { el.focus(); } catch (e) {} }
+    }, 60);
+  }
+
+  /* ═══ EVENT BINDINGS ═══ */
+  function submitInput() {
+    var inp = $('scan-input');
+    var v = (inp.value || '').trim();
+    inp.value = '';
+    if (v) handleScan(v, false);
+    focusScannerSoon();
+  }
+  $('btn-scan-ok').onclick = submitInput;
+  $('scan-input').onkeydown = function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); submitInput(); }
+  };
+  $('btn-kbd-toggle').onclick = function () {
+    app.cfg.noKbd = !app.cfg.noKbd;
+    saveCfg();
+    renderHeaderMeta();
+    var inp = $('scan-input');
+    inp.blur();
+    setTimeout(function () { inp.focus(); }, 60);
+  };
+
+  $('btn-cam-toggle').onclick = function () { if (app.camOpen) stopCamera(); else startCamera(); };
+  $('cam-stop').onclick = function () { stopCamera(); focusScannerSoon(); };
+  $('cam-flip').onclick = function () { app.camFacing = app.camFacing === 'environment' ? 'user' : 'environment'; startCamera(); };
+  $('cam-torch').onclick = async function (e) {
+    if (!app.camTrack) return;
+    try {
+      app.camTorch = !app.camTorch;
+      await app.camTrack.applyConstraints({ advanced: [{ torch: app.camTorch }] });
+      e.currentTarget.classList.toggle('on', app.camTorch);
+    } catch (err) { app.camTorch = false; }
+  };
+  $('cam-zoom').onclick = function () { app.zoomIdx = (app.zoomIdx + 1) % app.zoomLevels.length; applyZoom(); };
+
+  $('btn-voice').onclick = function () {
+    app.cfg.voiceOn = !app.cfg.voiceOn;
+    saveCfg();
+    renderHeaderMeta();
+    if (app.cfg.voiceOn) { unlockAudio(); speak('Suara aktif'); }
+    else if (window.speechSynthesis) window.speechSynthesis.cancel();
+  };
+  $('btn-sync').onclick = function () { unlockAudio(); toast('🔄 Sinkron data WMS...', '#0284c7'); loadWmsAndQueue(); };
+  $('btn-settings').onclick = openSettings;
+
+  document.querySelectorAll('.tab').forEach(function (t) {
+    t.onclick = function () {
+      app.tab = t.getAttribute('data-tab');
+      renderTabs(); renderTabPanel();
+      if (app.tab === 'cloud') refreshCloudQueueOnly();
+    };
+  });
+
+  // Dynamic HD App Icon (PWA)
+  try {
+    var ic = document.createElement('canvas'); ic.width = 180; ic.height = 180;
+    var g = ic.getContext('2d');
+    var bg = g.createLinearGradient(0, 0, 180, 180);
+    bg.addColorStop(0, '#0a192f'); bg.addColorStop(1, '#ea580c');
+    g.fillStyle = bg; g.fillRect(0, 0, 180, 180);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 44px Arial,sans-serif'; g.fillText('RAK', 90, 72);
+    g.font = '800 20px Arial,sans-serif'; g.fillStyle = '#fef08a'; g.fillText('PUTAWAY', 90, 118);
+    var lnk = document.createElement('link'); lnk.rel = 'apple-touch-icon'; lnk.href = ic.toDataURL('image/png');
+    document.head.appendChild(lnk);
+  } catch (e) {}
+
+  /* ═══ BOOT ═══ */
+  if (/^#rct-pair=/i.test(location.hash || '')) {
+    if (applyPairToken(location.hash)) {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  }
+  loadCompactCache();
+  renderAll();
+  renderAuthGate();
+  if (isUnlocked()) {
+    syncWakeLock();
+    loadWmsAndQueue();
+  } else {
+    // Tetap tarik rbacUsers & rct-data.json saat belum unlock agar siap instan begitu PIN dimasukkan
+    loadWmsAndQueue();
+  }
+
+  // Refresh indeks rak diam-diam tiap 60 detik bila perangkat aktif & punya token
+  setInterval(function () {
+    if (!document.hidden && isPaired() && isUnlocked() && app.wmsState !== 'loading') {
+      loadWmsAndQueue();
+    }
+  }, 60000);
+})();
+</script>
+</body>
+</html>
