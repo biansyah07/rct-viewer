@@ -4367,8 +4367,17 @@ if (isOldLabel) {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     var meta = await res.json();
     var f = meta && meta.files && meta.files[QUEUE_FILE];
-    if (!f || !f.content) return { items: [] };
-    var parsed = JSON.parse(f.content);
+    if (!f) return { items: [] };
+    var text = '';
+    if (!f.truncated && typeof f.content === 'string') {
+      text = f.content;
+    } else if (f.raw_url) {
+      var rawRes = await fetch(f.raw_url, { cache: 'no-store' });
+      if (!rawRes.ok) throw new Error('Gagal baca antrean Cloud (HTTP ' + rawRes.status + ')');
+      text = await rawRes.text();
+    }
+    if (!text) return { items: [] };
+    var parsed = JSON.parse(text);
     return Array.isArray(parsed.items) ? parsed : { items: [] };
   }
 
@@ -4422,8 +4431,12 @@ if (isOldLabel) {
     renderModalBody();
 
     try {
-      var current = { items: [] };
-      try { current = await fetchCloudQueue(); } catch (e) {}
+      var current = null;
+      try {
+        current = await fetchCloudQueue();
+      } catch (readErr) {
+        throw new Error('Gagal baca antrean Cloud sebelum kirim (data lama aman, tidak ditimpa): ' + readErr.message);
+      }
 
       var cutoff = Date.now() - 24 * 3600 * 1000;
       var items = (current.items || []).filter(function (it) {
@@ -4890,7 +4903,7 @@ if (isOldLabel) {
       locInp.onkeydown = function (e) {
         if (e.key === 'Enter') {
           e.preventDefault();
-          if (saveCurrentTargetToQueue()) pushDraftsToCloud();
+          saveCurrentTargetToQueue();
         }
       };
     }
