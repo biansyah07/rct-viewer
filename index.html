@@ -363,11 +363,13 @@
  var loginAt = Number(localStorage.getItem('rct_login_at') || 0);
  var today = getTodayString();
  var maxMs = 14 * 60 * 60 * 1000;
- if (loginDate && loginDate !== today) { window.logout(true); return false; }
+ /* Shift malam aman lewat 00:00 WIB: pakai batas durasi 14 jam saja (tanpa logout ganti tanggal) */
  if (loginAt && (Date.now() - loginAt > maxMs)) { window.logout(true); return false; }
+ if (!loginAt) {
+ localStorage.setItem('rct_login_at', String(Date.now()));
+ }
  if (!loginDate) {
  localStorage.setItem('rct_login_date', today);
- localStorage.setItem('rct_login_at', String(Date.now()));
  }
  return true;
  }
@@ -430,13 +432,30 @@
  });
  });
  }
- /* ═══ PENARIK GIST REAL-TIME 0 DETIK (BYPASS CACHE 5 MENIT GITHUB RAW) ═══ */
- async function fetchLatestGistJson() {
+ /* ═══ PENARIK GIST REAL-TIME 0 DETIK + SMART AUTO-REFRESH ANTI-FLICKER ═══ */
+ var AUTO_OFF_KEY = 'RCT_AUTO_REFRESH_OFF';
+ var autoRefreshTimer = null;
+ var lastAutoTokMode = null;
+ function hasCloudToken() {
+ try { return String(localStorage.getItem('RCT_GITHUB_TOKEN') || '').trim().length >= 15; } catch (e) { return false; }
+ }
+ function isAutoRefreshOn() {
+ try { return localStorage.getItem(AUTO_OFF_KEY) !== '1'; } catch (e) { return true; }
+ }
+ function isSafeToAutoRenderMain() {
+ var ae = document.activeElement;
+ if (ae && /^(INPUT|TEXTAREA|SELECT)$/i.test(ae.tagName || '')) return false;
+ if (ae && ae.isContentEditable) return false;
+ if (document.querySelector('#bom-modal.active, #rv-sto-modal.open, #rve-modal.open, #rfgm-edit-modal.open, #rv-fg-room-modal.open, #rv-fg45-modal.open, #rv-adm-modal.open, #fg45-numpad-ov, #fg45-qrout-ov')) return false;
+ return true;
+ }
+ async function fetchLatestGistJson(preferRaw) {
+ if (!preferRaw) {
  try {
  var apiRes = await fetchWithTimeout('https://api.github.com/gists/' + GIST_ID + '?_rt=' + Date.now(), 12000);
  if (apiRes.ok) {
  var gistMeta = await apiRes.json();
- var fileObj = gistMeta && gistMeta.files && gistMeta.files['rct-data.json'];
+ var fileObj = gistMeta && metaFile(gistMeta, 'rct-data.json');
  if (fileObj) {
  if (!fileObj.truncated && typeof fileObj.content === 'string') {
  return JSON.parse(fileObj.content);
@@ -451,20 +470,30 @@
  } catch (apiErr) {
  console.warn('[RCT Viewer] Gist API fallback ke Raw URL:', apiErr);
  }
+ }
  var rawRes = await fetchWithTimeout(DATA_URL + '?t=' + Date.now(), FETCH_TIMEOUT_MS);
  if (!rawRes.ok) throw new Error('HTTP ' + rawRes.status);
  return JSON.parse(await rawRes.text());
  }
- async function fetchData() {
+ function metaFile(m, name) { return m && m.files && m.files[name]; }
+ async function fetchData(isSilent) {
  if (isFetchingGist) return;
  isFetchingGist = true;
+ var silent = isSilent === true;
+ if (!silent) {
  window.__RCT_SYNC_STATE__ = 'loading';
  if (typeof window.__refreshValeoLabelCard === 'function') window.__refreshValeoLabelCard();
+ }
  var hint = document.getElementById('loading-hint');
  try {
- if (hint) hint.textContent = 'Menghubungi Server Real-Time...';
- var json = await fetchLatestGistJson();
- if (hint) hint.textContent = 'Memproses Data...';
+ if (!silent && hint) hint.textContent = 'Menghubungi Server Real-Time...';
+ var json = await fetchLatestGistJson(silent && !hasCloudToken());
+ if (!silent && hint) hint.textContent = 'Memproses Data...';
+ var prevSyncedAt = syncInfo && syncInfo.syncedAt;
+ var nextLen = Array.isArray(json.data) ? json.data.length : 0;
+ if (silent && window.__RCT_SYNC_STATE__ === 'loaded' && json.syncedAt && prevSyncedAt && json.syncedAt === prevSyncedAt && nextLen === allData.length) {
+ return;
+ }
  allData = Array.isArray(json.data) ? json.data : [];
  bomData = (json.bom && typeof json.bom === 'object') ? json.bom : {};
  syncInfo = { syncedAt: json.syncedAt, syncedAtLocal: json.syncedAtLocal, stats: json.stats || {} };
@@ -476,31 +505,78 @@
  window.__RCT_VIEWER_ZEROCASES__ = (json.zeroCases && typeof json.zeroCases === 'object') ? json.zeroCases : {};
  window.__RCT_VIEWER_D200CASES__ = (json.d200Cases && typeof json.d200Cases === 'object') ? json.d200Cases : {};
  window.__RCT_SYNC_STATE__ = 'loaded';
- if (typeof window.__refreshValeoLabelCard === 'function') window.__refreshValeoLabelCard();
+ if (typeof window.__refreshValeoLabelCard === 'function' && (!silent || isPalletQrHash())) window.__refreshValeoLabelCard();
  updateSyncInfo();
  updateUserHeader();
- route();
+ if (!silent || isSafeToAutoRenderMain()) route();
  } catch (e) {
+ if (!silent) {
  window.__RCT_SYNC_STATE__ = 'error';
  if (typeof window.__refreshValeoLabelCard === 'function') window.__refreshValeoLabelCard();
  document.getElementById('content').innerHTML =
  '<div class="error-box"><div style="font-weight:800;margin-bottom:8px">Gagal memuat data</div>' +
  (e.message || e) + '<br><br>' +
  '<button onclick="location.reload()" style="padding:10px 16px;border:none;border-radius:8px;background:#0a2540;color:#fff;font-weight:700">Coba Lagi</button></div>';
+ }
  } finally {
  isFetchingGist = false;
  }
  }
- window.__reloadLiveGistData = fetchData;
+ window.__reloadLiveGistData = function (isSilent) { return fetchData(isSilent === true); };
  function updateSyncInfo() {
  var el = document.getElementById('sync-info');
  if (!el || !syncInfo) return;
  var bomN = Object.keys(bomData || {}).length;
- el.innerHTML =
- '<span>✅ Update: <b>' + (syncInfo.syncedAtLocal || '-') + '</b>' +
- (bomN ? ' · BOM ' + bomN : '') + '</span>' +
- '<button type="button" onclick="window.__reloadLiveGistData()">🔄 Refresh</button>';
+ var autoOn = isAutoRefreshOn();
+ var intLbl = hasCloudToken() ? '30d' : '2m';
+ var statusTxt = '✅ Update: <b>' + (syncInfo.syncedAtLocal || '-') + '</b>' + (bomN ? ' · BOM ' + bomN : '');
+ var existingTxt = document.getElementById('rct-sync-status-txt');
+ var existingAuto = document.getElementById('rv-auto-btn');
+ if (existingTxt) {
+ existingTxt.innerHTML = statusTxt;
+ if (existingAuto) {
+ existingAuto.textContent = autoOn ? ('🟢 Auto ' + intLbl) : '⏸️ Auto OFF';
+ existingAuto.style.background = autoOn ? 'rgba(16,185,129,0.28)' : 'rgba(239,68,68,0.28)';
+ existingAuto.style.borderColor = autoOn ? '#6ee7b7' : '#fca5a5';
  }
+ return;
+ }
+ el.innerHTML =
+ '<span id="rct-sync-status-txt">' + statusTxt + '</span>' +
+ '<button type="button" onclick="window.__reloadLiveGistData()">🔄 Refresh</button>' +
+ '<button type="button" id="rv-auto-btn" onclick="window.__toggleRctAutoRefresh()" title="Auto-Refresh Live dari Cloud Gist" style="background:' + (autoOn ? 'rgba(16,185,129,0.28)' : 'rgba(239,68,68,0.28)') + ';border-color:' + (autoOn ? '#6ee7b7' : '#fca5a5') + '">' + (autoOn ? ('🟢 Auto ' + intLbl) : '⏸️ Auto OFF') + '</button>';
+ }
+ function runAutoSyncTick() {
+ if (document.hidden || !isAutoRefreshOn()) return;
+ var curTokMode = hasCloudToken();
+ if (lastAutoTokMode !== null && curTokMode !== lastAutoTokMode) {
+ startAutoRefreshTimer();
+ updateSyncInfo();
+ }
+ if (!isLoggedIn() && !isPalletQrHash()) return;
+ fetchData(true);
+ if (typeof window.__fetchFgCloudSilent === 'function') window.__fetchFgCloudSilent();
+ if (typeof window.__pullFg45Silent === 'function') window.__pullFg45Silent();
+ }
+ function startAutoRefreshTimer() {
+ if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
+ lastAutoTokMode = hasCloudToken();
+ if (!isAutoRefreshOn()) return;
+ var ms = lastAutoTokMode ? 30000 : 120000;
+ autoRefreshTimer = setInterval(runAutoSyncTick, ms);
+ }
+ window.__toggleRctAutoRefresh = function () {
+ if (isAutoRefreshOn()) localStorage.setItem(AUTO_OFF_KEY, '1');
+ else localStorage.removeItem(AUTO_OFF_KEY);
+ startAutoRefreshTimer();
+ updateSyncInfo();
+ };
+ document.addEventListener('visibilitychange', function () {
+ if (!document.hidden && isAutoRefreshOn() && (isLoggedIn() || isPalletQrHash())) {
+ runAutoSyncTick();
+ }
+ });
+ startAutoRefreshTimer();
  function isPalletQrHash() {
    var h = (location.hash || '').replace(/^#/, '').trim();
    return /^(?:label|fg)=/i.test(h);
@@ -3942,6 +4018,32 @@ if (isOldLabel) {
   var pairCamTimer = null;
   var secretTapCount = 0;
   var secretTapTimer = null;
+  /* ═══ MODE FORKLIFT (SCANNER GUN BLUETOOTH/USB + KAMERA HP) ═══ */
+  var flMode = false;
+  var flRack = '';
+  var flAutoSend = true;
+  var flSoundOn = true;
+  try {
+    flRack = String(localStorage.getItem('RVE_FL_RACK') || '').toUpperCase();
+    flAutoSend = localStorage.getItem('RVE_FL_AUTO') !== '0';
+    flSoundOn = localStorage.getItem('RVE_FL_SOUND') !== '0';
+  } catch (e) {}
+  var flPendingResend = false;
+  var flLastMsg = '';
+  var flLastTone = 'ok';
+  var flLastScanCount = 0;
+  var flCamOpen = false;
+  var flCamStream = null;
+  var flCamTimer = null;
+  var flCamBusy = false;
+  var flCamFacing = 'environment';
+  var flCamTrack = null;
+  var flCamTorch = false;
+  var flCamCooldown = {};
+  var flZxingReader = null;
+  var flLibsLoading = false;
+  var flAudioCtx = null;
+  var flFrameTick = 0;
 
   function esc(s) {
     return String(s == null ? '' : s)
@@ -4000,6 +4102,7 @@ if (isOldLabel) {
     sessionUnlockedUntil = 0;
     forceResetPinMode = false;
     stopPairQrScanner();
+    stopForkliftCam();
   }
 
   document.addEventListener('visibilitychange', function () {
@@ -4048,6 +4151,15 @@ if (isOldLabel) {
       '.rve-arrow{font-family:Consolas,monospace;font-weight:900;color:#059669;background:#ecfdf5;padding:2px 7px;border-radius:5px;border:1px solid #a7f3d0}' +
       '#rve-pair-video-wrap{display:none;background:#020617;border-radius:10px;overflow:hidden;margin:8px 0;position:relative;height:190px}' +
       '#rve-pair-video{width:100%;height:100%;object-fit:cover;display:block}' +
+      '#rve-fl-cam-wrap{display:none;background:#020617;border-bottom:3px solid #ea580c;position:relative;height:190px;flex-shrink:0;overflow:hidden}' +
+      '#rve-fl-video{width:100%;height:100%;object-fit:cover;display:block}' +
+      '#rve-fl-cam-bar{position:absolute;top:6px;right:6px;display:flex;gap:5px;z-index:3}' +
+      '.rve-fl-cbtn{background:rgba(15,23,42,0.82);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:6px;padding:4px 8px;font-size:10.5px;font-weight:800;cursor:pointer}' +
+      '#rve-fl-cam-pill{position:absolute;left:8px;right:8px;bottom:7px;background:rgba(15,23,42,0.88);color:#fff;font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:999px;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '#rve-fl-cam-pill.ok{background:rgba(5,150,105,0.95)}#rve-fl-cam-pill.warn{background:rgba(217,119,6,0.95)}#rve-fl-cam-pill.err{background:rgba(220,38,38,0.95)}' +
+      '.rve-fl-notice{border-radius:9px;padding:8px 11px;font-size:12px;font-weight:800;margin-top:8px;border:1.5px solid #86efac;background:#dcfce7;color:#166534}' +
+      '.rve-fl-notice.warn{background:#fef3c7;color:#92400e;border-color:#fcd34d}.rve-fl-notice.err{background:#fee2e2;color:#991b1b;border-color:#fca5a5}' +
+      '.rve-fl-pill-on{background:#059669!important;color:#fff!important}' +
       '@media print{#rve-float-bar,#rve-modal,.rve-inline-btn,.rve-vc-edit{display:none!important}}';
     document.head.appendChild(st);
 
@@ -4072,6 +4184,15 @@ if (isOldLabel) {
             '<button type="button" class="rve-btn red" style="padding:6px 11px" id="rve-top-close">✕</button>' +
           '</div>' +
         '</div>' +
+        '<div id="rve-fl-cam-wrap">' +
+          '<video id="rve-fl-video" playsinline webkit-playsinline muted autoplay></video>' +
+          '<div id="rve-fl-cam-bar">' +
+            '<button type="button" class="rve-fl-cbtn" id="rve-fl-torch" style="display:none">🔦</button>' +
+            '<button type="button" class="rve-fl-cbtn" id="rve-fl-flip">🔄</button>' +
+            '<button type="button" class="rve-fl-cbtn" id="rve-fl-cam-x" style="background:#dc2626">⏹️ Tutup</button>' +
+          '</div>' +
+          '<div id="rve-fl-cam-pill">🎯 Arahkan ke QR Rak Tujuan atau QR/Barcode Case...</div>' +
+        '</div>' +
         '<div class="rve-body" id="rve-modal-body"></div>' +
       '</div>';
     modal.onclick = function (e) {
@@ -4083,6 +4204,19 @@ if (isOldLabel) {
     document.getElementById('rve-top-lock').onclick = function () {
       lockSessionNow();
       renderModalBody();
+    };
+    document.getElementById('rve-fl-cam-x').onclick = stopForkliftCam;
+    document.getElementById('rve-fl-flip').onclick = function () {
+      flCamFacing = flCamFacing === 'environment' ? 'user' : 'environment';
+      startForkliftCam();
+    };
+    document.getElementById('rve-fl-torch').onclick = async function (e) {
+      if (!flCamTrack) return;
+      try {
+        flCamTorch = !flCamTorch;
+        await flCamTrack.applyConstraints({ advanced: [{ torch: flCamTorch }] });
+        e.currentTarget.style.background = flCamTorch ? '#eab308' : '';
+      } catch (err) { flCamTorch = false; }
     };
   }
 
@@ -4414,7 +4548,357 @@ if (isOldLabel) {
     }, 5000);
   }
 
-  async function pushDraftsToCloud() {
+  /* ═══ 6B. FORKLIFT SOUND, PARSER, LIVE KAMERA & HANDLER ═══ */
+  function flBeep(times, freq, dur) {
+    if (!flSoundOn) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!flAudioCtx) flAudioCtx = new AC();
+      if (flAudioCtx.state === 'suspended') flAudioCtx.resume();
+      for (var i = 0; i < times; i++) {
+        (function (idx) {
+          setTimeout(function () {
+            try {
+              var osc = flAudioCtx.createOscillator(), g = flAudioCtx.createGain();
+              osc.connect(g); g.connect(flAudioCtx.destination);
+              osc.frequency.value = freq || 900;
+              g.gain.setValueAtTime(0.22, flAudioCtx.currentTime);
+              g.gain.exponentialRampToValueAtTime(0.01, flAudioCtx.currentTime + (dur || 0.13));
+              osc.start(); osc.stop(flAudioCtx.currentTime + (dur || 0.13));
+            } catch (e) {}
+          }, idx * ((dur || 0.13) * 1000 + 55));
+        })(i);
+      }
+    } catch (e) {}
+  }
+
+  function flSpeak(txt) {
+    if (!flSoundOn || !window.speechSynthesis || !txt) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(txt);
+      u.lang = 'id-ID'; u.rate = 1.3; u.pitch = 1.04;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function flRackWords(rk) {
+    var m = String(rk || '').trim().toUpperCase().match(/^([A-Z]+)(\d+)(?:-(\d+))?$/);
+    if (!m) return String(rk || '');
+    return m[1].split('').join(' ') + ' ' + m[2] + (m[3] ? ' strip ' + m[3] : '');
+  }
+
+  function updateFlCamPill(cls, txt) {
+    var p = document.getElementById('rve-fl-cam-pill');
+    if (!p) return;
+    p.className = cls || '';
+    p.textContent = txt || '';
+    if (cls) {
+      setTimeout(function () {
+        if (flCamOpen && p && p.textContent === txt) {
+          p.className = '';
+          p.textContent = flRack
+            ? ('🎯 Rak Aktif: ' + flRack + ' — Scan Case berikutnya...')
+            : '🎯 Scan QR Rak Tujuan dulu (atau ketik di bawah)...';
+        }
+      }, 1700);
+    }
+  }
+
+  function stopForkliftCam() {
+    flCamOpen = false;
+    if (flCamTimer) { clearInterval(flCamTimer); flCamTimer = null; }
+    if (flCamStream) {
+      flCamStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      flCamStream = null; flCamTrack = null;
+    }
+    flCamTorch = false; flCamBusy = false;
+    var wrap = document.getElementById('rve-fl-cam-wrap');
+    if (wrap) wrap.style.display = 'none';
+    var btn = document.getElementById('rve-btn-fl-cam');
+    if (btn) btn.textContent = '📷 Kamera HP';
+  }
+
+  function ensureFlLibs() {
+    if (flLibsLoading) return;
+    flLibsLoading = true;
+    var loadOne = function (u, cb) {
+      var s = document.createElement('script');
+      s.src = u; s.onload = cb; s.onerror = cb;
+      document.head.appendChild(s);
+    };
+    if (!window.jsQR) loadOne('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js', function () {});
+    if (!('BarcodeDetector' in window) && !window.ZXing) {
+      loadOne('https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js', function () {
+        try {
+          if (window.ZXing && window.ZXing.MultiFormatOneDReader) {
+            flZxingReader = new window.ZXing.MultiFormatOneDReader();
+          }
+        } catch (e) {}
+      });
+    }
+  }
+
+  async function startForkliftCam() {
+    if (!isSessionUnlocked()) { renderModalBody(); return; }
+    ensureFlLibs();
+    stopForkliftCam();
+    flCamOpen = true;
+    var wrap = document.getElementById('rve-fl-cam-wrap');
+    var vid = document.getElementById('rve-fl-video');
+    var torchBtn = document.getElementById('rve-fl-torch');
+    if (!wrap || !vid) return;
+
+    try {
+      wrap.style.display = 'block';
+      updateFlCamPill('', '⏳ Membuka kamera...');
+      var stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: flCamFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+      } catch (e1) {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+      }
+      if (!flCamOpen) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      flCamStream = stream;
+      flCamTrack = stream.getVideoTracks()[0] || null;
+      vid.srcObject = stream;
+      await vid.play();
+
+      if (torchBtn) {
+        var hasTorch = false;
+        if (flCamTrack && typeof flCamTrack.getCapabilities === 'function') {
+          var caps = flCamTrack.getCapabilities() || {};
+          hasTorch = !!caps.torch;
+        }
+        torchBtn.style.display = hasTorch ? 'inline-block' : 'none';
+        torchBtn.style.background = '';
+      }
+
+      var det = null;
+      if ('BarcodeDetector' in window) {
+        try { det = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'itf'] }); } catch (e) {}
+      }
+      var cvs = document.createElement('canvas');
+      var cx = cvs.getContext('2d', { willReadFrequently: true });
+      var togBtn = document.getElementById('rve-btn-fl-cam');
+      if (togBtn) togBtn.textContent = '⏹️ Tutup Kamera';
+      updateFlCamPill('', flRack ? ('🎯 Rak Aktif: ' + flRack + ' — Scan Case...') : '🎯 Scan QR Rak Tujuan dulu...');
+
+      flCamTimer = setInterval(async function () {
+        if (!flCamOpen || flCamBusy || !vid || vid.readyState < 2 || !vid.videoWidth) return;
+        flCamBusy = true; flFrameTick++;
+        var hit = '';
+        try {
+          if (det) {
+            var r = await det.detect(vid);
+            if (r && r.length > 0 && r[0].rawValue) hit = r[0].rawValue;
+          }
+          if (!hit && (window.jsQR || flZxingReader)) {
+            var sc = vid.videoWidth > 640 ? (640 / vid.videoWidth) : 1;
+            var cw = Math.floor(vid.videoWidth * sc), ch = Math.floor(vid.videoHeight * sc);
+            cvs.width = cw; cvs.height = ch;
+            cx.drawImage(vid, 0, 0, cw, ch);
+            if (window.jsQR) {
+              var im = cx.getImageData(0, 0, cw, ch);
+              var q = window.jsQR(im.data, cw, ch, { inversionAttempts: 'attemptBoth' });
+              if (q && q.data) hit = q.data;
+            }
+            if (!hit && flZxingReader && window.ZXing && (flFrameTick % 3 === 0)) {
+              var by = Math.floor(ch * 0.3), bh = Math.max(40, Math.floor(ch * 0.4));
+              var bIm = cx.getImageData(0, by, cw, bh).data;
+              var gray = new Uint8ClampedArray(cw * bh);
+              for (var i = 0, j = 0; i < gray.length; i++, j += 4) {
+                gray[i] = (bIm[j] + bIm[j + 1] + bIm[j + 1] + bIm[j + 2]) >> 2;
+              }
+              var lum = new window.ZXing.RGBLuminanceSource(gray, cw, bh);
+              var bmp = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(lum));
+              var r1d = flZxingReader.decode(bmp);
+              if (r1d && r1d.getText()) hit = r1d.getText();
+            }
+          }
+        } catch (err) {}
+        if (hit) {
+          var clean = String(hit).trim();
+          var now = Date.now();
+          if (!flCamCooldown[clean] || (now - flCamCooldown[clean] > 2600)) {
+            flCamCooldown[clean] = now;
+            handleForkliftScan(clean);
+          }
+        }
+        flCamBusy = false;
+      }, 150);
+    } catch (err) {
+      stopForkliftCam();
+      alert('Gagal membuka kamera HP: pastikan izin kamera browser aktif.');
+    }
+  }
+
+  function parseForkliftInput(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return null;
+    var dec = s;
+    try { dec = decodeURIComponent(s); } catch (e) {}
+
+    // 0. Tolak QR Finish Good agar tidak salah masuk ke antrean MangoTree Komponen
+    if (/[#?&]fg=(?:FG|SET)\d{6}/i.test(dec) || /^(?:FG|FPK|DLV|SET)\d{6}-\d+/i.test(dec.trim())) {
+      return { kind: 'fg_qr' };
+    }
+
+    // 1. QR Lokasi Rak (#rct-rack=B2-1)
+    var mRkQr = dec.match(/#rct-rack=([A-Z]{1,2}\d{1,3}(?:-\d{1,2}[A-Z]*)?)/i);
+    if (mRkQr) {
+      var nr = normalizeRackInput(mRkQr[1]);
+      if (nr) return { kind: 'rack', rack: nr };
+    }
+
+    // 2. Kode Rak polos (mis. B2-1, E 6-2, A1-3) — hindari salah tangkap ID/FG/FPK/DLV/SET
+    var upper = dec.toUpperCase().trim();
+    if (!/^(?:ID|FG|FPK|DLV|SET)\d/i.test(upper) && !/[?&#=]/.test(upper)) {
+      var maybeRack = normalizeRackInput(upper);
+      if (maybeRack && /^[A-Z]{1,2}\d{1,3}(?:-\d{1,2}[A-Z]*)?$/.test(maybeRack)) {
+        return { kind: 'rack', rack: maybeRack };
+      }
+    }
+
+    // 3. Label QR (Packbox multi-label / single label / URL / barcode)
+    var labels = [];
+    var seen = {};
+    var addCode = function (v) {
+      var mc = String(v || '').trim().match(/^C?(\d{6}-\d{1,4})$/i);
+      if (mc && !seen[mc[1].toUpperCase()]) {
+        seen[mc[1].toUpperCase()] = 1;
+        labels.push(mc[1].toUpperCase());
+      }
+    };
+    var mLbl = dec.match(/[#?&]label=C?(\d{6}-\d{1,4})/i);
+    if (mLbl) addCode(mLbl[1]);
+    var mV = dec.match(/[?&]v=C?(\d{6}-\d{1,4})/i);
+    if (mV) addCode(mV[1]);
+    var mList = dec.match(/[?&]labels=([^&#\s]+)/i);
+    if (mList && mList[1]) {
+      var ls = mList[1];
+      try { ls = decodeURIComponent(ls); } catch (e) {}
+      ls.split(/[,|;]+/).forEach(addCode);
+    }
+    if (!labels.length) {
+      var cleanNoP = dec.replace(/[?&]p=[^&#]*/gi, '');
+      (cleanNoP.match(/C?\d{6}-\d{1,4}/gi) || []).forEach(addCode);
+    }
+    if (!labels.length) {
+      var shortLc = normalizeLabelCode(upper, getDefaultDatePrefix());
+      if (shortLc) addCode(shortLc);
+    }
+    if (labels.length > 0) return { kind: 'labels', labels: labels };
+    return null;
+  }
+
+  function handleForkliftScan(raw) {
+    if (!isSessionUnlocked()) { renderModalBody(); return; }
+    touchSession();
+    var parsed = parseForkliftInput(raw);
+    if (!parsed) {
+      flLastTone = 'err';
+      flLastMsg = '❌ Barcode tidak dikenali: ' + String(raw || '').slice(0, 28);
+      flBeep(3, 380, 0.13);
+      flSpeak('Barcode tidak dikenali');
+      updateFlCamPill('err', flLastMsg);
+      renderModalBody();
+      return;
+    }
+    if (parsed.kind === 'fg_qr') {
+      flLastTone = 'warn';
+      flLastMsg = '⚠️ Itu QR Finish Good! Pindah rak FG dilakukan di menu Room FG.';
+      flBeep(2, 460, 0.15);
+      flSpeak('Itu QR Finish Good, bukan komponen');
+      updateFlCamPill('warn', '⚠️ Itu QR Finish Good!');
+      renderModalBody();
+      return;
+    }
+
+    if (parsed.kind === 'rack') {
+      flRack = parsed.rack;
+      try { localStorage.setItem('RVE_FL_RACK', flRack); } catch (e) {}
+      flLastTone = 'ok';
+      flLastMsg = '📍 Rak tujuan dikunci: ' + flRack + ' — sekarang scan Case!';
+      flBeep(1, 1040, 0.14);
+      flSpeak('Rak tujuan ' + flRackWords(flRack));
+      updateFlCamPill('ok', '📍 Tujuan: ' + flRack);
+      renderModalBody();
+      return;
+    }
+
+    if (!flRack) {
+      flLastTone = 'err';
+      flLastMsg = '⚠️ Tentukan / scan Rak Tujuan dulu sebelum scan Case!';
+      flBeep(3, 380, 0.13);
+      flSpeak('Scan rak tujuan dulu');
+      updateFlCamPill('err', '⚠️ Scan Rak Tujuan dulu!');
+      renderModalBody();
+      return;
+    }
+
+    var live = Array.isArray(window.__RCT_VIEWER_DATA__) ? window.__RCT_VIEWER_DATA__ : [];
+    var existingDrafts = loadDrafts();
+    var entries = [];
+    var dupSame = 0, sameRack = 0;
+
+    parsed.labels.forEach(function (lc) {
+      var found = null;
+      for (var i = 0; i < live.length; i++) {
+        if (live[i] && String(live[i].arrivalNo || '').toUpperCase() === lc) { found = live[i]; break; }
+      }
+      var oldLoc = found ? String(found.address || '-').trim().toUpperCase() : '-';
+      var partNo = found ? String(found.itemCd || '-').trim().toUpperCase() : '-';
+      if (oldLoc === flRack) { sameRack++; return; }
+      var inDraft = existingDrafts.find(function (d) { return d.label === lc && d.newLoc === flRack; });
+      if (inDraft) { dupSame++; return; }
+      entries.push({ label: lc, oldLoc: oldLoc, newLoc: flRack, partNo: partNo });
+    });
+
+    if (!entries.length) {
+      flLastTone = 'warn';
+      flLastMsg = sameRack > 0
+        ? ('⚠️ ' + parsed.labels[0] + ' sudah tercatat di ' + flRack)
+        : ('🔁 Duplikat: ' + parsed.labels[0] + ' sudah ada di antrean → ' + flRack);
+      flBeep(2, 1200, 0.1);
+      flSpeak(sameRack > 0 ? 'Rak sama' : 'Duplikat');
+      updateFlCamPill('warn', flLastMsg);
+      renderModalBody();
+      return;
+    }
+
+    var added = upsertDraftList(entries);
+    flLastScanCount += added;
+    var previewLbl = entries.length === 1 ? entries[0].label : (entries.length + ' label');
+
+    if (flAutoSend) {
+      flLastTone = 'ok';
+      flLastMsg = '⚡ ' + previewLbl + ' → ' + flRack + ' (dikirim ke PC...)';
+      flBeep(1, 920, 0.13);
+      flSpeak('Kirim ke ' + flRackWords(flRack));
+      updateFlCamPill('ok', '⚡ ' + previewLbl + ' → ' + flRack);
+      if (isSendingCloud) {
+        flPendingResend = true;
+        renderModalBody();
+      } else {
+        pushDraftsToCloud({ silentSuccess: true });
+      }
+    } else {
+      flLastTone = 'ok';
+      flLastMsg = '✅ Antre: ' + previewLbl + ' → ' + flRack;
+      flBeep(1, 920, 0.13);
+      flSpeak('Antre ke ' + flRackWords(flRack));
+      updateFlCamPill('ok', '✅ Antre: ' + previewLbl + ' → ' + flRack);
+      renderModalBody();
+    }
+  }
+
+  async function pushDraftsToCloud(opts) {
+    var silentOk = !!(opts && opts.silentSuccess);
     if (!isSessionUnlocked()) {
       renderModalBody();
       return;
@@ -4495,12 +4979,27 @@ if (isOldLabel) {
       var sentCount = drafts.length;
       saveDrafts([]);
       lastNoticeMsg = '🚀 ' + sentCount + ' Label terkirim ke PC MangoTree! Menunggu eksekusi...';
+      if (silentOk) {
+        flLastTone = 'ok';
+        flLastMsg = '🚀 Terkirim ke PC: ' + sentCount + ' label (menunggu eksekusi)';
+      }
       startAutoPollCloudStatus();
     } catch (err) {
-      alert('❌ ' + err.message);
+      if (silentOk) {
+        flLastTone = 'err';
+        flLastMsg = '❌ ' + err.message;
+        flBeep(3, 380, 0.14);
+      } else {
+        alert('❌ ' + err.message);
+      }
     } finally {
       isSendingCloud = false;
+      var needResend = flPendingResend && loadDrafts().length > 0 && isSessionUnlocked();
+      flPendingResend = false;
       renderModalBody();
+      if (needResend) {
+        setTimeout(function () { pushDraftsToCloud({ silentSuccess: true }); }, 260);
+      }
     }
   }
 
@@ -4540,6 +5039,7 @@ if (isOldLabel) {
 
   window.__rveCloseModal = function () {
     stopPairQrScanner();
+    stopForkliftCam();
     if (statusPollTimer) { clearInterval(statusPollTimer); statusPollTimer = null; }
     forceResetPinMode = false;
     var m = document.getElementById('rve-modal');
@@ -4644,7 +5144,7 @@ if (isOldLabel) {
           lastNoticeMsg = '🛡️ PIN Pengaman aktif! Sesi terbuka untuk 3 menit.';
           renderModalBody();
         };
-        setTimeout(function () { document.getElementById('rve-setup-staff')?.focus(); }, 100);
+        setTimeout(function () { var _s = document.getElementById('rve-setup-staff'); if (_s) _s.focus(); }, 100);
         return;
       }
 
@@ -4694,7 +5194,7 @@ if (isOldLabel) {
             localStorage.removeItem(LOCK_UNTIL_KEY);
             sessionUnlockedUntil = Date.now() + SESSION_TTL_MS;
             renderModalBody();
-            setTimeout(function () { document.getElementById('rve-new-loc-inp')?.focus(); }, 80);
+            setTimeout(function () { var _l = document.getElementById('rve-new-loc-inp'); if (_l) _l.focus(); }, 80);
           } else {
             var fails = Number(localStorage.getItem(FAIL_CNT_KEY) || 0) + 1;
             if (fails >= MAX_PIN_ATTEMPTS) {
@@ -4727,6 +5227,36 @@ if (isOldLabel) {
       if (lastNoticeMsg) {
         html += '<div class="rve-notice">' + esc(lastNoticeMsg) + '</div>';
       }
+
+      html +=
+        '<div class="rve-card" style="border:2px solid ' + (flMode ? '#059669' : '#0284c7') + ';background:' + (flMode ? '#f0fdf4' : '#f0f9ff') + '">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+            '<div style="font-size:12px;font-weight:900;color:' + (flMode ? '#065f46' : '#075985') + '">🚜 MODE FORKLIFT (SCANNER / KAMERA)</div>' +
+            '<button type="button" class="rve-btn ' + (flMode ? 'green' : 'blue') + '" id="rve-btn-fl-tog" style="padding:5px 10px;font-size:10.5px">' + (flMode ? 'ON ✓' : 'Aktifkan') + '</button>' +
+          '</div>' +
+          (flMode ? (
+            '<div style="margin-top:9px">' +
+              '<div style="display:flex;gap:6px;align-items:center;margin-bottom:7px">' +
+                '<div style="flex:1">' +
+                  '<div class="rve-lbl" style="margin-bottom:3px;color:#065f46">1. Rak Tujuan (Ketik / Scan QR Rak)</div>' +
+                  '<input type="text" class="rve-inp" id="rve-fl-rack" placeholder="MISAL: B2-1" value="' + esc(flRack) + '" style="padding:8px 10px;font-size:15px">' +
+                '</div>' +
+                '<button type="button" class="rve-btn" id="rve-btn-fl-lock-rk" style="margin-top:15px;padding:10px 11px;font-size:11px;background:#0f172a">Kunci</button>' +
+              '</div>' +
+              '<div class="rve-lbl" style="margin-bottom:3px;color:#065f46">2. Scan Case (Tembak Scanner Gun / Kamera HP)</div>' +
+              '<div style="display:flex;gap:6px;align-items:center">' +
+                '<input type="text" class="rve-inp" id="rve-fl-scan" placeholder="Fokus di sini untuk Scanner..." autocomplete="off" enterkeyhint="done" style="flex:1;padding:9px 10px;font-size:14px;border-color:#059669">' +
+                '<button type="button" class="rve-btn blue" id="rve-btn-fl-cam" style="padding:10px 10px;font-size:11px;white-space:nowrap">' + (flCamOpen ? '⏹️ Tutup Kamera' : '📷 Kamera HP') + '</button>' +
+              '</div>' +
+              '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' +
+                '<button type="button" class="rve-btn ' + (flAutoSend ? 'green' : 'gray') + '" id="rve-btn-fl-auto" style="flex:1;padding:7px 8px;font-size:10.5px">' + (flAutoSend ? '⚡ Auto-Kirim PC: ON' : '📥 Antre Batch (Manual Kirim)') + '</button>' +
+                '<button type="button" class="rve-btn ' + (flSoundOn ? 'blue' : 'gray') + '" id="rve-btn-fl-snd" style="padding:7px 10px;font-size:10.5px">' + (flSoundOn ? '🔊 Suara' : '🔇 Mute') + '</button>' +
+              '</div>' +
+              (flLastMsg ? '<div class="rve-fl-notice ' + esc(flLastTone) + '">' + esc(flLastMsg) + '</div>' : '') +
+              '<div style="font-size:10px;color:#475569;margin-top:6px;line-height:1.35">💡 <b>Tips Forklift:</b> Scan barcode/QR <b>Rak</b> dulu untuk ganti tujuan otomatis, lalu tembak Case satu-satu (scanner gun otomatis kirim Enter).' + (flLastScanCount > 0 ? (' · Sesi ini: <b>' + flLastScanCount + '</b> scan') : '') + '</div>' +
+            '</div>'
+          ) : '') +
+        '</div>';
 
       if (activeTarget && activeTarget.labels.length > 0) {
         var isMulti = activeTarget.labels.length > 1;
@@ -4842,6 +5372,95 @@ if (isOldLabel) {
   }
 
   function bindUnlockedEvents() {
+    var flTog = document.getElementById('rve-btn-fl-tog');
+    if (flTog) {
+      flTog.onclick = function () {
+        touchSession();
+        flMode = !flMode;
+        if (!flMode) stopForkliftCam();
+        renderModalBody();
+      };
+    }
+    if (flMode) {
+      var flRkInp = document.getElementById('rve-fl-rack');
+      var flLkBtn = document.getElementById('rve-btn-fl-lock-rk');
+      var flScanInp = document.getElementById('rve-fl-scan');
+      var flCamBtn = document.getElementById('rve-btn-fl-cam');
+      var flAutoBtn = document.getElementById('rve-btn-fl-auto');
+      var flSndBtn = document.getElementById('rve-btn-fl-snd');
+      var lockFlRack = function () {
+        touchSession();
+        var nr = normalizeRackInput(flRkInp ? flRkInp.value : '');
+        if (!nr) {
+          flLastTone = 'err';
+          flLastMsg = '❌ Format rak tidak valid! Contoh: B2-1, E6-2, A1-3';
+          flBeep(3, 380, 0.13);
+          renderModalBody();
+          return;
+        }
+        flRack = nr;
+        try { localStorage.setItem('RVE_FL_RACK', flRack); } catch (e) {}
+        flLastTone = 'ok';
+        flLastMsg = '📍 Rak tujuan dikunci: ' + flRack + ' — siap scan Case!';
+        flBeep(1, 1040, 0.12);
+        flSpeak('Rak tujuan ' + flRackWords(flRack));
+        renderModalBody();
+      };
+      if (flLkBtn) flLkBtn.onclick = lockFlRack;
+      if (flRkInp) {
+        flRkInp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); lockFlRack(); } };
+      }
+      if (flScanInp) {
+        flScanInp.onkeydown = function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            var val = (flScanInp.value || '').trim();
+            flScanInp.value = '';
+            if (val) handleForkliftScan(val);
+          }
+        };
+      }
+      if (flCamBtn) flCamBtn.onclick = function () {
+        if (flCamOpen) { stopForkliftCam(); return; }
+        if (flRkInp) {
+          var typed = normalizeRackInput(flRkInp.value || '');
+          if (typed && typed !== flRack) {
+            flRack = typed;
+            try { localStorage.setItem('RVE_FL_RACK', flRack); } catch (e) {}
+          }
+        }
+        startForkliftCam();
+      };
+      if (flAutoBtn) {
+        flAutoBtn.onclick = function () {
+          touchSession();
+          if (flRkInp) {
+            var typedRk = normalizeRackInput(flRkInp.value || '');
+            if (typedRk) { flRack = typedRk; try { localStorage.setItem('RVE_FL_RACK', flRack); } catch (e) {} }
+          }
+          flAutoSend = !flAutoSend;
+          try { localStorage.setItem('RVE_FL_AUTO', flAutoSend ? '1' : '0'); } catch (e) {}
+          renderModalBody();
+        };
+      }
+      if (flSndBtn) {
+        flSndBtn.onclick = function () {
+          touchSession();
+          flSoundOn = !flSoundOn;
+          try { localStorage.setItem('RVE_FL_SOUND', flSoundOn ? '1' : '0'); } catch (e) {}
+          if (flSoundOn) flBeep(1, 900, 0.1);
+          renderModalBody();
+        };
+      }
+      if (!flCamOpen && !activeTarget) {
+        setTimeout(function () {
+          var tgtEl = flRack ? document.getElementById('rve-fl-scan') : document.getElementById('rve-fl-rack');
+          if (tgtEl && document.activeElement !== document.getElementById('rve-manual-ta') && document.activeElement !== document.getElementById('rve-pref-date')) {
+            tgtEl.focus();
+          }
+        }, 60);
+      }
+    }
     var cbs = document.querySelectorAll('.rve-tgt-cb');
     for (var i = 0; i < cbs.length; i++) {
       (function (cb) {
@@ -5970,39 +6589,42 @@ if (isOldLabel) {
 
   var isPullingFg = false;
   async function fetchFgCloudData(forceRender) {
-    if (isPullingFg) return fgStore.rawDoc;
+    var silent = forceRender === 'silent';
+    if (isPullingFg || (silent && fgStore.savingCloud)) return fgStore.rawDoc;
     isPullingFg = true;
-    if (fgStore.state === 'idle') fgStore.state = 'loading';
-    if (getFgQrParams()) renderFgQrCard();
+    var prevUpdatedAt = fgStore.updatedAt || 0;
+    if (!silent && fgStore.state === 'idle') fgStore.state = 'loading';
+    if (!silent && getFgQrParams()) renderFgQrCard();
 
+    var changed = false;
     try {
       var parsed = null;
-      /* 1. Sama persis dengan fetchLatestGistJson Komponen: GET tanpa header token + raw_url SHA 0-cache */
-      try {
-        var apiRes = await fetch('https://api.github.com/gists/' + GIST_ID + '?_rtfg=' + Date.now(), { cache: 'no-store', mode: 'cors' });
-        if (!apiRes.ok) {
-          var tok = getPairedToken();
-          if (tok.length >= 15) {
+      var tok = getPairedToken();
+      var skipApi = silent && tok.length < 15;
+      /* 1. GET Gist API (dengan token / raw_url SHA 0-cache); silent tanpa token langsung raw URL agar hemat limit 60/jam */
+      if (!skipApi) {
+        try {
+          var apiRes = await fetch('https://api.github.com/gists/' + GIST_ID + '?_rtfg=' + Date.now(), { cache: 'no-store', mode: 'cors' });
+          if (!apiRes.ok && tok.length >= 15) {
             apiRes = await fetch('https://api.github.com/gists/' + GIST_ID + '?_rtfg2=' + Date.now(), {
               cache: 'no-store',
               headers: { 'Authorization': 'token ' + tok }
             });
           }
-        }
-        if (apiRes && apiRes.ok) {
-          var meta = await apiRes.json();
-          var f = meta && meta.files && meta.files[FG_FILE];
-          if (f) {
-            if (!f.truncated && typeof f.content === 'string') {
-              parsed = JSON.parse(f.content);
-            } else if (f.raw_url) {
-              /* raw_url memiliki kode SHA commit terbaru sehingga 100% bebas cache 5 menit GitHub */
-              var shaRes = await fetch(f.raw_url, { cache: 'no-store', mode: 'cors' });
-              if (shaRes.ok) parsed = JSON.parse(await shaRes.text());
+          if (apiRes && apiRes.ok) {
+            var meta = await apiRes.json();
+            var f = meta && meta.files && meta.files[FG_FILE];
+            if (f) {
+              if (!f.truncated && typeof f.content === 'string') {
+                parsed = JSON.parse(f.content);
+              } else if (f.raw_url) {
+                var shaRes = await fetch(f.raw_url, { cache: 'no-store', mode: 'cors' });
+                if (shaRes.ok) parsed = JSON.parse(await shaRes.text());
+              }
             }
           }
-        }
-      } catch (e1) {}
+        } catch (e1) {}
+      }
 
       /* 2. Fallback Raw URL seperti DATA_URL Komponen */
       if (!parsed) {
@@ -6011,25 +6633,39 @@ if (isOldLabel) {
         parsed = JSON.parse(await rawRes.text());
       }
 
-      if (parsed && Array.isArray(parsed.boxes)) applyParsedDocToStore(parsed);
-      else fgStore.state = 'loaded';
+      if (parsed && Array.isArray(parsed.boxes)) {
+        changed = !prevUpdatedAt || Number(parsed.updatedAt || 0) !== Number(prevUpdatedAt) || parsed.boxes.length !== fgStore.boxes.length;
+        if (!silent || changed || fgStore.state !== 'loaded') {
+          applyParsedDocToStore(parsed);
+        }
+      } else if (!silent) {
+        fgStore.state = 'loaded';
+      }
     } catch (err) {
-      fgStore.state = 'error';
+      if (!silent) fgStore.state = 'error';
     } finally {
       isPullingFg = false;
-      if (getFgQrParams()) renderFgQrCard();
-      if (fgUi.roomOpen || forceRender) renderFgRoomView();
-      enhanceMainViewerWithFg();
+      var ae = document.activeElement;
+      var isTyping = ae && /^(INPUT|TEXTAREA|SELECT)$/i.test(ae.tagName || '');
+      var editBusy = !!document.querySelector('#rfgm-edit-modal.open, #rve-modal.open, #rv-adm-modal.open, #fg45-numpad-ov, #fg45-qrout-ov');
+      if (!silent || (changed && !isTyping && !editBusy && !fgUi.camOpen)) {
+        if (getFgQrParams()) renderFgQrCard();
+        if (fgUi.roomOpen || forceRender === true) renderFgRoomView();
+        enhanceMainViewerWithFg();
+      }
     }
     return fgStore.rawDoc;
   }
+  window.__fetchFgCloudSilent = function () {
+    if (fgStore.state !== 'idle' && !fgStore.savingCloud) fetchFgCloudData('silent');
+  };
 
   /* Sambungkan ke tombol 🔄 Refresh utama Komponen agar sekali klik me-refresh Komponen + FG sekaligus */
   if (typeof window.__reloadLiveGistData === 'function' && !window.__reloadLiveGistData.__fgHooked) {
     var origReloadKomp = window.__reloadLiveGistData;
-    var combinedReload = function () {
-      fetchFgCloudData(true);
-      return origReloadKomp();
+    var combinedReload = function (isSilent) {
+      fetchFgCloudData(isSilent === true ? 'silent' : true);
+      return origReloadKomp(isSilent);
     };
     combinedReload.__fgHooked = true;
     window.__reloadLiveGistData = combinedReload;
@@ -6049,17 +6685,25 @@ if (isOldLabel) {
         cache: 'no-store',
         headers: { 'Authorization': 'token ' + tok }
       });
-      if (apiRes.ok) {
-        var meta = await apiRes.json();
-        var f = meta && meta.files && meta.files[FG_FILE];
-        if (f) {
-          latestDoc = (!f.truncated && typeof f.content === 'string')
-            ? JSON.parse(f.content)
-            : await (await fetch(f.raw_url, { cache: 'no-store' })).json();
+      if (!apiRes.ok) {
+        if (apiRes.status === 401 || apiRes.status === 403) {
+          localStorage.removeItem(TOKEN_KEY);
+          fgUnlockedUntil = 0;
         }
+        throw new Error('Gagal baca Cloud terbaru sebelum simpan (HTTP ' + apiRes.status + ') — data PC aman, tidak ditimpa.');
+      }
+      var meta = await apiRes.json();
+      var f = meta && meta.files && meta.files[FG_FILE];
+      if (!f) throw new Error('File ' + FG_FILE + ' tidak ditemukan di Gist — simpan dibatalkan agar data tidak tertimpa.');
+      if (!f.truncated && typeof f.content === 'string') {
+        latestDoc = JSON.parse(f.content);
+      } else if (f.raw_url) {
+        var rawDocRes = await fetch(f.raw_url, { cache: 'no-store' });
+        if (!rawDocRes.ok) throw new Error('Gagal baca file Cloud penuh (HTTP ' + rawDocRes.status + ') — simpan dibatalkan.');
+        latestDoc = JSON.parse(await rawDocRes.text());
       }
       if (!latestDoc || !Array.isArray(latestDoc.boxes)) {
-        latestDoc = fgStore.rawDoc || { boxes: [], partMeta: {}, lastFreedRacks: {}, history: [], autoLinkPacking: false };
+        throw new Error('Data Cloud FG tidak valid / kosong — simpan dibatalkan agar data PC tidak tertimpa.');
       }
 
       latestDoc.boxes = Array.isArray(latestDoc.boxes) ? latestDoc.boxes : [];
@@ -9331,35 +9975,50 @@ if (isOldLabel) {
   // Muat instan dari memori HP begitu halaman dibuka (0.1 detik, anti 0 saat offline!)
   loadLocalCacheInstant();
 
-  async function pullCloudDoc() {
+  var isPulling45 = false;
+  async function pullCloudDoc(isSilent) {
+    var silent = isSilent === true;
+    if (isPulling45) return st.doc;
+    isPulling45 = true;
     if (!st.doc) loadLocalCacheInstant();
-    st.loading = true;
-    if (st.open) renderModal();
+    var prevUpdated = (st.doc && st.doc.updatedAt) || 0;
+    var prevBoxesLen = (st.doc && Array.isArray(st.doc.boxes)) ? st.doc.boxes.length : -1;
+    if (!silent) {
+      st.loading = true;
+      if (st.open) renderModal();
+    }
+    var changed = false;
     try {
       var parsed = null;
       var tok = String(localStorage.getItem(TOKEN_KEY) || '').trim();
       var hdrs = tok.length >= 15 ? { 'Authorization': 'token ' + tok } : {};
+      var skipApi = silent && tok.length < 15;
 
       // 1. Coba Gist API (pakai token jika ada agar bebas limit 60/jam Wi-Fi)
-      try {
-        var api = await fetch('https://api.github.com/gists/' + GIST_ID + '?_m45=' + Date.now(), { cache: 'no-store', headers: hdrs });
-        if (api.ok) {
-          var meta = await api.json();
-          if (meta && meta.files) {
-            Object.keys(meta.files).forEach(function (fn) {
-              var m = fn.match(/^rct-fg-hist-(\d{4}-\d{2})\.json$/);
-              if (m && st.archMonths.indexOf(m[1]) === -1) st.archMonths.push(m[1]);
-            });
-            st.archMonths.sort().reverse();
-            var f = meta.files[FG_FILE];
-            if (f) {
-              parsed = (!f.truncated && typeof f.content === 'string')
-                ? JSON.parse(f.content)
-                : await (await fetch(f.raw_url, { cache: 'no-store' })).json();
+      if (!skipApi) {
+        try {
+          var api = await fetch('https://api.github.com/gists/' + GIST_ID + '?_m45=' + Date.now(), { cache: 'no-store', headers: hdrs });
+          if (api.ok) {
+            var meta = await api.json();
+            if (meta && meta.files) {
+              Object.keys(meta.files).forEach(function (fn) {
+                var m = fn.match(/^rct-fg-hist-(\d{4}-\d{2})\.json$/);
+                if (m && st.archMonths.indexOf(m[1]) === -1) st.archMonths.push(m[1]);
+              });
+              st.archMonths.sort().reverse();
+              var f = meta.files[FG_FILE];
+              if (f) {
+                if (!f.truncated && typeof f.content === 'string') {
+                  parsed = JSON.parse(f.content);
+                } else if (f.raw_url) {
+                  var fr = await fetch(f.raw_url, { cache: 'no-store' });
+                  if (fr.ok) parsed = JSON.parse(await fr.text());
+                }
+              }
             }
           }
-        }
-      } catch (e1) {}
+        } catch (e1) {}
+      }
 
       // 2. Fallback langsung ke Raw URL GitHub (bebas limit API)
       if (!parsed) {
@@ -9373,19 +10032,34 @@ if (isOldLabel) {
         parsed.packBomMap = parsed.packBomMap || {};
         parsed.lastFreedRacks = parsed.lastFreedRacks || {};
         parsed.mtSnapshot = parsed.mtSnapshot || { dates: [], prod: [] };
-        st.doc = parsed;
-        st.syncedLabel = parsed.updatedAt ? new Date(parsed.updatedAt).toLocaleTimeString('id-ID') : 'Terbaru';
-        saveLocalCache(parsed);
-      } else if (st.doc) {
+        changed = !prevUpdated || Number(parsed.updatedAt || 0) !== Number(prevUpdated) || parsed.boxes.length !== prevBoxesLen;
+        if (!silent || changed) {
+          st.doc = parsed;
+          st.syncedLabel = parsed.updatedAt ? new Date(parsed.updatedAt).toLocaleTimeString('id-ID') : 'Terbaru';
+          saveLocalCache(parsed);
+        }
+      } else if (!silent && st.doc) {
         st.syncedLabel = '⚠️ Offline (Data Cache)';
       }
     } catch (e) {
-      if (st.doc) st.syncedLabel = '⚠️ Offline (Data Cache)';
+      if (!silent && st.doc) st.syncedLabel = '⚠️ Offline (Data Cache)';
+    } finally {
+      isPulling45 = false;
+      if (!silent) st.loading = false;
+      var ae = document.activeElement;
+      var isTyping = ae && /^(INPUT|TEXTAREA|SELECT)$/i.test(ae.tagName || '');
+      var busyOverlay = !!document.querySelector('#fg45-numpad-ov, #fg45-qrout-ov, #rfgm-edit-modal.open, #rve-modal.open, #rv-adm-modal.open');
+      if (st.open && (!silent || (changed && !isTyping && !busyOverlay && !st.camOpen))) {
+        renderModal();
+      }
+      if (changed && !silent) {
+        if (typeof window.__syncFgV4Doc === 'function') window.__syncFgV4Doc(st.doc);
+        if (typeof window.__syncFgValeoCardDoc === 'function') window.__syncFgValeoCardDoc(st.doc);
+      }
     }
-    st.loading = false;
-    if (st.open) renderModal();
     return st.doc;
   }
+  window.__pullFg45Silent = function () { if (st.open && !isPulling45) pullCloudDoc(true); };
 
   async function commitCloudMutation(mutatorFn, actionTitle, actionDetail) {
     if (!checkWritePermission()) return null;
@@ -9397,9 +10071,16 @@ if (isOldLabel) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       var meta = await res.json();
       var gf = meta.files && meta.files[FG_FILE];
-      var latest = (!gf.truncated && typeof gf.content === 'string')
-        ? JSON.parse(gf.content)
-        : await (await fetch(gf.raw_url, { cache: 'no-store' })).json();
+      if (!gf) throw new Error('File ' + FG_FILE + ' tidak ditemukan di Cloud Gist.');
+      var latest = null;
+      if (!gf.truncated && typeof gf.content === 'string') {
+        latest = JSON.parse(gf.content);
+      } else if (gf.raw_url) {
+        var gfr = await fetch(gf.raw_url, { cache: 'no-store' });
+        if (!gfr.ok) throw new Error('Gagal baca file Cloud penuh (HTTP ' + gfr.status + ')');
+        latest = JSON.parse(await gfr.text());
+      }
+      if (!latest || !Array.isArray(latest.boxes)) throw new Error('Data Cloud tidak valid — simpan dibatalkan.');
 
       latest.boxes = Array.isArray(latest.boxes) ? latest.boxes : [];
       latest.partMeta = latest.partMeta || {};
@@ -9556,7 +10237,11 @@ if (isOldLabel) {
     var w = existingWin || window.open('', '_blank');
     if (!w) return alert('Izinkan popup browser untuk mencetak Label / Part Tag A4!');
 
-    var pages = boxList.map(function (b) {
+    var qrMap = boxList.map(function (b) { return buildSharpQrSvg(makeTagQrUrl(b), '94mm'); });
+    var allDisc = boxList.every(function (b) { return String(b.type || '').toUpperCase() === 'DISC' && b.status === 'RACK_A'; });
+    var defMode = allDisc ? 'mode-2up' : 'mode-1up';
+
+    var pages1 = boxList.map(function (b, idx) {
       var isDlv = b.status === 'DELIVERED' || /^DLV/i.test(b.label);
       var isRck = b.status === 'RACK_A';
       var mkt = String(b.market || '').toUpperCase();
@@ -9586,7 +10271,7 @@ if (isOldLabel) {
               '<div style="font-size:14.5pt">FISIK P/NO : <b>' + esc(b.prodPno || '-') + '</b>' + (b.marking ? (' | MARKING : <b>' + esc(b.marking) + '</b>') : '') + '</div>' +
               '<div style="font-size:14pt;margin-top:2mm">' +
                 (isDlv ? ('REF PACK : <b>' + esc(b.sourceFpkLabel || '-') + '</b>' + (b.delivNote ? (' | DO/SJ : <b>' + esc(b.delivNote) + '</b>') : ''))
-                       : (isRck ? ('SIMPAN : <b>RAK ' + esc(b.rack) + '</b>' + (b.isRemnant ? ' (WAJIB AMBIL DULUAN)' : ''))
+                       : (isRck ? ('SIMPAN : <b>' + esc(String(b.rack || '').indexOf('TROLLEY') === 0 ? b.rack : ('RAK ' + b.rack)) + '</b>' + (b.isRemnant ? ' (WAJIB AMBIL DULUAN)' : ''))
                                 : ('ASAL FG : <b>' + esc(b.sourceFgLabel || '-') + ' (EKS ' + esc(b.prevRack || '-') + ')</b>'))) +
               '</div>' +
             '</div>' +
@@ -9598,16 +10283,65 @@ if (isOldLabel) {
               '</div>' +
             '</div>' +
           '</div>' +
-          '<div style="flex:0 0 95mm;width:95mm;height:95mm;display:flex;align-items:center;justify-content:center">' + buildSharpQrSvg(makeTagQrUrl(b), '94mm') + '</div>' +
+          '<div style="flex:0 0 95mm;width:95mm;height:95mm;display:flex;align-items:center;justify-content:center">' + qrMap[idx] + '</div>' +
         '</div>' +
       '</div>';
     }).join('');
 
+    function buildHalfCard(b, qrSvg) {
+      var isDlv = b.status === 'DELIVERED' || /^DLV/i.test(b.label);
+      var isRck = b.status === 'RACK_A';
+      var mkt = String(b.market || '').toUpperCase();
+      var cust = (b.customer && b.customer !== '-') ? b.customer : 'VPHA FINISH GOOD';
+      var part = (b.partName && b.partName !== '-') ? b.partName : b.salePno;
+      var stageTitle = isDlv ? 'DELIVERY TAG' : (isRck ? (b.isRemnant ? ('RECEHAN · ' + (b.type || 'DISC')) : ((b.type || 'DISC') + ' · ' + (b.lineCode || 'LINE A'))) : 'FINAL PACK');
+      var lineBg = isDlv ? '#065f46' : (isRck ? (b.isRemnant ? '#c2410c' : (b.type === 'DISC' ? '#6d28d9' : '#0369a1')) : '#5b21b6');
+      var locBadge = isDlv ? 'DISPATCH' : (isRck ? b.rack : 'FINAL PACK');
+      var dtVal = isDlv ? (b.deliveredAt || '-') : (b.packedAt || b.prodDate || '-');
+      return '<div class="fg-half">' +
+        '<div class="fg-half-top">' +
+          '<div style="display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap">' +
+            '<span class="fg-half-pill" style="background:' + lineBg + '">' + esc(stageTitle) + '</span>' +
+            (mkt ? ('<span class="fg-half-mkt' + (mkt === 'OES' ? ' oes' : '') + '">' + esc(mkt) + '</span>') : '') +
+          '</div>' +
+          '<div class="fg-half-rack">' + esc(locBadge) + '</div>' +
+        '</div>' +
+        '<div class="fg-half-hero">' +
+          '<div class="fg-half-cust">' + esc(cust) + '</div>' +
+          '<div class="fg-half-part"><div class="fg-half-part-inner">' + esc(part) + '</div></div>' +
+        '</div>' +
+        '<div class="fg-half-meta">' +
+          '<div style="font-size:13.5pt;line-height:1.18">SALE : <b>' + esc(b.salePno || '-') + '</b></div>' +
+          '<div style="font-size:9.8pt;line-height:1.2">FISIK : <b>' + esc(b.prodPno || '-') + '</b>' + (b.marking ? (' | MK:<b>' + esc(b.marking) + '</b>') : '') + '</div>' +
+          '<div class="fg-half-badges">' +
+            '<div class="fg-half-qty">QTY : ' + Number(b.qty || 0).toLocaleString() + (b.isSetBundle ? ' SET' : ' PCS') + '</div>' +
+            '<div style="font-size:8.5pt;text-align:right;font-family:Consolas,monospace;line-height:1.25">' +
+              '<b>' + esc(dtVal) + '</b><br><b>' + esc(b.label) + '</b>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="fg-half-qr">' + qrSvg + '</div>' +
+      '</div>';
+    }
+
+    var sheets2 = [];
+    for (var k = 0; k < boxList.length; k += 2) {
+      var leftHtml = buildHalfCard(boxList[k], qrMap[k]);
+      var rightHtml = (k + 1 < boxList.length)
+        ? buildHalfCard(boxList[k + 1], qrMap[k + 1])
+        : '<div class="fg-half is-empty"></div>';
+      sheets2.push('<div class="fg-sheet-2up">' + leftHtml + '<div class="fg-cut-line"></div>' + rightHtml + '</div>');
+    }
+    var pages2 = sheets2.join('');
+
     w.document.open();
     w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Print Tag A4 (' + boxList.length + ')</title>' +
-      '<style>@page{size:A4 landscape;margin:6.5mm}body{margin:0;background:#cbd5e1;font-family:Arial,Helvetica,sans-serif;color:#000}' +
+      '<style>@page{size:A4 landscape;margin:5mm}body{margin:0;background:#cbd5e1;font-family:Arial,Helvetica,sans-serif;color:#000}' +
       '.fg-toolbar{position:sticky;top:0;z-index:99;background:#0f172a;color:#fff;padding:10px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}' +
       '.fg-tbtn{padding:8px 12px;border-radius:7px;border:1px solid rgba(255,255,255,0.25);background:#1e293b;color:#fff;font-weight:800;cursor:pointer}' +
+      '.fg-tbtn.on{background:#6d28d9;border-color:#c4b5fd}' +
+      'body.mode-1up .wrap-2up{display:none!important}body.mode-2up .wrap-1up{display:none!important}' +
+      /* Mode 1/A4 (Original Super Jumbo) */
       '.fg-sheet{width:282mm;height:194mm;background:#fff;margin:12px auto;padding:5.5mm 9mm;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always;overflow:hidden}' +
       '.fg-sheet:last-child{page-break-after:auto}.fg-top{display:flex;align-items:center;justify-content:space-between;gap:10px}' +
       '.fg-line-pill{color:#fff;padding:5px 14px;border-radius:6px;font-size:15pt;font-weight:800}' +
@@ -9622,14 +10356,36 @@ if (isOldLabel) {
       '.fg-left{flex:1 1 0%;max-width:calc(100% - 101mm);display:flex;flex-direction:column;justify-content:space-between}' +
       '.fg-bottom-badges{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:2.5mm;border-top:1.5px dashed #94a3b8}' +
       '.fg-qty-box{background:#000;color:#fff;padding:6px 18px;border-radius:7px;font-size:24pt;font-weight:800}' +
-      '@media print{body{background:#fff}.fg-toolbar{display:none!important}.fg-sheet{margin:0;width:100%;height:194mm}.fg-line-pill,.fg-mkt-pill,.fg-qty-box{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>' +
+      /* Mode 2/A4 Landscape (Khusus DISC — 2 Label berdampingan, QR tetap 94x94mm!) */
+      '.fg-sheet-2up{width:286mm;height:198mm;background:#fff;margin:12px auto;display:flex;flex-direction:row;align-items:stretch;justify-content:space-between;box-sizing:border-box;page-break-after:always;overflow:hidden}' +
+      '.fg-sheet-2up:last-child{page-break-after:auto}' +
+      '.fg-cut-line{flex:0 0 0;width:0;border-left:1.3px dashed #64748b;margin:0 1.2mm}' +
+      '.fg-half{width:141mm;height:198mm;padding:3.5mm 4.5mm;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}' +
+      '.fg-half.is-empty{border:1px dashed #e2e8f0}' +
+      '.fg-half-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-shrink:0}' +
+      '.fg-half-pill{color:#fff;padding:3px 9px;border-radius:5px;font-size:10.5pt;font-weight:800;white-space:nowrap}' +
+      '.fg-half-mkt{padding:2px 8px;border-radius:5px;font-size:10pt;font-weight:900;border:2px solid #000;background:#fef08a;color:#000}.fg-half-mkt.oes{background:#000;color:#fff}' +
+      '.fg-half-rack{border:2.5px solid #000;padding:2px 9px;border-radius:6px;font-size:13.5pt;font-weight:900;font-family:Consolas,monospace;white-space:nowrap}' +
+      '.fg-half-hero{flex:1 1 0%;min-height:0;padding:1.5mm 0;display:flex;flex-direction:column;overflow:hidden;border-top:1.5px dashed #94a3b8;margin-top:2mm}' +
+      '.fg-half-cust{font-size:15.5pt;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px dashed #cbd5e1;padding-bottom:1mm}' +
+      '.fg-half-part{flex:1 1 0%;min-height:0;display:flex;align-items:center;overflow:hidden}' +
+      '.fg-half-part-inner{width:100%;font-size:52px;font-weight:900;line-height:1.03;overflow-wrap:break-word}' +
+      '.fg-half-meta{flex-shrink:0;border-top:1.5px dashed #94a3b8;padding:1.5mm 0 2mm}' +
+      '.fg-half-badges{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:1.8mm}' +
+      '.fg-half-qty{background:#000;color:#fff;padding:4px 11px;border-radius:6px;font-size:16pt;font-weight:900;white-space:nowrap}' +
+      '.fg-half-qr{flex:0 0 97mm;height:97mm;border-top:2px solid #000;padding-top:1.5mm;display:flex;align-items:center;justify-content:center;box-sizing:border-box}' +
+      '@media print{body{background:#fff}.fg-toolbar{display:none!important}.fg-sheet{margin:0;width:100%;height:194mm}.fg-sheet-2up{margin:0;width:286mm;height:198mm}.fg-half.is-empty{border:none}.fg-line-pill,.fg-mkt-pill,.fg-qty-box,.fg-half-pill,.fg-half-mkt,.fg-half-qty{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body class="' + defMode + '">' +
       '<div class="fg-toolbar">' +
+        '<button class="fg-tbtn ' + (defMode === 'mode-1up' ? 'on' : '') + '" id="b-1up">📄 1 / A4</button>' +
+        '<button class="fg-tbtn ' + (defMode === 'mode-2up' ? 'on' : '') + '" id="b-2up">✌️ 2 / A4 (DISC · QR 94mm)</button>' +
         '<button class="fg-tbtn" id="b-min">➖ Perkecil</button>' +
         '<button class="fg-tbtn" id="b-pls">➕ Perbesar</button>' +
         '<button class="fg-tbtn" style="background:#10b981;color:#022c22" onclick="window.print()">🖨️ PRINT SEKARANG</button>' +
         '<button class="fg-tbtn" style="background:#ef4444" onclick="window.close()">✕ TUTUP</button>' +
-      '</div>' + pages +
-      '<script>var off=0;function fit(){document.querySelectorAll(".fg-sheet").forEach(function(s){var b=s.querySelector(".fg-hero-part"),i=s.querySelector(".fg-hero-part-inner");if(!b||!i||b.clientHeight<30)return;var p=152;i.style.fontSize=p+"px";while((i.offsetHeight>b.clientHeight||i.scrollWidth>b.clientWidth+6)&&p>30){p-=2;i.style.fontSize=p+"px";}i.style.fontSize=Math.max(24,p+off)+"px";});}document.getElementById("b-pls").onclick=function(){off+=8;fit();};document.getElementById("b-min").onclick=function(){off-=8;fit();};window.onload=fit;setTimeout(fit,120);<\/script></body></html>');
+      '</div>' +
+      '<div class="wrap-1up">' + pages1 + '</div>' +
+      '<div class="wrap-2up">' + pages2 + '</div>' +
+      '<script>var off=0;function fitBox(wrap,inner,startPx,minPx){if(!wrap||!inner||wrap.clientHeight<24)return;var p=startPx;inner.style.fontSize=p+"px";while((inner.offsetHeight>wrap.clientHeight||inner.scrollWidth>wrap.clientWidth+4)&&p>minPx){p-=2;inner.style.fontSize=p+"px";}inner.style.fontSize=Math.max(minPx,p+off)+"px";}function fit(){if(document.body.classList.contains("mode-2up")){document.querySelectorAll(".fg-half:not(.is-empty)").forEach(function(s){fitBox(s.querySelector(".fg-half-part"),s.querySelector(".fg-half-part-inner"),74,18);});}else{document.querySelectorAll(".fg-sheet").forEach(function(s){fitBox(s.querySelector(".fg-hero-part"),s.querySelector(".fg-hero-part-inner"),152,24);});}}function setMode(m){document.body.className=m;document.getElementById("b-1up").classList.toggle("on",m==="mode-1up");document.getElementById("b-2up").classList.toggle("on",m==="mode-2up");setTimeout(fit,40);}document.getElementById("b-1up").onclick=function(){setMode("mode-1up");};document.getElementById("b-2up").onclick=function(){setMode("mode-2up");};document.getElementById("b-pls").onclick=function(){off+=6;fit();};document.getElementById("b-min").onclick=function(){off-=6;fit();};window.onload=fit;setTimeout(fit,120);<\/script></body></html>');
     w.document.close();
   }
 
