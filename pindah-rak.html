@@ -2673,5 +2673,501 @@
   }, 60000);
 })();
 </script>
+
+  <!-- ═══ [TAHAP 1/2] UI & MODAL SCANNER HONEYWELL 1452g (ON / OFF) ═══ -->
+<style id="hw1452-style">
+  .hbtn.hw-active { background: #0284c7; border-color: #7dd3fc; box-shadow: 0 0 10px rgba(56,189,248,0.45); }
+  .pill-mini.hw-on { background: rgba(2,132,199,0.25); border-color: #38bdf8; color: #7dd3fc; cursor: pointer; }
+  .hw-status-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #172033; border: 1.5px solid #334155; border-radius: 11px;
+    padding: 9px 11px; margin-bottom: 10px;
+  }
+  .hw-status-txt { font-size: 11.5px; font-weight: 900; color: #cbd5e1; }
+  .hw-status-txt.on { color: #34d399; }
+  .hw-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .hw-tab {
+    border: 1.5px solid #334155; background: #020617; color: #94a3b8;
+    border-radius: 10px; padding: 9px 6px; font-size: 11.5px; font-weight: 900;
+    cursor: pointer; text-align: center;
+  }
+  .hw-tab.active-on { background: rgba(16,185,129,0.2); border-color: #10b981; color: #6ee7b7; }
+  .hw-tab.active-off { background: rgba(239,68,68,0.2); border-color: #ef4444; color: #fca5a5; }
+  .hw-card {
+    background: #172033; border: 1.5px solid #334155; border-radius: 13px;
+    padding: 11px; margin-bottom: 10px;
+  }
+  .hw-card-title { font-size: 12px; font-weight: 900; color: #f8fafc; margin-bottom: 3px; }
+  .hw-card-desc { font-size: 10.5px; color: #94a3b8; line-height: 1.35; margin-bottom: 8px; }
+  .hw-bc-box {
+    background: #ffffff; border-radius: 10px; padding: 14px 10px 10px;
+    text-align: center; box-shadow: inset 0 0 0 1px #e2e8f0;
+  }
+  .hw-bc-box svg { width: 100%; max-width: 330px; height: 78px; display: block; margin: 0 auto; shape-rendering: crispEdges; }
+  .hw-bc-lbl {
+    font-family: Consolas, "Courier New", monospace; font-size: 11.5px;
+    font-weight: 900; color: #0f172a; margin-top: 6px; letter-spacing: 1px;
+  }
+  .hw-tip {
+    font-size: 10.5px; color: #fde68a; background: rgba(245,158,11,0.14);
+    border: 1px solid rgba(245,158,11,0.35); border-radius: 9px; padding: 8px 10px; line-height: 1.4;
+  }
+</style>
+
+<div class="modal-ov" id="hw1452-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <div>
+        <div style="font-size:14.5px;font-weight:900">🔫 HONEYWELL 1452g — ON / OFF</div>
+        <div style="font-size:10px;color:#cbd5e1;margin-top:2px">Scan langsung dari layar HP (naikkan kecerahan layar)</div>
+      </div>
+      <button type="button" class="hbtn danger" id="hw-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="hw-status-bar">
+        <span class="hw-status-txt" id="hw-status-pill">⚪ TURBO SCANNER: OFF</span>
+        <button type="button" class="cbtn" id="hw-btn-toggle">Aktifkan</button>
+      </div>
+
+      <div class="hw-tabs">
+        <button type="button" class="hw-tab active-on" id="hw-tab-on">🟢 ON / PAIR HP</button>
+        <button type="button" class="hw-tab" id="hw-tab-off">🔴 OFF / PUTUS</button>
+      </div>
+
+      <!-- PANEL ON -->
+      <div id="hw-pane-on">
+        <div class="hw-card">
+          <div class="hw-card-title">1. Pair Bluetooth 1452g ke HP (PAPBTH.)</div>
+          <div class="hw-card-desc">Tembak barcode ini pakai <b>Voyager 1452g</b>, lalu pilih <b>Voyager_1452g</b> di menu Bluetooth HP (cukup sekali saat awal konek).</div>
+          <div class="hw-bc-box">
+            <div id="svg-papbth"></div>
+            <div class="hw-bc-lbl">PAPBTH. (Bluetooth HID Connect)</div>
+          </div>
+        </div>
+        <div class="hw-card">
+          <div class="hw-card-title">2. Aktifkan Mode Turbo Aplikasi (Scan = ON)</div>
+          <div class="hw-card-desc">Setelah Bluetooth nyambung, scan kode ini untuk kunci fokus otomatis, auto-enter cepat tanpa ketuk OK, & sembunyikan keyboard layar.</div>
+          <div class="hw-bc-box">
+            <div id="svg-gun-on"></div>
+            <div class="hw-bc-lbl">RCT-GUN-ON</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL OFF -->
+      <div id="hw-pane-off" style="display:none">
+        <div class="hw-card">
+          <div class="hw-card-title">1. Matikan Mode Turbo Aplikasi (Scan = OFF)</div>
+          <div class="hw-card-desc">Scan dulu kode ini selagi scanner masih nyambung supaya keyboard layar HP normal kembali.</div>
+          <div class="hw-bc-box">
+            <div id="svg-gun-off"></div>
+            <div class="hw-bc-lbl">RCT-GUN-OFF</div>
+          </div>
+        </div>
+        <div class="hw-card">
+          <div class="hw-card-title">2. Putus Bluetooth Fisik 1452g (DEFALT.)</div>
+          <div class="hw-card-desc">Tembak barcode ini untuk memutus tautan Bluetooth 1452g dari HP & mengembalikan scanner ke setelan standar/dock.</div>
+          <div class="hw-bc-box">
+            <div id="svg-defalt"></div>
+            <div class="hw-bc-lbl">DEFALT. (Disconnect / Reset Standar)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hw-tip">
+        💡 <b>Tips Scan Layar:</b> Naikkan kecerahan layar HP minimal 70% dan tembak dari jarak ±12–15 cm agak miring sedikit agar tidak memantul.
+      </div>
+    </div>
+  </div>
+</div>
+  <!-- ═══ [TAHAP 2/2] ENGINE BARCODE HONEYWELL 1452g & TURBO HID ON/OFF ═══ -->
+<script id="hw1452-script">
+(function () {
+  'use strict';
+
+  var HW_STATE_KEY = 'RCT_HW1452_TURBO_V1';
+  var APP_CFG_KEY  = 'RCT_PUTAWAY_CFG_V1';
+
+  // Tabel pola resmi ISO/IEC 15417 Code 128 (0..106, indeks 96 = FNC3 Honeywell)
+  var C128 = [
+    '212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
+    '221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
+    '221231','213212','223112','312131','311222','321122','321221','312212','322112','322211',
+    '212123','212321','232121','111323','131123','131321','112313','132113','132311','211313',
+    '231113','231311','112133','112331','132131','113123','113321','133121','313121','211331',
+    '231131','213113','213311','213131','311123','311321','331121','312113','312311','332111',
+    '314111','221411','431111','111224','111422','121124','121421','141122','141221','112214',
+    '112412','122114','122411','142112','142211','241211','221114','413111','241112','134111',
+    '111242','121142','121241','114212','124112','124211','411212','421112','421211','212141',
+    '214121','412121','111143','111341','131141','114113','114311','411113','411311','113141',
+    '114131','311141','411131','211412','211214','211232','2331112'
+  ];
+
+  function makeCode128Svg(text, withFnc3) {
+    var vals = [104]; // START B
+    if (withFnc3) vals.push(96); // FNC3 khusus menu konfigurasi Honeywell
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i) - 32;
+      if (c >= 0 && c <= 94) vals.push(c);
+    }
+    var sum = vals[0];
+    for (var j = 1; j < vals.length; j++) sum += vals[j] * j;
+    vals.push(sum % 103);
+    vals.push(106); // STOP
+
+    var qz = 14, x = qz, rects = [];
+    for (var k = 0; k < vals.length; k++) {
+      var pat = C128[vals[k]];
+      for (var p = 0; p < pat.length; p++) {
+        var w = pat.charCodeAt(p) - 48;
+        if (p % 2 === 0) {
+          rects.push('<rect x="' + (x * 2) + '" y="4" width="' + (w * 2) + '" height="72" fill="#000000"/>');
+        }
+        x += w;
+      }
+    }
+    var totalW = (x + qz) * 2;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + totalW + ' 80" preserveAspectRatio="xMidYMid meet">' +
+      '<rect width="' + totalW + '" height="80" fill="#ffffff"/>' +
+      rects.join('') + '</svg>';
+  }
+
+  function el(id) { return document.getElementById(id); }
+  function getAppCfg() {
+    try { return JSON.parse(localStorage.getItem(APP_CFG_KEY) || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+
+  var turboOn = false;
+  try { turboOn = localStorage.getItem(HW_STATE_KEY) === '1'; } catch (e) {}
+
+  var hwAudio = null;
+  function hwFeedback(isOn) {
+    var cfg = getAppCfg();
+    var fb = el('flash-border');
+    if (fb) {
+      fb.className = '';
+      void fb.offsetWidth;
+      fb.className = isOn ? 'ok' : 'warn';
+      setTimeout(function () { fb.className = ''; }, 550);
+    }
+    var old = el('hw-toast');
+    if (old) old.remove();
+    var t = document.createElement('div');
+    t.id = 'hw-toast';
+    t.className = 'toast';
+    t.style.background = isOn ? '#0284c7' : '#d97706';
+    t.textContent = isOn ? '🔫 TURBO 1452g: ON (Siap Tembak)' : '⚪ TURBO 1452g: OFF (Keyboard Normal)';
+    document.body.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.remove(); }, 2300);
+
+    if (cfg.beepOn !== false) {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          if (!hwAudio) hwAudio = new AC();
+          if (hwAudio.state === 'suspended') hwAudio.resume();
+          var notes = isOn ? [[784, 0.08, 0], [1175, 0.13, 95]] : [[660, 0.09, 0], [440, 0.14, 105]];
+          notes.forEach(function (n) {
+            setTimeout(function () {
+              try {
+                var o = hwAudio.createOscillator(), g = hwAudio.createGain();
+                o.frequency.value = n[0];
+                g.gain.setValueAtTime(0.22, hwAudio.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.01, hwAudio.currentTime + n[1]);
+                o.connect(g); g.connect(hwAudio.destination);
+                o.start(); o.stop(hwAudio.currentTime + n[1]);
+              } catch (e) {}
+            }, n[2]);
+          });
+        }
+      } catch (e) {}
+    }
+
+    if (cfg.voiceOn !== false && window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(isOn ? 'Scanner Honeywell aktif' : 'Mode scanner nonaktif');
+        u.lang = 'id-ID';
+        u.rate = Number(cfg.voiceRate) || 1.28;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+  }
+
+  function showHwTab(which) {
+    var isOnTab = which !== 'off';
+    if (el('hw-pane-on')) el('hw-pane-on').style.display = isOnTab ? 'block' : 'none';
+    if (el('hw-pane-off')) el('hw-pane-off').style.display = isOnTab ? 'none' : 'block';
+    if (el('hw-tab-on')) el('hw-tab-on').className = 'hw-tab' + (isOnTab ? ' active-on' : '');
+    if (el('hw-tab-off')) el('hw-tab-off').className = 'hw-tab' + (!isOnTab ? ' active-off' : '');
+  }
+
+  function syncHwUi() {
+    var btnHdr = el('btn-hw1452');
+    if (btnHdr) btnHdr.classList.toggle('hw-active', turboOn);
+
+    var pillHdr = el('hw-hdr-pill');
+    if (pillHdr) {
+      pillHdr.style.display = turboOn ? 'inline-block' : 'none';
+    }
+
+    var st = el('hw-status-pill'), bt = el('hw-btn-toggle');
+    if (st) {
+      st.textContent = turboOn ? '🟢 TURBO SCANNER: ON' : '⚪ TURBO SCANNER: OFF';
+      st.className = 'hw-status-txt' + (turboOn ? ' on' : '');
+    }
+    if (bt) {
+      bt.textContent = turboOn ? 'Matikan' : 'Aktifkan';
+      bt.className = 'cbtn' + (turboOn ? ' stop' : ' on');
+    }
+  }
+
+  function syncVirtualKeyboard(hideKeyboard) {
+    var inp = el('scan-input'), kbdBtn = el('btn-kbd-toggle');
+    if (!inp || !kbdBtn) return;
+    var currentlyHidden = inp.getAttribute('inputmode') === 'none';
+    if (hideKeyboard && !currentlyHidden) kbdBtn.click();
+    else if (!hideKeyboard && currentlyHidden) kbdBtn.click();
+  }
+
+  function setTurboMode(nextOn, viaScan) {
+    turboOn = !!nextOn;
+    try { localStorage.setItem(HW_STATE_KEY, turboOn ? '1' : '0'); } catch (e) {}
+    syncHwUi();
+
+    var modal = el('hw1452-modal');
+    if (turboOn) {
+      // Matikan kamera HP bila sedang menyala agar hemat baterai saat pakai 1452g
+      var camCard = el('cam-card'), camStop = el('cam-stop');
+      if (camCard && camCard.classList.contains('open') && camStop) camStop.click();
+      syncVirtualKeyboard(true);
+      if (modal) modal.classList.remove('open');
+      setTimeout(function () {
+        var inp = el('scan-input');
+        if (inp) { try { inp.focus(); } catch (e) {} }
+      }, 80);
+    } else {
+      syncVirtualKeyboard(false);
+      // Jika di-OFF lewat scan barcode, langsung tampilkan tab OFF agar siap scan DEFALT. bila ingin putus Bluetooth
+      if (viaScan && modal) {
+        modal.classList.add('open');
+        showHwTab('off');
+      }
+    }
+    hwFeedback(turboOn);
+  }
+
+  /* ═══ INJECT TOMBOL HEADER & RENDER BARCODE SVG ═══ */
+  var actions = document.querySelector('.hdr-actions');
+  if (actions && !el('btn-hw1452')) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hbtn';
+    b.id = 'btn-hw1452';
+    b.title = 'Scanner Honeywell 1452g ON/OFF';
+    b.style.padding = '0 8px';
+    b.textContent = '🔫';
+    b.onclick = function () {
+      showHwTab(turboOn ? 'off' : 'on');
+      el('hw1452-modal').classList.add('open');
+    };
+    actions.insertBefore(b, actions.firstChild);
+  }
+
+  var meta = document.querySelector('.hdr-meta');
+  if (meta && !el('hw-hdr-pill')) {
+    var sp = document.createElement('span');
+    sp.id = 'hw-hdr-pill';
+    sp.className = 'pill-mini hw-on';
+    sp.textContent = '🔫 1452g ON';
+    sp.style.display = 'none';
+    sp.onclick = function () {
+      showHwTab('off');
+      el('hw1452-modal').classList.add('open');
+    };
+    meta.appendChild(sp);
+  }
+
+  if (el('svg-papbth'))  el('svg-papbth').innerHTML  = makeCode128Svg('PAPBTH.', true);
+  if (el('svg-defalt'))  el('svg-defalt').innerHTML  = makeCode128Svg('DEFALT.', true);
+  if (el('svg-gun-on'))  el('svg-gun-on').innerHTML  = makeCode128Svg('RCT-GUN-ON', false);
+  if (el('svg-gun-off')) el('svg-gun-off').innerHTML = makeCode128Svg('RCT-GUN-OFF', false);
+
+  if (el('hw-close'))      el('hw-close').onclick      = function () { el('hw1452-modal').classList.remove('open'); };
+  if (el('hw-tab-on'))     el('hw-tab-on').onclick     = function () { showHwTab('on'); };
+  if (el('hw-tab-off'))    el('hw-tab-off').onclick    = function () { showHwTab('off'); };
+  if (el('hw-btn-toggle')) el('hw-btn-toggle').onclick = function () { setTurboMode(!turboOn, false); };
+
+  syncHwUi();
+
+  /* ═══ INTERCEPTOR RCT-GUN-ON / OFF & TURBO AUTO-FOCUS / AUTO-ENTER ═══ */
+  var burstTimer = null;
+  var burstCount = 0;
+  var lastKeyAt  = 0;
+  var swallowEnterUntil = 0;
+  var bgBuf = '';
+  var bgTimer = null;
+
+  function isProtectedModalOpen() {
+    var am = el('auth-modal'), sm = el('set-modal');
+    return (am && am.classList.contains('open')) || (sm && sm.classList.contains('open'));
+  }
+  function isHwModalOpen() {
+    var hm = el('hw1452-modal');
+    return !!(hm && hm.classList.contains('open'));
+  }
+
+  function checkToggleCmd(str) {
+    var u = String(str || '').trim().toUpperCase();
+    if (u === 'RCT-GUN-ON')  return 'ON';
+    if (u === 'RCT-GUN-OFF') return 'OFF';
+    return '';
+  }
+
+  function armBurstSubmit() {
+    clearTimeout(burstTimer);
+    if (!turboOn) return;
+    burstTimer = setTimeout(function () {
+      var inp = el('scan-input'), okBtn = el('btn-scan-ok');
+      if (!inp || !okBtn) return;
+      var val = (inp.value || '').trim();
+      if (!val) return;
+      var cmd = checkToggleCmd(val);
+      if (cmd) {
+        inp.value = '';
+        burstCount = 0;
+        swallowEnterUntil = Date.now() + 260;
+        setTurboMode(cmd === 'ON', true);
+        return;
+      }
+      // Auto-enter jika tembakan cepat dari scanner gun (>= 3 karakter beruntun)
+      if (burstCount >= 3) {
+        burstCount = 0;
+        okBtn.click();
+      }
+    }, 110);
+  }
+
+  var scanInp = el('scan-input');
+  var scanOk  = el('btn-scan-ok');
+
+  if (scanInp) {
+    scanInp.addEventListener('input', function () {
+      var cmd = checkToggleCmd(scanInp.value);
+      if (cmd) {
+        clearTimeout(burstTimer);
+        scanInp.value = '';
+        burstCount = 0;
+        swallowEnterUntil = Date.now() + 260;
+        setTurboMode(cmd === 'ON', true);
+        return;
+      }
+      armBurstSubmit();
+    });
+  }
+
+  if (scanOk) {
+    scanOk.addEventListener('click', function (e) {
+      if (!scanInp) return;
+      var cmd = checkToggleCmd(scanInp.value);
+      if (cmd) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        clearTimeout(burstTimer);
+        scanInp.value = '';
+        burstCount = 0;
+        setTurboMode(cmd === 'ON', true);
+      }
+    }, true);
+  }
+
+  // Capturing keydown: tangkap perintah ON/OFF & arahkan tembakan 1452g meski kolom belum fokus
+  window.addEventListener('keydown', function (e) {
+    if (isProtectedModalOpen()) return;
+    var now = Date.now();
+
+    if (e.key === 'Enter') {
+      clearTimeout(burstTimer);
+      burstCount = 0;
+      if (now < swallowEnterUntil) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      if (scanInp) {
+        var cmd = checkToggleCmd(scanInp.value);
+        if (cmd) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          scanInp.value = '';
+          setTurboMode(cmd === 'ON', true);
+          return;
+        }
+      }
+      if (bgBuf) {
+        var bgCmd = checkToggleCmd(bgBuf);
+        bgBuf = '';
+        if (bgCmd) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          setTurboMode(bgCmd === 'ON', true);
+          return;
+        }
+      }
+      return;
+    }
+
+    if (!e.key || e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+
+    var dt = now - lastKeyAt;
+    lastKeyAt = now;
+    burstCount = (dt < 55) ? (burstCount + 1) : 1;
+
+    // 1. Jika modal Honeywell sedang terbuka, dengarkan scan RCT-GUN-ON / RCT-GUN-OFF
+    if (isHwModalOpen()) {
+      e.preventDefault();
+      bgBuf = (bgBuf + e.key).slice(-16);
+      clearTimeout(bgTimer);
+      bgTimer = setTimeout(function () { bgBuf = ''; }, 350);
+      if (/RCT-GUN-ON$/i.test(bgBuf)) {
+        bgBuf = '';
+        swallowEnterUntil = now + 260;
+        setTurboMode(true, true);
+      } else if (/RCT-GUN-OFF$/i.test(bgBuf)) {
+        bgBuf = '';
+        swallowEnterUntil = now + 260;
+        setTurboMode(false, true);
+      }
+      return;
+    }
+
+    // 2. Di layar kerja utama: jika kolom scan sedang tidak fokus
+    var active = document.activeElement;
+    var isOtherField = active && active !== scanInp && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName);
+    if (isOtherField) return;
+
+    if (scanInp && active !== scanInp) {
+      if (turboOn) {
+        // Auto-focus & masukkan karakter pertama agar tidak ada huruf awal yg hilang
+        e.preventDefault();
+        try { scanInp.focus(); } catch (err) {}
+        scanInp.value += e.key;
+        armBurstSubmit();
+      } else {
+        // Meski Turbo masih OFF, tetap izinkan aktivasi instan jika user menembak stiker RCT-GUN-ON
+        bgBuf = (bgBuf + e.key).slice(-16);
+        clearTimeout(bgTimer);
+        bgTimer = setTimeout(function () { bgBuf = ''; }, 350);
+        if (/RCT-GUN-ON$/i.test(bgBuf)) {
+          bgBuf = '';
+          swallowEnterUntil = now + 260;
+          setTurboMode(true, true);
+        }
+      }
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
