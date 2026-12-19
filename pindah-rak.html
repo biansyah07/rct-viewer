@@ -2758,20 +2758,21 @@
       <div id="hw-pane-off" style="display:none">
         <div class="hw-card">
           <div class="hw-card-title">1. Matikan Mode Turbo Aplikasi (Scan = OFF)</div>
-          <div class="hw-card-desc">Scan dulu kode ini selagi scanner masih nyambung supaya keyboard layar HP normal kembali.</div>
+          <div class="hw-card-desc">Cukup scan kode ini saja untuk kembali ke mode normal HP (tanpa memutus pairing Bluetooth).</div>
           <div class="hw-bc-box">
             <div id="svg-gun-off"></div>
             <div class="hw-bc-lbl">RCT-GUN-OFF</div>
           </div>
         </div>
-        <div class="hw-card">
-          <div class="hw-card-title">2. Putus Bluetooth Fisik 1452g (DEFALT.)</div>
-          <div class="hw-card-desc">Tembak barcode ini untuk memutus tautan Bluetooth 1452g dari HP & mengembalikan scanner ke setelan standar/dock.</div>
+
+        <details class="hw-card" style="cursor:pointer">
+          <summary class="hw-card-title" style="color:#fca5a5">⚠️ Mau balikin ke Dock PC / pindah HP lain? (Klik)</summary>
+          <div class="hw-card-desc" style="margin-top:6px">Hanya scan <b>DEFALT.</b> jika scanner mau dilepas dari HP ini. Setelah scan, taruh scanner di atas Dock PC untuk menyambungkan balik ke PC.</div>
           <div class="hw-bc-box">
             <div id="svg-defalt"></div>
-            <div class="hw-bc-lbl">DEFALT. (Disconnect / Reset Standar)</div>
+            <div class="hw-bc-lbl">DEFALT. (Putus & Reset ke Mode Dock)</div>
           </div>
-        </div>
+        </details>
       </div>
 
       <div class="hw-tip">
@@ -2951,8 +2952,7 @@
       syncVirtualKeyboard(false);
       // Jika di-OFF lewat scan barcode, langsung tampilkan tab OFF agar siap scan DEFALT. bila ingin putus Bluetooth
       if (viaScan && modal) {
-        modal.classList.add('open');
-        showHwTab('off');
+        modal.classList.remove('open');
       }
     }
     hwFeedback(turboOn);
@@ -3167,6 +3167,628 @@
       }
     }
   }, true);
+})();
+</script>
+
+  <!-- ═══ [RAK-ALT 1/2] UI PILIH RAK MANUAL & GESER KOLOM TETANGGA ═══ -->
+<style id="rkalt-style">
+  .btn-rk-manual {
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px 10px;
+    border-radius: 11px;
+    border: 2px dashed #38bdf8;
+    background: rgba(2, 132, 199, 0.16);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .btn-rk-manual:active { transform: scale(0.98); background: rgba(2, 132, 199, 0.28); }
+  .btn-rk-manual small {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #94a3b8;
+    margin-top: 3px;
+  }
+  .nbr-bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 6px;
+    margin-top: 9px;
+  }
+  .nbr-btn {
+    border: 1.5px solid #334155;
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 900;
+    font-family: Consolas, "Courier New", monospace;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .nbr-btn:active { transform: scale(0.96); }
+  .nbr-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .nbr-btn.pick {
+    background: rgba(2, 132, 199, 0.22);
+    border-color: #38bdf8;
+    color: #7dd3fc;
+    font-family: inherit;
+    padding: 8px 11px;
+  }
+  .rkp-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #020617;
+    border: 1.8px solid #38bdf8;
+    border-radius: 11px;
+    padding: 8px 11px;
+    margin-bottom: 10px;
+  }
+  .rkp-code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 24px;
+    font-weight: 900;
+    color: #38bdf8;
+    letter-spacing: 1px;
+    line-height: 1.1;
+  }
+  .rkp-occ { font-size: 10.5px; font-weight: 800; color: #94a3b8; margin-top: 2px; }
+  .rkp-sec { margin-bottom: 9px; }
+  .rkp-sec-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    font-size: 10px;
+    font-weight: 900;
+    color: #94a3b8;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .rkp-mini-btns { display: flex; gap: 4px; }
+  .rkp-mini {
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .rkp-mini.on { background: #0284c7; border-color: #7dd3fc; color: #fff; }
+  .rkp-zone-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .rkp-bay-grid  { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .rkp-lvl-grid  { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .rkp-cell {
+    background: #172033;
+    border: 1.5px solid #334155;
+    border-radius: 9px;
+    padding: 7px 2px;
+    text-align: center;
+    cursor: pointer;
+    color: #e2e8f0;
+    user-select: none;
+  }
+  .rkp-cell:active { transform: scale(0.95); }
+  .rkp-cell b {
+    display: block;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 15px;
+    font-weight: 900;
+    line-height: 1.1;
+  }
+  .rkp-cell span {
+    display: block;
+    font-size: 8.5px;
+    font-weight: 800;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+  .rkp-cell.is-empty span { color: #6ee7b7; }
+  .rkp-cell.sel {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    border-color: #7dd3fc;
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.45);
+  }
+  .rkp-cell.sel span { color: #e0f2fe; }
+  .rkp-cell.sel-lvl {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-color: #6ee7b7;
+    color: #fff;
+  }
+  .rkp-cell.sel-lvl span { color: #d1fae5; }
+</style>
+
+<div class="modal-ov" id="rkpick-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <div>
+        <div style="font-size:14.5px;font-weight:900">🔢 PILIH RAK TUJUAN</div>
+        <div style="font-size:10px;color:#cbd5e1;margin-top:2px">Tanpa scan teman & tanpa keyboard bawaan HP</div>
+      </div>
+      <button type="button" class="hbtn danger" id="rkp-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="rkp-preview">
+        <div>
+          <div class="rkp-code" id="rkp-code-preview">—</div>
+          <div class="rkp-occ" id="rkp-occ-preview">Pilih Zona, Nomor Kolom, lalu Level</div>
+        </div>
+        <button type="button" class="cbtn" id="rkp-custom-toggle">⌨️ Manual</button>
+      </div>
+
+      <div id="rkp-custom-wrap" style="display:none;margin-bottom:10px">
+        <div style="display:flex;gap:6px">
+          <input type="text" class="inp-dark" id="rkp-custom-inp" placeholder="Contoh: B6-2 / AA12-1" style="margin-bottom:0;text-transform:uppercase">
+          <button type="button" class="act-btn blue" id="rkp-custom-ok" style="white-space:nowrap;padding:0 14px">Pakai</button>
+        </div>
+      </div>
+
+      <div class="rkp-sec">
+        <div class="rkp-sec-hdr">
+          <span>1. ZONA RAK (HURUF)</span>
+          <div class="rkp-mini-btns">
+            <button type="button" class="rkp-mini" id="rkp-allz-btn">Semua A–Z</button>
+          </div>
+        </div>
+        <div class="rkp-zone-grid" id="rkp-zones"></div>
+      </div>
+
+      <div class="rkp-sec">
+        <div class="rkp-sec-hdr">
+          <span>2. NOMOR KOLOM / BAY</span>
+          <div class="rkp-mini-btns" id="rkp-bay-ranges">
+            <button type="button" class="rkp-mini on" data-br="0">1–20</button>
+            <button type="button" class="rkp-mini" data-br="20">21–40</button>
+            <button type="button" class="rkp-mini" data-br="40">41–60</button>
+          </div>
+        </div>
+        <div class="rkp-bay-grid" id="rkp-bays"></div>
+      </div>
+
+      <div class="rkp-sec" style="margin-bottom:4px">
+        <div class="rkp-sec-hdr">
+          <span>3. LEVEL TINGKAT (KETUK = LANGSUNG KUNCI)</span>
+        </div>
+        <div class="rkp-lvl-grid" id="rkp-lvls"></div>
+      </div>
+
+      <button type="button" class="act-btn save" id="rkp-apply-btn" style="width:100%;margin-top:10px;padding:13px;font-size:13.5px" disabled>✅ PILIH RAK DULU</button>
+    </div>
+  </div>
+</div>
+  <!-- ═══ [RAK-ALT 2/2] ENGINE PILIH RAK MANUAL & GESER KOLOM TETANGGA ═══ -->
+<script id="rkalt-script">
+(function () {
+  'use strict';
+
+  var CACHE_KEY    = 'RCT_PUTAWAY_CACHE_V1';
+  var CFG_KEY      = 'RCT_PUTAWAY_CFG_V1';
+  var LAST_Z_KEY   = 'RCT_RKALT_LAST_ZONE_V1';
+  var DEFAULT_Z    = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'S'];
+  var ALL_ALPHA_Z  = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+  function el(id) { return document.getElementById(id); }
+
+  function getCfg() {
+    try { return JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+
+  function parseRackLocal(raw) {
+    var s = String(raw || '').trim().toUpperCase();
+    if (!s || s === '-' || s === 'I200' || /FEEDER|TROLLEY|PROD/.test(s)) return null;
+    if (/^(?:ID|FG|FPK|DLV|SET)\d/i.test(s)) return null;
+    s = s.replace(/^([A-Z]{1,2})\s+(\d{1,3})\s*-\s*(\d{1,2}[A-Z]*)$/, '$1$2-$3');
+    s = s.replace(/^([A-Z]{1,2}\d{1,3})\s+(\d{1,2}[A-Z]*)$/, '$1-$2');
+    s = s.replace(/\s+/g, '');
+    var m = s.match(/^([A-Z]{1,2})(\d{1,3})-(\d{1,2})([A-Z]*)$/);
+    if (m) {
+      var by = parseInt(m[2], 10) || 1;
+      var lv = Math.max(1, parseInt(m[3], 10) || 1);
+      var bk = m[1] + String(by);
+      return { zone: m[1], bay: by, level: lv, suffix: m[4] || '', baseKey: bk, code: bk + '-' + lv + (m[4] || '') };
+    }
+    var m2 = s.match(/^([A-Z]{1,2})(\d{1,3})$/);
+    if (m2) {
+      var by2 = parseInt(m2[2], 10) || 1;
+      var bk2 = m2[1] + String(by2);
+      return { zone: m2[1], bay: by2, level: 1, suffix: '', baseKey: bk2, code: bk2 + '-1' };
+    }
+    return null;
+  }
+
+  /* ═══ INDEKS RINGAN DARI CACHE WMS LOKAL (UNTUK CEK RAK KOSONG / ISI) ═══ */
+  var wmsStat = {
+    sig: '',
+    hasData: false,
+    zones: [],
+    slotMap: {},   // 'B6-2' -> { cnt, qty }
+    bayMap: {},    // 'B6'   -> { cnt, maxLvl }
+    zoneMaxBay: {} // 'B'    -> 24
+  };
+
+  function refreshWmsStats() {
+    try {
+      var raw = localStorage.getItem(CACHE_KEY) || '';
+      var sig = raw.length + ':' + raw.slice(0, 48);
+      if (sig === wmsStat.sig) return;
+      wmsStat.sig = sig;
+      wmsStat.slotMap = {};
+      wmsStat.bayMap = {};
+      wmsStat.zoneMaxBay = {};
+      var zSet = {};
+
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        var rows = (parsed && Array.isArray(parsed.rows)) ? parsed.rows : [];
+        for (var i = 0; i < rows.length; i++) {
+          var r = rows[i];
+          if (!r || !r[1]) continue;
+          var rp = parseRackLocal(r[1]);
+          if (!rp) continue;
+          var qty = Number(r[4]) || 0;
+          zSet[rp.zone] = (zSet[rp.zone] || 0) + 1;
+
+          if (!wmsStat.slotMap[rp.code]) wmsStat.slotMap[rp.code] = { cnt: 0, qty: 0 };
+          wmsStat.slotMap[rp.code].cnt += 1;
+          wmsStat.slotMap[rp.code].qty += qty;
+
+          if (!wmsStat.bayMap[rp.baseKey]) wmsStat.bayMap[rp.baseKey] = { cnt: 0, maxLvl: 0 };
+          wmsStat.bayMap[rp.baseKey].cnt += 1;
+          if (rp.level > wmsStat.bayMap[rp.baseKey].maxLvl) {
+            wmsStat.bayMap[rp.baseKey].maxLvl = rp.level;
+          }
+          if (!wmsStat.zoneMaxBay[rp.zone] || rp.bay > wmsStat.zoneMaxBay[rp.zone]) {
+            wmsStat.zoneMaxBay[rp.zone] = rp.bay;
+          }
+        }
+      }
+
+      var zList = Object.keys(zSet).sort(function (a, b) {
+        if (a.length !== b.length) return a.length - b.length;
+        return a < b ? -1 : (a > b ? 1 : 0);
+      });
+      wmsStat.hasData = zList.length > 0;
+      wmsStat.zones = zList.length ? zList : DEFAULT_Z.slice();
+    } catch (e) {
+      wmsStat.zones = DEFAULT_Z.slice();
+    }
+  }
+
+  /* ═══ KIRIM RAK TUJUAN KE MESIN UTAMA TANPA MERUSAK STATE ═══ */
+  function getCurrentTargetParts() {
+    var hud = el('hud');
+    if (!hud) return null;
+    var g = hud.querySelector('.tgt-code-giant');
+    return g ? parseRackLocal(g.textContent) : null;
+  }
+
+  function getCurrentSourceParts() {
+    var hud = el('hud');
+    if (!hud) return null;
+    var o = hud.querySelector('.src-old');
+    return o ? parseRackLocal(o.textContent) : null;
+  }
+
+  function applyPickedRack(codeStr) {
+    var auth = el('auth-modal');
+    if (auth && auth.classList.contains('open')) return;
+
+    var desired = parseRackLocal(codeStr);
+    if (!desired) return;
+
+    try { localStorage.setItem(LAST_Z_KEY, desired.zone); } catch (e) {}
+
+    var modal = el('rkpick-modal');
+    if (modal) modal.classList.remove('open');
+
+    var cur = getCurrentTargetParts();
+    // Jika sudah di rak & level yang persis sama, cukup fokuskan kembali ke scanner
+    if (cur && cur.code === desired.code) {
+      var si0 = el('scan-input');
+      if (si0) { try { si0.focus(); } catch (e) {} }
+      return;
+    }
+
+    // Jika masih di kolom/bay & suffix yang sama, klik tombol level di HUD agar setExactLevel berjalan mulus
+    if (cur && cur.baseKey === desired.baseKey && cur.suffix === desired.suffix) {
+      var hud = el('hud');
+      var lvlBtn = hud ? hud.querySelector('.lvl-cell[data-lv="' + desired.level + '"]') : null;
+      if (lvlBtn) {
+        lvlBtn.click();
+        return;
+      }
+    }
+
+    // Kirim sebagai format resmi #rct-rack= ke mesin utama pindah-rak.html
+    var inp = el('scan-input'), ok = el('btn-scan-ok');
+    if (inp && ok) {
+      inp.value = '#rct-rack=' + desired.code;
+      ok.click();
+    }
+  }
+
+  /* ═══ STATE & RENDER MODAL KEYPAD RAK ═══ */
+  var pk = {
+    zone: 'B',
+    bay: 1,
+    level: 1,
+    bayOffset: 0,
+    showAllZones: false
+  };
+
+  function getMaxLvlForBay(baseKey) {
+    var cfgMax = Number(getCfg().maxLevel) || 6;
+    var obsMax = (wmsStat.bayMap[baseKey] && wmsStat.bayMap[baseKey].maxLvl) || 0;
+    return Math.max(cfgMax, obsMax);
+  }
+
+  function renderPickerModal() {
+    refreshWmsStats();
+
+    var zonesToShow = pk.showAllZones ? ALL_ALPHA_Z.slice() : wmsStat.zones.slice();
+    // Pastikan zona aktif selalu ikut tampil
+    if (pk.zone && zonesToShow.indexOf(pk.zone) === -1) zonesToShow.unshift(pk.zone);
+
+    var allBtn = el('rkp-allz-btn');
+    if (allBtn) {
+      allBtn.classList.toggle('on', pk.showAllZones);
+      allBtn.textContent = pk.showAllZones ? 'Zona Aktif WMS' : 'Semua A–Z';
+    }
+
+    // 1. Render Zona
+    var zBox = el('rkp-zones');
+    if (zBox) {
+      zBox.innerHTML = zonesToShow.map(function (z) {
+        var maxB = wmsStat.zoneMaxBay[z] || 0;
+        var sub = maxB ? ('1–' + maxB) : 'Zona';
+        return '<div class="rkp-cell' + (pk.zone === z ? ' sel' : '') + '" data-rkz="' + z + '">' +
+          '<b>' + z + '</b><span>' + sub + '</span></div>';
+      }).join('');
+      zBox.querySelectorAll('[data-rkz]').forEach(function (c) {
+        c.onclick = function () {
+          pk.zone = c.getAttribute('data-rkz');
+          renderPickerModal();
+        };
+      });
+    }
+
+    // 2. Render Range Tab & Bay (1-20, 21-40, 41-60, +61-80 bila ada di WMS)
+    var rangeBox = el('rkp-bay-ranges');
+    var maxObservedBay = wmsStat.zoneMaxBay[pk.zone] || 0;
+    if (rangeBox) {
+      var ranges = [0, 20, 40];
+      if (maxObservedBay > 60 || pk.bay > 60) ranges.push(60);
+      if (maxObservedBay > 80 || pk.bay > 80) ranges.push(80);
+      rangeBox.innerHTML = ranges.map(function (off) {
+        return '<button type="button" class="rkp-mini' + (pk.bayOffset === off ? ' on' : '') + '" data-br="' + off + '">' +
+          (off + 1) + '–' + (off + 20) + '</button>';
+      }).join('');
+      rangeBox.querySelectorAll('[data-br]').forEach(function (b) {
+        b.onclick = function () {
+          pk.bayOffset = parseInt(b.getAttribute('data-br'), 10) || 0;
+          renderPickerModal();
+        };
+      });
+    }
+
+    var bBox = el('rkp-bays');
+    if (bBox) {
+      var bCells = [];
+      for (var n = pk.bayOffset + 1; n <= pk.bayOffset + 20; n++) {
+        var bKey = pk.zone + String(n);
+        var bInfo = wmsStat.bayMap[bKey];
+        var isEmp = wmsStat.hasData && (!bInfo || bInfo.cnt === 0);
+        var subTxt = !wmsStat.hasData ? 'Kolom' : (bInfo && bInfo.cnt ? (bInfo.cnt + ' case') : 'Kosong');
+        bCells.push(
+          '<div class="rkp-cell' + (isEmp ? ' is-empty' : '') + (pk.bay === n ? ' sel' : '') + '" data-rkb="' + n + '">' +
+          '<b>' + bKey + '</b><span>' + subTxt + '</span></div>'
+        );
+      }
+      bBox.innerHTML = bCells.join('');
+      bBox.querySelectorAll('[data-rkb]').forEach(function (c) {
+        c.onclick = function () {
+          pk.bay = parseInt(c.getAttribute('data-rkb'), 10) || 1;
+          var maxL = getMaxLvlForBay(pk.zone + String(pk.bay));
+          if (pk.level > maxL) pk.level = 1;
+          renderPickerModal();
+        };
+      });
+    }
+
+    // 3. Render Level (Ketuk level = langsung kunci rak!)
+    var curBase = pk.zone + String(pk.bay);
+    var maxLvl = getMaxLvlForBay(curBase);
+    var lBox = el('rkp-lvls');
+    if (lBox) {
+      lBox.style.gridTemplateColumns = 'repeat(' + Math.min(maxLvl, 6) + ', 1fr)';
+      var lCells = [];
+      for (var lv = 1; lv <= maxLvl; lv++) {
+        var sCode = curBase + '-' + lv;
+        var sInfo = wmsStat.slotMap[sCode];
+        var sEmp = wmsStat.hasData && (!sInfo || sInfo.cnt === 0);
+        var lSub = !wmsStat.hasData ? ('Lvl ' + lv) : (sInfo && sInfo.cnt ? (sInfo.cnt + ' case') : 'Kosong');
+        lCells.push(
+          '<div class="rkp-cell' + (sEmp ? ' is-empty' : '') + (pk.level === lv ? ' sel-lvl' : '') + '" data-rkl="' + lv + '">' +
+          '<b>L' + lv + '</b><span>' + lSub + '</span></div>'
+        );
+      }
+      lBox.innerHTML = lCells.join('');
+      lBox.querySelectorAll('[data-rkl]').forEach(function (c) {
+        c.onclick = function () {
+          pk.level = parseInt(c.getAttribute('data-rkl'), 10) || 1;
+          applyPickedRack(pk.zone + String(pk.bay) + '-' + pk.level);
+        };
+      });
+    }
+
+    // 4. Update Preview Atas & Tombol Konfirmasi Bawah
+    var fullCode = curBase + '-' + pk.level;
+    var slotOcc = wmsStat.slotMap[fullCode];
+    if (el('rkp-code-preview')) el('rkp-code-preview').textContent = fullCode;
+    if (el('rkp-occ-preview')) {
+      if (!wmsStat.hasData) {
+        el('rkp-occ-preview').textContent = 'Ketuk Level untuk langsung mengunci rak';
+      } else if (slotOcc && slotOcc.cnt > 0) {
+        el('rkp-occ-preview').textContent = '📦 Berisi ' + slotOcc.cnt + ' case (' + slotOcc.qty.toLocaleString() + ' PCS)';
+      } else {
+        el('rkp-occ-preview').textContent = '🟢 Slot KOSONG di data WMS (siap isi)';
+      }
+    }
+    var appBtn = el('rkp-apply-btn');
+    if (appBtn) {
+      appBtn.disabled = false;
+      appBtn.textContent = '✅ PAKAI RAK ' + fullCode;
+    }
+  }
+
+  function openRackPicker() {
+    refreshWmsStats();
+    var curT = getCurrentTargetParts();
+    var curS = getCurrentSourceParts();
+    var savedZ = '';
+    try { savedZ = localStorage.getItem(LAST_Z_KEY) || ''; } catch (e) {}
+
+    if (curT) {
+      pk.zone = curT.zone;
+      pk.bay = curT.bay;
+      pk.level = curT.level;
+    } else if (curS) {
+      pk.zone = curS.zone;
+      pk.bay = curS.bay;
+      pk.level = 1;
+    } else {
+      pk.zone = (savedZ && (wmsStat.zones.indexOf(savedZ) !== -1 || /^[A-Z]{1,2}$/.test(savedZ)))
+        ? savedZ
+        : (wmsStat.zones[0] || 'B');
+      pk.bay = 1;
+      pk.level = 1;
+    }
+    pk.bayOffset = Math.floor((Math.max(1, pk.bay) - 1) / 20) * 20;
+
+    var cw = el('rkp-custom-wrap');
+    if (cw) cw.style.display = 'none';
+
+    renderPickerModal();
+    var m = el('rkpick-modal');
+    if (m) m.classList.add('open');
+  }
+
+  /* ═══ INJEKSI OTOMATIS KE HUD (STEP 2 & STEP 3 / MODE RAK TETAP) ═══ */
+  function injectHudControls() {
+    var hud = el('hud');
+    if (!hud || hud.querySelector('#rkalt-injected')) return;
+
+    // KONDISI A: Rak Tujuan sudah tampil (.tgt-box) -> pasang Bar Geser Tetangga [◀ Kolom -1] [🔢 Pilih Rak] [Kolom +1 ▶]
+    var tgtBox = hud.querySelector('.tgt-box');
+    if (tgtBox) {
+      var cur = getCurrentTargetParts();
+      if (!cur) return;
+      var prevCode = cur.bay > 1 ? (cur.zone + (cur.bay - 1) + '-' + cur.level + cur.suffix) : '';
+      var nextCode = cur.zone + (cur.bay + 1) + '-' + cur.level + cur.suffix;
+
+      var bar = document.createElement('div');
+      bar.className = 'nbr-bar';
+      bar.id = 'rkalt-injected';
+      bar.innerHTML =
+        '<button type="button" class="nbr-btn" id="rkalt-prev"' + (!prevCode ? ' disabled' : '') + '>' +
+          (prevCode ? ('◀ ' + prevCode) : '◀ —') +
+        '</button>' +
+        '<button type="button" class="nbr-btn pick" id="rkalt-pick">🔢 Pilih Rak</button>' +
+        '<button type="button" class="nbr-btn" id="rkalt-next">' + nextCode + ' ▶</button>';
+      tgtBox.appendChild(bar);
+
+      if (prevCode) {
+        el('rkalt-prev').onclick = function () { applyPickedRack(prevCode); };
+      }
+      el('rkalt-next').onclick = function () { applyPickedRack(nextCode); };
+      el('rkalt-pick').onclick = openRackPicker;
+      return;
+    }
+
+    // KONDISI B: Sedang menunggu Rak Tujuan (Step 2 pada 3-Scan, atau Step 1 pada Mode Rak Tetap)
+    var isStep2ThreeScan = hud.classList.contains('state-s2');
+    var isStep1LockMode  = hud.classList.contains('state-s1') && getCfg().workflow === 'lock';
+    if (!isStep2ThreeScan && !isStep1LockMode) return;
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-rk-manual';
+    btn.id = 'rkalt-injected';
+    btn.innerHTML =
+      '🔢 Rak Kosong / Gak Ada Teman? Pilih Rak' +
+      '<small>Sentuh Zona → Kolom → Level, atau scan rak sebelah lalu geser ◀ / ▶</small>';
+    btn.onclick = openRackPicker;
+
+    var btnRow = hud.querySelector('.hud-btn-row');
+    var lastBanner = hud.querySelector('.last-banner');
+    if (btnRow) hud.insertBefore(btn, btnRow);
+    else if (lastBanner) hud.insertBefore(btn, lastBanner);
+    else hud.appendChild(btn);
+  }
+
+  /* ═══ EVENT MODAL & OBSERVER HUD ═══ */
+  if (el('rkp-close')) el('rkp-close').onclick = function () { el('rkpick-modal').classList.remove('open'); };
+  if (el('rkp-allz-btn')) {
+    el('rkp-allz-btn').onclick = function () {
+      pk.showAllZones = !pk.showAllZones;
+      renderPickerModal();
+    };
+  }
+  if (el('rkp-apply-btn')) {
+    el('rkp-apply-btn').onclick = function () {
+      applyPickedRack(pk.zone + String(pk.bay) + '-' + pk.level);
+    };
+  }
+  if (el('rkp-custom-toggle')) {
+    el('rkp-custom-toggle').onclick = function () {
+      var w = el('rkp-custom-wrap'), inp = el('rkp-custom-inp');
+      if (!w) return;
+      var show = w.style.display === 'none';
+      w.style.display = show ? 'block' : 'none';
+      if (show && inp) {
+        inp.value = pk.zone + String(pk.bay) + '-' + pk.level;
+        setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 60);
+      }
+    };
+  }
+  function submitCustomRack() {
+    var inp = el('rkp-custom-inp');
+    if (!inp) return;
+    var rp = parseRackLocal(inp.value);
+    if (!rp) {
+      alert('Format rak tidak valid! Contoh yang benar: B6-2 atau E12-1');
+      return;
+    }
+    applyPickedRack(rp.code);
+  }
+  if (el('rkp-custom-ok')) el('rkp-custom-ok').onclick = submitCustomRack;
+  if (el('rkp-custom-inp')) {
+    el('rkp-custom-inp').onkeydown = function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitCustomRack(); }
+    };
+  }
+
+  var hudEl = el('hud');
+  if (hudEl && window.MutationObserver) {
+    var obs = new MutationObserver(function () { injectHudControls(); });
+    obs.observe(hudEl, { childList: true });
+  }
+  injectHudControls();
 })();
 </script>
 </body>
