@@ -282,7 +282,7 @@
     readBurst.ts = now;
     readBurst.key = authKey;
     readBurst.promise = origFetch(input, finalInit).then(function (res) {
-      if ((res.status === 401 || res.status === 403) && addedAutoAuth) {
+      if (res.status === 401 && addedAutoAuth) {
         readBurst.ts = 0;
         readBurst.promise = null;
         return origFetch(input, init);
@@ -528,7 +528,7 @@
  if (!el || !syncInfo) return;
  var bomN = Object.keys(bomData || {}).length;
  var autoOn = isAutoRefreshOn();
- var intLbl = hasCloudToken() ? '30d' : '2m';
+ var intLbl = '2m';
  var statusTxt = '✅ Update: <b>' + (syncInfo.syncedAtLocal || '-') + '</b>' + (bomN ? ' · BOM ' + bomN : '');
  var existingTxt = document.getElementById('rct-sync-status-txt');
  var existingAuto = document.getElementById('rv-auto-btn');
@@ -562,7 +562,7 @@
  if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
  lastAutoTokMode = hasCloudToken();
  if (!isAutoRefreshOn()) return;
- var ms = lastAutoTokMode ? 30000 : 120000;
+ var ms = 120000;
  autoRefreshTimer = setInterval(runAutoSyncTick, ms);
  }
  window.__toggleRctAutoRefresh = function () {
@@ -4966,11 +4966,14 @@ if (isOldLabel) {
       });
 
       if (!patchRes.ok) {
-        if (patchRes.status === 401 || patchRes.status === 403) {
+        if (patchRes.status === 401) {
           localStorage.removeItem(TOKEN_KEY);
           lockSessionNow();
           injectEditButtons();
           throw new Error('Otorisasi Token dicabut / expired. Silakan Pair ulang dari PC MangoTree.');
+        }
+        if (patchRes.status === 403 || patchRes.status === 429) {
+          throw new Error('GitHub limit sementara (HTTP ' + patchRes.status + '). Token AMAN! Tunggu beberapa menit lalu kirim ulang.');
         }
         throw new Error('Gagal kirim ke Cloud (HTTP ' + patchRes.status + ')');
       }
@@ -6686,7 +6689,7 @@ if (isOldLabel) {
         headers: { 'Authorization': 'token ' + tok }
       });
       if (!apiRes.ok) {
-        if (apiRes.status === 401 || apiRes.status === 403) {
+        if (apiRes.status === 401) {
           localStorage.removeItem(TOKEN_KEY);
           fgUnlockedUntil = 0;
         }
@@ -6735,7 +6738,7 @@ if (isOldLabel) {
         body: JSON.stringify({ files: filesPayload })
       });
       if (!patchRes.ok) {
-        if (patchRes.status === 401 || patchRes.status === 403) {
+        if (patchRes.status === 401) {
           localStorage.removeItem(TOKEN_KEY);
           fgUnlockedUntil = 0;
         }
