@@ -814,7 +814,7 @@
 
   var defaultCfg = {
     workflow: '3scan',     // '3scan' (Barang -> Teman/Lvl -> Barang = Save) | 'lock' (Rak Tetap -> Barang terus)
-    autoSend: true,        // Langsung kirim ke rct-loc-queue.json setiap save
+    autoSend: false,        // Langsung kirim ke rct-loc-queue.json setiap save
     maxLevel: 6,           // Level tertinggi default sebelum putar balik ke L1
     voiceOn: true,
     voiceRate: 1.28,
@@ -1620,7 +1620,7 @@
     var ticks = 0;
     app.cloudPollTimer = setInterval(async function () {
       if (document.hidden) return;
-      if (ticks++ > 36) { clearInterval(app.cloudPollTimer); app.cloudPollTimer = null; return; }
+      if (ticks++ > 12) { clearInterval(app.cloudPollTimer); app.cloudPollTimer = null; return; }
       var q = await refreshCloudQueueOnly();
       if (q) {
         var still = (q.items || []).some(function (x) { return x && x.status === 'pending'; });
@@ -1631,7 +1631,7 @@
           loadWmsAndQueue();
         }
       }
-    }, 5000);
+    }, 15000);
   }
 
   /* Push serialized — ANTI-TIMPA (wajib GET terbaru sukses sebelum PATCH) */
@@ -1699,10 +1699,13 @@
         body: JSON.stringify(patchBody)
       });
       if (!patchRes.ok) {
-        if (patchRes.status === 401 || patchRes.status === 403) {
+        if (patchRes.status === 401) {
           localStorage.removeItem(TOKEN_KEY);
           app.unlockedUntil = 0;
           throw new Error('Token GitHub dicabut / expired. Silakan Pair ulang.');
+        }
+        if (patchRes.status === 403 || patchRes.status === 429) {
+          throw new Error('GitHub limit sementara (HTTP ' + patchRes.status + '). Token AMAN! Tunggu beberapa menit lalu kirim ulang dari tab Antrean.');
         }
         throw new Error('Gagal kirim ke Cloud (HTTP ' + patchRes.status + ')');
       }
@@ -1718,7 +1721,7 @@
       speak('Gagal kirim ke cloud. Data aman di antrean lokal.');
     } finally {
       app.isSending = false;
-      var rerun = app.pendingResend && loadDrafts().length > 0 && isUnlocked();
+      var rerun = okAll && app.pendingResend && loadDrafts().length > 0 && isUnlocked();
       app.pendingResend = false;
       renderTabs();
       renderTabPanel();
@@ -2670,7 +2673,7 @@
     if (!document.hidden && isPaired() && isUnlocked() && app.wmsState !== 'loading') {
       loadWmsAndQueue();
     }
-  }, 60000);
+  }, 300000);
 })();
 </script>
 
